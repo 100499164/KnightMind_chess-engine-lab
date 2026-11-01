@@ -1,0 +1,18 @@
+# Compilación
+build/
+build-*/
+
+# Web
+web/node_modules/
+web/dist/
+
+# Entrenamiento
+training/.venv/
+training/data/
+*.pt
+
+# Editores / sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
