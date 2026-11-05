@@ -1,12 +1,17 @@
-// Herramienta de línea de comandos para desarrollo: perft, divide y visualización.
+// Herramienta de línea de comandos para desarrollo: perft, búsqueda, partidas entre motores.
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
+#include <iomanip>
 #include <iostream>
+#include <random>
 #include <string>
 #include <vector>
 
+#include "core/game.h"
 #include "core/movegen.h"
 #include "core/position.h"
+#include "engines/engine.h"
 
 using namespace chess;
 
@@ -16,7 +21,10 @@ void usage() {
     std::cout << "Uso:\n"
                  "  chess_cli perft <profundidad> [fen]\n"
                  "  chess_cli divide <profundidad> [fen]\n"
-                 "  chess_cli show [fen]\n";
+                 "  chess_cli show [fen]\n"
+                 "  chess_cli engines\n"
+                 "  chess_cli search <motor> [--depth N] [--movetime ms] [--fen FEN]\n"
+                 "  chess_cli match <motorA> <motorB> [--games N] [--movetime ms] [--depth N] [--seed S]\n";
 }
 
 std::string joinFen(const std::vector<std::string>& args, std::size_t start) {
@@ -24,6 +32,131 @@ std::string joinFen(const std::vector<std::string>& args, std::size_t start) {
     std::string fen;
     for (std::size_t i = start; i < args.size(); ++i) fen += (i > start ? " " : "") + args[i];
     return fen;
+}
+
+// Busca "--nombre valor" en los argumentos
+std::string option(const std::vector<std::string>& args, const std::string& name, const std::string& def) {
+    for (std::size_t i = 0; i + 1 < args.size(); ++i)
+        if (args[i] == name) return args[i + 1];
+    return def;
+}
+
+std::string formatScore(int score) {
+    if (isMateScore(score)) return "mate " + std::to_string(mateInMoves(score));
+    return "cp " + std::to_string(score);
+}
+
+int cmdSearch(const std::vector<std::string>& args) {
+    if (args.size() < 2) {
+        usage();
+        return 1;
+    }
+    auto engine = createEngine(args[1]);
+    if (!engine) {
+        std::cerr << "Motor desconocido: " << args[1] << "\n";
+        return 1;
+    }
+    Position pos;
+    if (!pos.setFen(option(args, "--fen", kStartFen))) {
+        std::cerr << "FEN inválido\n";
+        return 1;
+    }
+    SearchLimits limits;
+    limits.depth = std::stoi(option(args, "--depth", "0"));
+    limits.movetimeMs = std::stoi(option(args, "--movetime", "0"));
+    if (!limits.depth && !limits.movetimeMs) limits.movetimeMs = 2000;
+
+    const Move best = engine->search(pos, limits, [&](const SearchInfo& info) {
+        std::cout << "depth " << info.depth << " seldepth " << info.seldepth << " score "
+                  << formatScore(info.score) << " nodes " << info.nodes << " time " << info.timeMs
+                  << " nps " << (info.timeMs ? info.nodes * 1000 / info.timeMs : 0) << " pv";
+        Position p = pos;
+        for (Move m : info.pv) {
+            std::cout << ' ' << p.toSan(m);
+            p.makeMove(m);
+        }
+        std::cout << "\n";
+    });
+    std::cout << "bestmove " << best.toUci() << "\n";
+    return 0;
+}
+
+// Apertura aleatoria de unas pocas jugadas para que las partidas no se repitan
+Position randomOpening(std::mt19937_64& rng, int plies) {
+    while (true) {
+        Position pos;
+        bool ok = true;
+        for (int i = 0; i < plies && ok; ++i) {
+            MoveList moves;
+            generateLegal(pos, moves);
+            if (moves.empty()) ok = false;
+            else pos.makeMove(moves[std::uniform_int_distribution<std::size_t>(0, moves.size() - 1)(rng)]);
+        }
+        if (ok && gameStatus(pos).result == GameResult::ONGOING) return Position(pos.fen());
+    }
+}
+
+GameResult playGame(Engine& white, Engine& black, const Position& start, const SearchLimits& limits,
+                    GameEndReason& reason) {
+    constexpr int kMaxPlies = 400;
+    Position pos = start;
+    white.newGame();
+    black.newGame();
+    for (int ply = 0; ply < kMaxPlies; ++ply) {
+        const GameStatus status = gameStatus(pos);
+        if (status.result != GameResult::ONGOING) {
+            reason = status.reason;
+            return status.result;
+        }
+        Engine& side = pos.sideToMove() == WHITE ? white : black;
+        const Move m = side.search(pos, limits, nullptr);
+        pos.makeMove(m);
+    }
+    reason = GameEndReason::NONE;  // adjudicada como tablas por longitud
+    return GameResult::DRAW;
+}
+
+int cmdMatch(const std::vector<std::string>& args) {
+    if (args.size() < 3) {
+        usage();
+        return 1;
+    }
+    auto a = createEngine(args[1]);
+    auto b = createEngine(args[2]);
+    if (!a || !b) {
+        std::cerr << "Motor desconocido\n";
+        return 1;
+    }
+    const int games = std::stoi(option(args, "--games", "20"));
+    SearchLimits limits;
+    limits.movetimeMs = std::stoi(option(args, "--movetime", "100"));
+    limits.depth = std::stoi(option(args, "--depth", "0"));
+    std::mt19937_64 rng(std::stoull(option(args, "--seed", "1")));
+
+    int winsA = 0, winsB = 0, draws = 0;
+    Position opening;
+    for (int g = 0; g < games; ++g) {
+        // Cada apertura se juega dos veces, cambiando los colores
+        if (g % 2 == 0) opening = randomOpening(rng, 6);
+        const bool aIsWhite = g % 2 == 0;
+        GameEndReason reason;
+        const GameResult r = aIsWhite ? playGame(*a, *b, opening, limits, reason)
+                                      : playGame(*b, *a, opening, limits, reason);
+        if (r == GameResult::DRAW) ++draws;
+        else if ((r == GameResult::WHITE_WINS) == aIsWhite) ++winsA;
+        else ++winsB;
+        std::cout << "Partida " << std::setw(3) << g + 1 << ": " << (aIsWhite ? a->id() : b->id()) << " - "
+                  << (aIsWhite ? b->id() : a->id()) << "  " << resultToString(r) << "  ("
+                  << (reason == GameEndReason::NONE ? "adjudicated" : reasonToString(reason)) << ")\n";
+    }
+
+    const double score = (winsA + 0.5 * draws) / games;
+    std::cout << "\n" << a->id() << " vs " << b->id() << ": +" << winsA << " =" << draws << " -" << winsB
+              << "  (" << std::fixed << std::setprecision(1) << score * 100 << "%)\n";
+    if (score > 0 && score < 1)
+        std::cout << "Diferencia Elo estimada: " << std::showpos << int(-400 * std::log10(1 / score - 1))
+                  << std::noshowpos << "\n";
+    return 0;
 }
 
 }  // namespace
@@ -85,6 +218,13 @@ int main(int argc, char** argv) {
         std::cout << "\n";
         return 0;
     }
+
+    if (cmd == "engines") {
+        for (const auto& e : availableEngines()) std::cout << e.id << " - " << e.name << ": " << e.description << "\n";
+        return 0;
+    }
+    if (cmd == "search") return cmdSearch(args);
+    if (cmd == "match") return cmdMatch(args);
 
     usage();
     return 1;
