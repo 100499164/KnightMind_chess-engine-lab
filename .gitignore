@@ -16,3 +16,7 @@ training/data/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Módulo WebAssembly generado por Emscripten
+web/src/wasm/chess.js
+web/src/wasm/chess.wasm
