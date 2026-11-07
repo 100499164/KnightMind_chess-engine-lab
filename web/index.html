@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Juega al ajedrez contra motores propios escritos en C++ y compilados a WebAssembly: minimax, alfa-beta, MCTS, redes neuronales..." />
+    <link rel="icon" type="image/svg+xml" href="./pieces/cburnett/wN.svg" />
+    <title>Ajedrez · Laboratorio de motores</title>
+  </head>
+  <body data-theme="walnut">
+    <header class="topbar">
+      <div class="brand">
+        <img src="./pieces/cburnett/wN.svg" alt="" />
+        <div>
+          <h1>Laboratorio de motores</h1>
+          <p>Motores de ajedrez propios en C++ · WebAssembly</p>
+        </div>
+      </div>
+      <nav class="top-actions">
+        <button id="btn-new" class="btn primary">Nueva partida</button>
+        <label class="select-wrap" title="Tema del tablero">
+          <select id="theme">
+            <option value="walnut">Nogal</option>
+            <option value="marble">Mármol</option>
+            <option value="emerald">Torneo</option>
+            <option value="midnight">Medianoche</option>
+          </select>
+        </label>
+        <button id="btn-sound" class="btn icon" title="Sonido">🔊</button>
+      </nav>
+    </header>
+
+    <main class="layout">
+      <section class="play">
+        <div id="player-top" class="player"></div>
+        <div class="board-row">
+          <div id="evalbar"></div>
+          <div class="board-frame">
+            <div id="board"></div>
+            <div id="gameover" class="gameover">
+              <div class="gameover-card">
+                <div class="gameover-title"></div>
+                <div class="gameover-reason"></div>
+                <div class="gameover-actions">
+                  <button id="gameover-new" class="btn primary">Jugar otra</button>
+                  <button id="gameover-close" class="btn">Ver tablero</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="player-bottom" class="player"></div>
+        <div class="board-controls">
+          <button id="btn-undo" class="btn" title="Deshacer jugada">↶ Deshacer</button>
+          <button id="btn-pause" class="btn" hidden>❚❚ Pausa</button>
+          <button id="btn-flip" class="btn" title="Girar tablero (F)">⇅ Girar</button>
+          <label class="toggle"><input type="checkbox" id="opt-arrows" checked /> Flechas del motor</label>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section class="card">
+          <h2>Análisis</h2>
+          <div id="analysis"></div>
+        </section>
+        <section class="card">
+          <h2>Evaluación</h2>
+          <div id="graph"></div>
+        </section>
+        <section class="card moves-card">
+          <div class="card-head">
+            <h2>Jugadas</h2>
+            <div class="nav">
+              <button id="nav-first" class="btn icon" title="Inicio">⏮</button>
+              <button id="nav-prev" class="btn icon" title="Anterior (←)">◀</button>
+              <button id="nav-next" class="btn icon" title="Siguiente (→)">▶</button>
+              <button id="nav-last" class="btn icon" title="Final">⏭</button>
+            </div>
+          </div>
+          <div id="moves" class="moves"></div>
+          <div class="export">
+            <button id="btn-pgn" class="btn small">Copiar PGN</button>
+            <button id="btn-fen" class="btn small">Copiar FEN</button>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <dialog id="setup" class="setup">
+      <form method="dialog" id="setup-form">
+        <h2>Nueva partida</h2>
+        <div class="segmented" role="tablist">
+          <button type="button" class="seg active" data-mode="hve">Humano vs motor</button>
+          <button type="button" class="seg" data-mode="eve">Motor vs motor</button>
+        </div>
+
+        <div class="mode-panel" data-panel="hve">
+          <h3>Elige rival</h3>
+          <div id="engine-cards" class="engine-cards"></div>
+          <h3>Juegas con</h3>
+          <div class="segmented small" id="color-choice">
+            <button type="button" class="seg active" data-color="white">Blancas</button>
+            <button type="button" class="seg" data-color="random">Al azar</button>
+            <button type="button" class="seg" data-color="black">Negras</button>
+          </div>
+        </div>
+
+        <div class="mode-panel" data-panel="eve" hidden>
+          <div class="eve-grid">
+            <label>Blancas<select id="eve-white"></select></label>
+            <span class="vs">vs</span>
+            <label>Negras<select id="eve-black"></select></label>
+          </div>
+        </div>
+
+        <h3>Tiempo por jugada <span id="movetime-label" class="muted"></span></h3>
+        <input type="range" id="movetime" min="100" max="5000" step="100" value="1000" />
+
+        <details class="fen-details">
+          <summary>Posición inicial personalizada (FEN)</summary>
+          <input type="text" id="start-fen" placeholder="Vacío = posición inicial" spellcheck="false" />
+        </details>
+
+        <div class="setup-actions">
+          <button type="button" id="setup-cancel" class="btn">Cancelar</button>
+          <button type="submit" class="btn primary">Empezar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="loading" class="loading">Cargando motores…</div>
+    <div id="toast" class="toast"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
