@@ -31,6 +31,24 @@ add_library(chessengines STATIC
 )
 target_link_libraries(chessengines PUBLIC chesscore)
 
+if(EMSCRIPTEN)
+  # Módulo WebAssembly para la web: se genera directamente dentro de web/src/wasm
+  add_executable(chess_wasm bindings/wasm_api.cpp)
+  target_link_libraries(chess_wasm PRIVATE chessengines)
+  set_target_properties(chess_wasm PROPERTIES
+    OUTPUT_NAME chess
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/web/src/wasm)
+  target_link_options(chess_wasm PRIVATE
+    -lembind
+    -sMODULARIZE=1
+    -sEXPORT_ES6=1
+    -sEXPORT_NAME=createChessModule
+    -sENVIRONMENT=web,worker
+    -sALLOW_MEMORY_GROWTH=1
+    -sSTACK_SIZE=4MB
+    -sFILESYSTEM=0)
+endif()
+
 if(NOT EMSCRIPTEN)
   add_executable(chess_cli cli/main.cpp)
   target_link_libraries(chess_cli PRIVATE chessengines)
