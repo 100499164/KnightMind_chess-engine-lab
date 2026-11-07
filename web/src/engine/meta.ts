@@ -1,0 +1,19 @@
+// Información de presentación de cada motor (el nombre y la descripción vienen del C++).
+export interface EngineMeta {
+  family: string;
+  strength: number;        // 1..7, para la escala visual
+  defaultMovetimeMs: number;
+  usesTime: boolean;       // los motores triviales responden al instante
+  accent: string;          // color de acento en la interfaz
+}
+
+export const ENGINE_META: Record<string, EngineMeta> = {
+  random: { family: 'Azar', strength: 1, defaultMovetimeMs: 0, usesTime: false, accent: '#9aa5b1' },
+  greedy: { family: 'Heurística', strength: 2, defaultMovetimeMs: 0, usesTime: false, accent: '#e0a458' },
+  minimax: { family: 'Búsqueda', strength: 3, defaultMovetimeMs: 1500, usesTime: true, accent: '#7fb7be' },
+  alphabeta: { family: 'Búsqueda', strength: 4, defaultMovetimeMs: 1000, usesTime: true, accent: '#5b8def' },
+};
+
+export function metaFor(id: string): EngineMeta {
+  return ENGINE_META[id] ?? { family: '', strength: 1, defaultMovetimeMs: 1000, usesTime: true, accent: '#888' };
+}
