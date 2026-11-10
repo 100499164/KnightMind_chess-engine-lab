@@ -15,6 +15,21 @@ else()
   add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
+# Instrucciones vectoriales del procesador local (AVX2...) para las herramientas nativas
+option(CHESS_NATIVE "Compilar con -march=native" ON)
+if(CHESS_NATIVE AND NOT EMSCRIPTEN AND NOT MSVC)
+  include(CheckCXXCompilerFlag)
+  check_cxx_compiler_flag(-march=native HAS_MARCH_NATIVE)
+  if(HAS_MARCH_NATIVE)
+    add_compile_options(-march=native)
+  endif()
+endif()
+
+# Ejecutables autocontenidos en Windows con MinGW (sin depender de DLLs del compilador)
+if(MINGW)
+  add_link_options(-static)
+endif()
+
 add_library(chesscore STATIC
   core/attacks.cpp
   core/game.cpp
