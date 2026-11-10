@@ -56,6 +56,8 @@ void testMates() {
     const MateCase cases[] = {
         {"greedy", "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a1a8"},
         {"minimax", "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a1a8"},
+        {"mcts", "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a1a8"},
+        {"mcts", "1k6/ppp5/8/8/8/8/5PPP/3R2K1 w - - 0 1", "d1d8"},
         {"alphabeta", "r2qkb1r/pp2nppp/3p4/2pNN1B1/2BnP3/3P4/PPP2PPP/R2bK2R w KQkq - 1 1", "d5f6"},
         {"alphabeta", "1k6/ppp5/8/8/8/8/5PPP/3R2K1 w - - 0 1", "d1d8"},
     };
