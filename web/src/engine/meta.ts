@@ -11,7 +11,8 @@ export const ENGINE_META: Record<string, EngineMeta> = {
   random: { family: 'Azar', strength: 1, defaultMovetimeMs: 0, usesTime: false, accent: '#9aa5b1' },
   greedy: { family: 'Heurística', strength: 2, defaultMovetimeMs: 0, usesTime: false, accent: '#e0a458' },
   minimax: { family: 'Búsqueda', strength: 3, defaultMovetimeMs: 1500, usesTime: true, accent: '#7fb7be' },
-  alphabeta: { family: 'Búsqueda', strength: 4, defaultMovetimeMs: 1000, usesTime: true, accent: '#5b8def' },
+  mcts: { family: 'Monte Carlo', strength: 4, defaultMovetimeMs: 1500, usesTime: true, accent: '#c678dd' },
+  alphabeta: { family: 'Búsqueda', strength: 5, defaultMovetimeMs: 1000, usesTime: true, accent: '#5b8def' },
 };
 
 export function metaFor(id: string): EngineMeta {
