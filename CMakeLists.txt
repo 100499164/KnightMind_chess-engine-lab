@@ -26,6 +26,7 @@ target_include_directories(chesscore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 add_library(chessengines STATIC
   engines/alphabeta.cpp
   engines/eval_classic.cpp
+  engines/mcts.cpp
   engines/registry.cpp
   engines/simple_engines.cpp
 )
