@@ -66,8 +66,9 @@ if(EMSCRIPTEN)
 endif()
 
 if(NOT EMSCRIPTEN)
-  add_executable(chess_cli cli/main.cpp)
-  target_link_libraries(chess_cli PRIVATE chessengines)
+  find_package(Threads REQUIRED)
+  add_executable(chess_cli cli/main.cpp cli/datagen.cpp)
+  target_link_libraries(chess_cli PRIVATE chessengines Threads::Threads)
 
   enable_testing()
   add_executable(test_core tests/test_core.cpp)
