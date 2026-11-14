@@ -38,10 +38,22 @@ add_library(chesscore STATIC
 )
 target_include_directories(chesscore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
+# La red NNUE se embebe en el binario como un array de bytes generado en tiempo de compilación
+set(NNUE_FILE ${CMAKE_CURRENT_SOURCE_DIR}/nets/default.nnue CACHE FILEPATH "Red NNUE embebida")
+set(NNUE_CPP ${CMAKE_CURRENT_BINARY_DIR}/generated/default_nnue.cpp)
+add_custom_command(
+  OUTPUT ${NNUE_CPP}
+  COMMAND ${CMAKE_COMMAND} -DINPUT=${NNUE_FILE} -DOUTPUT=${NNUE_CPP} -DSYMBOL=kDefaultNnue
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed.cmake
+  DEPENDS ${NNUE_FILE} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed.cmake
+  COMMENT "Embebiendo la red NNUE")
+
 add_library(chessengines STATIC
   engines/alphabeta.cpp
   engines/eval_classic.cpp
   engines/mcts.cpp
+  nn/nnue.cpp
+  ${NNUE_CPP}
   engines/registry.cpp
   engines/simple_engines.cpp
 )

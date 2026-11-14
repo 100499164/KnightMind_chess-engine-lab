@@ -13,6 +13,8 @@
 #include "core/movegen.h"
 #include "core/position.h"
 #include "engines/engine.h"
+#include "engines/eval_classic.h"
+#include "nn/nnue.h"
 
 using namespace chess;
 
@@ -24,6 +26,7 @@ void usage() {
                  "  chess_cli divide <profundidad> [fen]\n"
                  "  chess_cli show [fen]\n"
                  "  chess_cli engines\n"
+                 "  chess_cli eval [fen]\n"
                  "  chess_cli search <motor> [--depth N] [--movetime ms] [--fen FEN]\n"
                  "  chess_cli match <motorA> <motorB> [--games N] [--movetime ms] [--depth N] [--seed S]\n"
                  "  chess_cli datagen [--out fichero] [--games N] [--threads T] [--nodes N] [--seed S] [--format nnue|policy] [--engine id]\n";
@@ -223,6 +226,22 @@ int main(int argc, char** argv) {
 
     if (cmd == "engines") {
         for (const auto& e : availableEngines()) std::cout << e.id << " - " << e.name << ": " << e.description << "\n";
+        return 0;
+    }
+    if (cmd == "eval") {
+        Position pos;
+        if (!pos.setFen(joinFen(args, 1))) {
+            std::cerr << "FEN inválido\n";
+            return 1;
+        }
+        std::cout << "clásica: " << eval::evaluate(pos) << "\n";
+        if (const nnue::Network* net = nnue::defaultNetwork()) {
+            nnue::Accumulator acc;
+            nnue::refresh(*net, pos, acc);
+            std::cout << "nnue:    " << nnue::evaluate(*net, acc, pos.sideToMove()) << "\n";
+        } else {
+            std::cout << "nnue:    (red no válida)\n";
+        }
         return 0;
     }
     if (cmd == "search") return cmdSearch(args);
