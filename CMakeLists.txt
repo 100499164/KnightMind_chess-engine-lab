@@ -52,6 +52,7 @@ add_library(chessengines STATIC
   engines/alphabeta.cpp
   engines/eval_classic.cpp
   engines/mcts.cpp
+  engines/nnue_engine.cpp
   nn/nnue.cpp
   ${NNUE_CPP}
   engines/registry.cpp

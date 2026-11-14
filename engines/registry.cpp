@@ -1,5 +1,6 @@
 #include "engines/alphabeta.h"
 #include "engines/mcts.h"
+#include "engines/nnue_engine.h"
 #include "engines/simple_engines.h"
 
 namespace chess {
@@ -20,6 +21,7 @@ constexpr Factory kFactories[] = {
     make<MinimaxEngine>,
     make<MctsEngine>,
     make<AlphaBetaEngine>,
+    make<NnueEngine>,
 };
 
 }  // namespace

@@ -1,10 +1,12 @@
 // Tests de motores: todos devuelven jugadas legales y los de búsqueda encuentran mates conocidos.
 #include <cstdlib>
+#include <random>
 #include <iostream>
 #include <string>
 
 #include "core/movegen.h"
 #include "engines/engine.h"
+#include "engines/nnue_engine.h"
 
 using namespace chess;
 
@@ -58,6 +60,8 @@ void testMates() {
         {"minimax", "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a1a8"},
         {"mcts", "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a1a8"},
         {"mcts", "1k6/ppp5/8/8/8/8/5PPP/3R2K1 w - - 0 1", "d1d8"},
+        {"nnue", "r2qkb1r/pp2nppp/3p4/2pNN1B1/2BnP3/3P4/PPP2PPP/R2bK2R w KQkq - 1 1", "d5f6"},
+        {"nnue", "1k6/ppp5/8/8/8/8/5PPP/3R2K1 w - - 0 1", "d1d8"},
         {"alphabeta", "r2qkb1r/pp2nppp/3p4/2pNN1B1/2BnP3/3P4/PPP2PPP/R2bK2R w KQkq - 1 1", "d5f6"},
         {"alphabeta", "1k6/ppp5/8/8/8/8/5PPP/3R2K1 w - - 0 1", "d1d8"},
     };
@@ -71,6 +75,58 @@ void testMates() {
     }
 }
 
+// Expone los ganchos protegidos para comprobar la actualización incremental del acumulador
+class NnueProbe : public NnueEngine {
+public:
+    using NnueEngine::evaluate;
+    using NnueEngine::onMake;
+    using NnueEngine::onSearchStart;
+    using NnueEngine::onUnmake;
+};
+
+void testNnueIncremental() {
+    NnueProbe probe;
+    check(probe.ready(), "la red NNUE embebida no es válida");
+    if (!probe.ready()) return;
+    const nnue::Network& net = *nnue::defaultNetwork();
+    std::mt19937_64 rng(42);
+    int mismatches = 0;
+    const char* starts[] = {
+        kStartFen.c_str(),
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",  // enroques
+        "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",      // promociones
+        "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",                              // al paso
+    };
+    for (const char* fen : starts) {
+        for (int game = 0; game < 20; ++game) {
+            Position pos(fen);
+            probe.onSearchStart(pos);
+            std::vector<Move> played;
+            for (int ply = 0; ply < 80; ++ply) {
+                MoveList moves;
+                generateLegal(pos, moves);
+                if (moves.empty()) break;
+                const Move m = moves[std::uniform_int_distribution<std::size_t>(0, moves.size() - 1)(rng)];
+                probe.onMake(pos, m);
+                pos.makeMove(m);
+                played.push_back(m);
+                nnue::Accumulator fresh;
+                nnue::refresh(net, pos, fresh);
+                if (probe.evaluate(pos) != nnue::evaluate(net, fresh, pos.sideToMove())) ++mismatches;
+            }
+            // Deshacer todo y comprobar que se vuelve a la evaluación inicial
+            for (auto it = played.rbegin(); it != played.rend(); ++it) {
+                pos.unmakeMove(*it);
+                probe.onUnmake();
+            }
+            nnue::Accumulator fresh;
+            nnue::refresh(net, pos, fresh);
+            if (probe.evaluate(pos) != nnue::evaluate(net, fresh, pos.sideToMove())) ++mismatches;
+        }
+    }
+    check(mismatches == 0, "acumulador NNUE incremental incoherente (" + std::to_string(mismatches) + " fallos)");
+}
+
 }  // namespace
 
 int main() {
@@ -78,6 +134,7 @@ int main() {
     std::cout << "Tests de motores\n";
     testLegalMoves();
     testMates();
+    testNnueIncremental();
     if (failures) {
         std::cerr << failures << " fallo(s)\n";
         return EXIT_FAILURE;
