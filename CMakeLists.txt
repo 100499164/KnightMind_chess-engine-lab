@@ -59,6 +59,7 @@ add_custom_command(
 
 add_library(chessengines STATIC
   engines/alphabeta.cpp
+  engines/alphazero.cpp
   engines/eval_classic.cpp
   engines/mcts.cpp
   engines/nnue_engine.cpp

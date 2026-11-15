@@ -49,6 +49,21 @@ void testLegalMoves() {
     }
 }
 
+// La posición actual ya apareció antes en la partida (repetición simple): no es tablas todavía y
+// todos los motores deben seguir devolviendo una jugada legal.
+void testRepeatedRoot() {
+    for (const auto& e : availableEngines()) {
+        auto engine = createEngine(e.id);
+        Position pos;
+        for (const char* uci : {"g1f3", "g8f6", "f3g1", "f6g8"}) pos.makeMove(pos.parseUci(uci));
+        check(pos.isRepetition(1), "la posición de prueba debería ser una repetición");
+        SearchLimits limits;
+        limits.movetimeMs = 100;
+        const Move m = engine->search(pos, limits, nullptr);
+        check(isLegal(pos, m), e.id + " devuelve jugada ilegal en una posición repetida");
+    }
+}
+
 void testMates() {
     struct MateCase {
         const char* engine;
@@ -62,6 +77,7 @@ void testMates() {
         {"mcts", "1k6/ppp5/8/8/8/8/5PPP/3R2K1 w - - 0 1", "d1d8"},
         {"nnue", "r2qkb1r/pp2nppp/3p4/2pNN1B1/2BnP3/3P4/PPP2PPP/R2bK2R w KQkq - 1 1", "d5f6"},
         {"nnue", "1k6/ppp5/8/8/8/8/5PPP/3R2K1 w - - 0 1", "d1d8"},
+        {"alphazero", "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a1a8"},
         {"alphabeta", "r2qkb1r/pp2nppp/3p4/2pNN1B1/2BnP3/3P4/PPP2PPP/R2bK2R w KQkq - 1 1", "d5f6"},
         {"alphabeta", "1k6/ppp5/8/8/8/8/5PPP/3R2K1 w - - 0 1", "d1d8"},
     };
@@ -133,6 +149,7 @@ int main() {
     initTables();
     std::cout << "Tests de motores\n";
     testLegalMoves();
+    testRepeatedRoot();
     testMates();
     testNnueIncremental();
     if (failures) {

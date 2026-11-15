@@ -12,8 +12,9 @@ export const ENGINE_META: Record<string, EngineMeta> = {
   greedy: { family: 'Heurística', strength: 2, defaultMovetimeMs: 0, usesTime: false, accent: '#e0a458' },
   minimax: { family: 'Búsqueda', strength: 3, defaultMovetimeMs: 1500, usesTime: true, accent: '#7fb7be' },
   mcts: { family: 'Monte Carlo', strength: 4, defaultMovetimeMs: 1500, usesTime: true, accent: '#c678dd' },
-  alphabeta: { family: 'Búsqueda', strength: 5, defaultMovetimeMs: 1000, usesTime: true, accent: '#5b8def' },
-  nnue: { family: 'Red neuronal', strength: 6, defaultMovetimeMs: 1000, usesTime: true, accent: '#3fb26a' },
+  alphabeta: { family: 'Búsqueda', strength: 6, defaultMovetimeMs: 1000, usesTime: true, accent: '#5b8def' },
+  nnue: { family: 'Red neuronal', strength: 7, defaultMovetimeMs: 1000, usesTime: true, accent: '#3fb26a' },
+  alphazero: { family: 'Red neuronal + MCTS', strength: 5, defaultMovetimeMs: 2000, usesTime: true, accent: '#e5534b' },
 };
 
 export function metaFor(id: string): EngineMeta {
