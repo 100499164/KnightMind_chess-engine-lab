@@ -48,17 +48,33 @@ add_custom_command(
   DEPENDS ${NNUE_FILE} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed.cmake
   COMMENT "Embebiendo la red NNUE")
 
+set(AZ_FILE ${CMAKE_CURRENT_SOURCE_DIR}/nets/default.az CACHE FILEPATH "Red de política y valor embebida")
+set(AZ_CPP ${CMAKE_CURRENT_BINARY_DIR}/generated/default_az.cpp)
+add_custom_command(
+  OUTPUT ${AZ_CPP}
+  COMMAND ${CMAKE_COMMAND} -DINPUT=${AZ_FILE} -DOUTPUT=${AZ_CPP} -DSYMBOL=kDefaultAz
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed.cmake
+  DEPENDS ${AZ_FILE} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed.cmake
+  COMMENT "Embebiendo la red de política y valor")
+
 add_library(chessengines STATIC
   engines/alphabeta.cpp
   engines/eval_classic.cpp
   engines/mcts.cpp
   engines/nnue_engine.cpp
   nn/nnue.cpp
+  nn/resnet.cpp
   ${NNUE_CPP}
+  ${AZ_CPP}
   engines/registry.cpp
   engines/simple_engines.cpp
 )
 target_link_libraries(chessengines PUBLIC chesscore)
+
+# SIMD de 128 bits en WebAssembly: acelera mucho la inferencia de las redes
+if(EMSCRIPTEN)
+  target_compile_options(chesscore PUBLIC -msimd128)
+endif()
 
 if(EMSCRIPTEN)
   # Módulo WebAssembly para la web: se genera directamente dentro de web/src/wasm
