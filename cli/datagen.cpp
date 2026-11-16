@@ -6,6 +6,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <filesystem>
 #include <iostream>
 #include <iterator>
 #include <memory>
@@ -82,6 +83,10 @@ int runDatagen(const DatagenOptions& opt) {
         std::cerr << "Motor desconocido: " << opt.engine << "\n";
         return 1;
     }
+    // La carpeta de datos está ignorada en git: en un clon nuevo no existe todavía
+    const std::filesystem::path parent = std::filesystem::path(opt.outPath).parent_path();
+    std::error_code ec;
+    if (!parent.empty()) std::filesystem::create_directories(parent, ec);
     std::FILE* out = std::fopen(opt.outPath.c_str(), "ab");
     if (!out) {
         std::cerr << "No se puede abrir " << opt.outPath << "\n";
