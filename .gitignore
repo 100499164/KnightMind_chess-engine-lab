@@ -10,6 +10,7 @@ web/dist/
 training/.venv/
 training/data/
 *.pt
+__pycache__/
 
 # Editores / sistema
 .vscode/
