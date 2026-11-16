@@ -248,6 +248,25 @@ export class App {
     this.renderMoves();
     this.renderAnalysis();
     this.renderControls();
+    this.renderEngineInfo();
+  }
+
+  private renderEngineInfo() {
+    const ids = [this.config.white, this.config.black]
+      .filter((p): p is Extract<PlayerConfig, { kind: 'engine' }> => p.kind === 'engine')
+      .map((p) => p.engine)
+      .filter((id, i, all) => all.indexOf(id) === i);
+    $('#engine-info').innerHTML = ids
+      .map((id) => {
+        const e = this.engines.find((x) => x.id === id);
+        const m = metaFor(id);
+        return `<div class="engine-info-item" style="--engine-accent:${m.accent}">
+            <span class="engine-family">${m.family}</span>
+            <b>${e?.name ?? id}</b>
+            <p>${e?.description ?? ''}</p>
+          </div>`;
+      })
+      .join('');
   }
 
   private renderBoard(animate: boolean) {

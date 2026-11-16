@@ -813,6 +813,28 @@ button {
   border-top: 1px solid var(--border);
 }
 
+.engine-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.engine-info-item {
+  --engine-accent: var(--accent);
+  border-left: 3px solid var(--engine-accent);
+  padding: 2px 0 2px 12px;
+}
+.engine-info-item b {
+  display: block;
+  font-size: 15px;
+  margin: 2px 0 4px;
+}
+.engine-info-item p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
 /* ============================================================ Diálogo nueva partida */
 .setup {
   width: min(760px, calc(100vw - 32px));
