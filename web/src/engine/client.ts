@@ -84,6 +84,13 @@ export class EngineClient {
     this.spawn();
   }
 
+  /** Termina el worker para liberar CPU y memoria (el cliente no se puede reutilizar). */
+  dispose() {
+    this.worker.terminate();
+    for (const p of this.pending.values()) p.reject(new CancelledError());
+    this.pending.clear();
+  }
+
   private post(msg: WorkerRequest) {
     this.worker.postMessage(msg);
   }
