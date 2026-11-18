@@ -1,0 +1,82 @@
+// Índice de motores (#/motores) y ficha de cada uno (#/motores/:id).
+import { ENGINE_CONTENT, contentFor, type EngineContent } from '../data/engines';
+import { metaFor } from '../engine/meta';
+
+const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+export function renderEnginesIndex(root: HTMLElement) {
+  const cards = ENGINE_CONTENT.map((e, i) => {
+    const m = metaFor(e.id);
+    return `
+      <a class="engine-tile" href="#/motores/${e.id}" style="--engine-accent:${m.accent}">
+        <span class="tile-top"><span class="engine-family">${m.family}</span><span class="num tile-num">${String(i + 1).padStart(2, '0')}</span></span>
+        <span class="tile-name serif">${e.name}</span>
+        <span class="tile-tagline">${e.tagline}</span>
+        <span class="tile-facts">${e.facts
+          .slice(0, 2)
+          .map((f) => `<span><small>${f.label}</small>${f.value}</span>`)
+          .join('')}</span>
+        <span class="tile-more">Leer la ficha <span class="arrow-right">→</span></span>
+      </a>`;
+  }).join('');
+
+  root.innerHTML = `
+    <section class="page-head container">
+      <span class="eyebrow">Los motores</span>
+      <h1 class="page-title serif">Siete ideas, <em>un tablero</em>.</h1>
+      <p class="section-lead">Cada ficha explica cómo piensa el motor, qué ve y qué no ve, con las cifras medidas en
+        este mismo proyecto. Ordenados de más débil a más fuerte.</p>
+    </section>
+    <section class="container engine-grid">${cards}</section>`;
+}
+
+export function renderEnginePage(root: HTMLElement, id: string): boolean {
+  const e = contentFor(id);
+  if (!e) return false;
+  const m = metaFor(id);
+  const i = ENGINE_CONTENT.indexOf(e);
+  const prev = ENGINE_CONTENT[i - 1];
+  const next = ENGINE_CONTENT[i + 1];
+  root.innerHTML = `
+    <article class="engine-page" style="--engine-accent:${m.accent}">
+      <header class="engine-hero container">
+        <a class="crumb" href="#/motores">← Todos los motores</a>
+        <span class="engine-family">${String(i + 1).padStart(2, '0')} · ${m.family}</span>
+        <h1 class="engine-title serif">${e.name}</h1>
+        <p class="engine-tagline serif">${e.tagline}</p>
+        <div class="hero-actions">
+          <a class="btn primary large" href="#/jugar?rival=${e.id}">Jugar contra ${e.name} <span class="arrow-right">→</span></a>
+          <a class="btn large" href="#/jugar?modo=eve&blancas=${e.id}">Ponerlo a competir</a>
+        </div>
+      </header>
+
+      <section class="container facts-row">
+        ${e.facts.map((f) => `<div><span>${f.label}</span><b>${f.value}</b></div>`).join('')}
+      </section>
+
+      <section class="container engine-body">
+        <div class="engine-prose">
+          ${e.body.map((p) => `<p>${p}</p>`).join('')}
+          <div class="verdict">
+            <div><span class="verdict-label">Lo que hace bien</span><p>${e.strong}</p></div>
+            <div><span class="verdict-label">Lo que se le escapa</span><p>${e.weak}</p></div>
+          </div>
+        </div>
+        <aside class="engine-code">
+          <span class="panel-title">El algoritmo, en pocas líneas</span>
+          <pre><code>${escape(e.pseudo)}</code></pre>
+        </aside>
+      </section>
+
+      <nav class="container engine-pager">
+        ${prev ? pagerLink(prev, 'Anterior', 'prev') : '<span></span>'}
+        ${next ? pagerLink(next, 'Siguiente', 'next') : '<span></span>'}
+      </nav>
+    </article>`;
+  return true;
+}
+
+function pagerLink(e: EngineContent, label: string, cls: string): string {
+  return `<a class="pager ${cls}" href="#/motores/${e.id}" style="--engine-accent:${metaFor(e.id).accent}">
+      <span>${label}</span><b class="serif">${e.name}</b></a>`;
+}
