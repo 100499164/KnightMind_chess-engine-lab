@@ -3,106 +3,112 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Juega al ajedrez contra motores propios escritos en C++ y compilados a WebAssembly: minimax, alfa-beta, MCTS, redes neuronales..." />
+    <meta name="description" content="Siete motores de ajedrez escritos desde cero en C++ y compilados a WebAssembly: minimax, alfa-beta, Monte Carlo y redes neuronales entrenadas por autojuego. Juega contra ellos en el navegador." />
+    <meta name="theme-color" content="#0e0d0b" />
     <link rel="icon" type="image/svg+xml" href="./pieces/cburnett/wN.svg" />
-    <title>Ajedrez · Laboratorio de motores</title>
+    <title>Laboratorio de motores · Ajedrez</title>
   </head>
   <body data-theme="walnut">
-    <header class="topbar">
-      <div class="brand">
-        <img src="./pieces/cburnett/wN.svg" alt="" />
-        <div>
-          <h1>Laboratorio de motores</h1>
-          <p>Motores de ajedrez propios en C++ · WebAssembly</p>
-        </div>
-      </div>
-      <nav class="top-actions">
-        <button id="btn-new" class="btn primary">Nueva partida</button>
-        <label class="select-wrap" title="Tema del tablero">
-          <select id="theme">
-            <option value="walnut">Nogal</option>
-            <option value="marble">Mármol</option>
-            <option value="emerald">Torneo</option>
-            <option value="midnight">Medianoche</option>
-          </select>
-        </label>
-        <button id="btn-sound" class="btn icon" title="Sonido">🔊</button>
+    <header class="site-nav">
+      <a class="brand" href="#/" aria-label="Inicio">
+        <span class="brand-mark"><img src="./pieces/cburnett/wN.svg" alt="" /></span>
+        <span class="brand-name">Laboratorio <em>de motores</em></span>
+      </a>
+      <nav class="nav-links" aria-label="Secciones">
+        <a href="#/" data-nav="home">Inicio</a>
+        <a href="#/motores" data-nav="engines">Motores</a>
+        <a href="#/jugar" data-nav="play">Jugar</a>
       </nav>
+      <a class="btn primary nav-cta" href="#/jugar">Nueva partida</a>
     </header>
 
-    <main class="layout">
-      <section class="play">
-        <div id="player-top" class="player"></div>
-        <div class="board-row">
-          <div id="evalbar"></div>
-          <div class="board-frame">
-            <div id="board"></div>
-            <div id="gameover" class="gameover">
-              <div class="gameover-card">
-                <div class="gameover-title"></div>
-                <div class="gameover-reason"></div>
-                <div class="gameover-actions">
-                  <button id="gameover-new" class="btn primary">Jugar otra</button>
-                  <button id="gameover-close" class="btn">Ver tablero</button>
+    <main>
+      <section class="view" data-view="home" id="view-home" hidden></section>
+      <section class="view" data-view="engines" id="view-engines" hidden></section>
+      <section class="view" data-view="engine" id="view-engine" hidden></section>
+
+      <section class="view" data-view="play" id="view-play" hidden>
+        <div class="play-layout">
+          <div class="play-main">
+            <div id="player-top" class="player"></div>
+            <div class="board-row">
+              <div id="evalbar"></div>
+              <div class="board-frame">
+                <div id="board"></div>
+                <div id="gameover" class="gameover">
+                  <div class="gameover-card">
+                    <div class="gameover-title"></div>
+                    <div class="gameover-reason"></div>
+                    <div class="gameover-actions">
+                      <button id="gameover-new" class="btn primary">Jugar otra</button>
+                      <button id="gameover-close" class="btn">Ver tablero</button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-        <div id="player-bottom" class="player"></div>
-        <div class="board-controls">
-          <button id="btn-undo" class="btn" title="Deshacer jugada">↶ Deshacer</button>
-          <button id="btn-pause" class="btn" hidden>❚❚ Pausa</button>
-          <button id="btn-flip" class="btn" title="Girar tablero (F)">⇅ Girar</button>
-          <label class="toggle"><input type="checkbox" id="opt-arrows" checked /> Flechas del motor</label>
-        </div>
-      </section>
-
-      <aside class="side">
-        <section class="card">
-          <h2>Análisis</h2>
-          <div id="analysis"></div>
-        </section>
-        <section class="card">
-          <h2>Evaluación</h2>
-          <div id="graph"></div>
-        </section>
-        <section class="card moves-card">
-          <div class="card-head">
-            <h2>Jugadas</h2>
-            <div class="nav">
-              <button id="nav-first" class="btn icon" title="Inicio">⏮</button>
-              <button id="nav-prev" class="btn icon" title="Anterior (←)">◀</button>
-              <button id="nav-next" class="btn icon" title="Siguiente (→)">▶</button>
-              <button id="nav-last" class="btn icon" title="Final">⏭</button>
+            <div id="player-bottom" class="player"></div>
+            <div class="board-controls">
+              <button id="btn-new" class="btn small">Nueva partida</button>
+              <button id="btn-undo" class="btn small" title="Deshacer jugada">Deshacer</button>
+              <button id="btn-pause" class="btn small" hidden>Pausa</button>
+              <button id="btn-flip" class="btn small" title="Girar tablero (F)">Girar</button>
+              <span class="spacer"></span>
+              <select id="theme" title="Tema del tablero" aria-label="Tema del tablero">
+                <option value="walnut">Nogal</option>
+                <option value="marble">Mármol</option>
+                <option value="emerald">Torneo</option>
+                <option value="midnight">Medianoche</option>
+              </select>
+              <button id="btn-sound" class="btn small icon" title="Sonido" aria-label="Sonido"></button>
             </div>
           </div>
-          <div id="moves" class="moves"></div>
-          <div class="export">
-            <button id="btn-pgn" class="btn small">Copiar PGN</button>
-            <button id="btn-fen" class="btn small">Copiar FEN</button>
-          </div>
-        </section>
-        <section class="card">
-          <h2>Cómo funciona</h2>
-          <div id="engine-info" class="engine-info"></div>
-        </section>
-      </aside>
+
+          <aside class="side">
+            <section class="panel" id="analysis-panel">
+              <div class="panel-head"><span class="panel-title">Análisis</span></div>
+              <div class="panel-body"><div id="analysis"></div></div>
+            </section>
+            <section class="panel">
+              <nav class="tabs" role="tablist">
+                <button class="tab active" data-tab="moves" role="tab">Jugadas</button>
+                <button class="tab" data-tab="graph" role="tab">Evaluación</button>
+                <button class="tab" data-tab="engine" role="tab">Motores</button>
+              </nav>
+              <div class="tab-panel" data-tabpanel="moves">
+                <div class="moves-nav">
+                  <button id="nav-first" class="btn small icon" title="Inicio" aria-label="Inicio">⏮</button>
+                  <button id="nav-prev" class="btn small icon" title="Anterior (←)" aria-label="Anterior">◀</button>
+                  <button id="nav-next" class="btn small icon" title="Siguiente (→)" aria-label="Siguiente">▶</button>
+                  <button id="nav-last" class="btn small icon" title="Final" aria-label="Final">⏭</button>
+                </div>
+                <div id="moves" class="moves"></div>
+                <div class="export">
+                  <button id="btn-pgn" class="btn small">Copiar PGN</button>
+                  <button id="btn-fen" class="btn small">Copiar FEN</button>
+                </div>
+              </div>
+              <div class="tab-panel" data-tabpanel="graph" hidden><div id="graph"></div></div>
+              <div class="tab-panel" data-tabpanel="engine" hidden><div id="engine-info" class="engine-info"></div></div>
+            </section>
+          </aside>
+        </div>
+      </section>
     </main>
 
     <dialog id="setup" class="setup">
       <form method="dialog" id="setup-form">
         <h2>Nueva partida</h2>
         <div class="segmented" role="tablist">
-          <button type="button" class="seg active" data-mode="hve">Humano vs motor</button>
-          <button type="button" class="seg" data-mode="eve">Motor vs motor</button>
+          <button type="button" class="seg active" data-mode="hve">Humano contra motor</button>
+          <button type="button" class="seg" data-mode="eve">Motor contra motor</button>
         </div>
 
         <div class="mode-panel" data-panel="hve">
           <h3>Elige rival</h3>
           <div id="engine-cards" class="engine-cards"></div>
           <h3>Juegas con</h3>
-          <div class="segmented small" id="color-choice">
+          <div class="segmented" id="color-choice">
             <button type="button" class="seg active" data-color="white">Blancas</button>
             <button type="button" class="seg" data-color="random">Al azar</button>
             <button type="button" class="seg" data-color="black">Negras</button>
@@ -112,12 +118,12 @@
         <div class="mode-panel" data-panel="eve" hidden>
           <div class="eve-grid">
             <label>Blancas<select id="eve-white"></select></label>
-            <span class="vs">vs</span>
+            <span class="vs">contra</span>
             <label>Negras<select id="eve-black"></select></label>
           </div>
         </div>
 
-        <h3>Tiempo por jugada <span id="movetime-label" class="muted"></span></h3>
+        <h3>Tiempo por jugada <span id="movetime-label" class="num" style="color: var(--text-2)"></span></h3>
         <input type="range" id="movetime" min="100" max="5000" step="100" value="1000" />
 
         <details class="fen-details">
@@ -132,8 +138,8 @@
       </form>
     </dialog>
 
-    <div id="loading" class="loading">Cargando motores…</div>
-    <div id="toast" class="toast"></div>
+    <div id="loading" class="loading hidden"><div class="spinner"></div>Cargando motores…</div>
+    <div id="toast" class="toast" role="status"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -264,6 +264,7 @@ export class App {
             <span class="engine-family">${m.family}</span>
             <b>${e?.name ?? id}</b>
             <p>${e?.description ?? ''}</p>
+            <a href="#/motores/${id}">Leer la ficha →</a>
           </div>`;
       })
       .join('');
@@ -298,7 +299,9 @@ export class App {
         <span class="player-name">${name}</span>
         <span class="player-family">${family}</span>
         <span class="player-material">${this.materialText(color)}</span>
-        ${this.thinking === color ? '<span class="thinking"><i></i><i></i><i></i></span>' : ''}`;
+        <span class="player-right">
+          ${this.thinking === color ? '<span class="thinking" aria-label="Pensando"><i></i><i></i><i></i></span>' : ''}
+        </span>`;
     }
   }
 
@@ -359,7 +362,7 @@ export class App {
 
     const panel = $('#analysis');
     if (!li) {
-      panel.innerHTML = `<p class="muted">El análisis del motor aparecerá aquí cuando piense.</p>`;
+      panel.innerHTML = `<p class="analysis-empty">El análisis del motor aparecerá aquí cuando piense.</p>`;
       this.board.setArrows([]);
       return;
     }
@@ -382,7 +385,7 @@ export class App {
       </div>
       <div class="pv"><span class="pv-label">Línea principal</span><span class="pv-moves">${pv || '—'}</span></div>`;
 
-    const showArrow = viewingLive && this.thinking !== null && info.pv.length > 0 && $<HTMLInputElement>('#opt-arrows').checked;
+    const showArrow = viewingLive && this.thinking !== null && info.pv.length > 0;
     this.board.setArrows(showArrow ? [{ uci: info.pv[0], kind: 'best' }, ...(info.pv[1] ? [{ uci: info.pv[1], kind: 'pv' as const }] : [])] : []);
   }
 
@@ -456,7 +459,12 @@ export class App {
       const ply = (e.target as HTMLElement).dataset.ply;
       if (ply) this.goTo(Number(ply));
     });
-    $('#opt-arrows').addEventListener('change', () => this.renderAnalysis());
+    document.querySelectorAll<HTMLElement>('[data-tab]').forEach((tab) =>
+      tab.addEventListener('click', () => {
+        document.querySelectorAll<HTMLElement>('[data-tab]').forEach((t) => t.classList.toggle('active', t === tab));
+        document.querySelectorAll<HTMLElement>('[data-tabpanel]').forEach((p) => (p.hidden = p.dataset.tabpanel !== tab.dataset.tab));
+      }),
+    );
     $('#gameover-close').addEventListener('click', () => $('#gameover').classList.remove('show'));
 
     document.addEventListener('keydown', (e) => {

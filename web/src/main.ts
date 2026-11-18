@@ -1,12 +1,25 @@
-import './style.css';
+import '@fontsource-variable/fraunces/opsz.css';
+import '@fontsource-variable/fraunces/opsz-italic.css';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/board.css';
+import './styles/play.css';
+import './styles/landing.css';
+
 import { App, type GameConfig } from './app';
+import { contentFor } from './data/engines';
 import { metaFor } from './engine/meta';
 import { Rules, START_FEN } from './engine/rules';
+import { LandingPage } from './pages/landing';
+import { renderEnginePage, renderEnginesIndex } from './pages/engines';
+import { navigate, onRouteChange, type Route } from './router';
 import { isMuted, setMuted } from './ui/sound';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
-function toast(text: string) {
+export function toast(text: string) {
   const el = $('#toast');
   el.textContent = text;
   el.classList.add('show');
@@ -33,12 +46,23 @@ function setupTheme() {
   });
 
   const soundBtn = $('#btn-sound');
-  const renderSound = () => (soundBtn.textContent = isMuted() ? '🔇' : '🔊');
+  const renderSound = () => {
+    soundBtn.innerHTML = isMuted()
+      ? '<svg class="icon-svg" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>'
+      : '<svg class="icon-svg" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+    soundBtn.title = isMuted() ? 'Activar sonido' : 'Silenciar';
+  };
   renderSound();
   soundBtn.addEventListener('click', () => {
     setMuted(!isMuted());
     renderSound();
   });
+}
+
+interface SetupOptions {
+  mode?: 'hve' | 'eve';
+  rival?: string;
+  white?: string;
 }
 
 function setupDialog(app: App) {
@@ -57,7 +81,7 @@ function setupDialog(app: App) {
       return `<button type="button" class="engine-card" data-engine="${e.id}" style="--engine-accent:${m.accent}">
           <span class="engine-family">${m.family}</span>
           <span class="engine-name">${e.name}</span>
-          <span class="engine-desc">${e.description}</span>
+          <span class="engine-desc">${contentFor(e.id)?.tagline ?? e.description}</span>
           <span class="strength" title="Fuerza relativa">${dots}</span>
         </button>`;
     })
@@ -66,8 +90,8 @@ function setupDialog(app: App) {
   const options = engines.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
   $<HTMLSelectElement>('#eve-white').innerHTML = options;
   $<HTMLSelectElement>('#eve-black').innerHTML = options;
-  $<HTMLSelectElement>('#eve-white').value = 'alphabeta';
-  $<HTMLSelectElement>('#eve-black').value = 'minimax';
+  $<HTMLSelectElement>('#eve-white').value = 'nnue';
+  $<HTMLSelectElement>('#eve-black').value = 'alphazero';
 
   const movetime = $<HTMLInputElement>('#movetime');
   const renderMovetime = () => ($('#movetime-label').textContent = `${(Number(movetime.value) / 1000).toFixed(1)} s`);
@@ -114,27 +138,87 @@ function setupDialog(app: App) {
   });
 
   render();
-  const open = () => dialog.showModal();
-  $('#btn-new').addEventListener('click', open);
-  $('#gameover-new').addEventListener('click', open);
+  const open = (opts: SetupOptions = {}) => {
+    if (opts.mode) mode = opts.mode;
+    if (opts.rival && engines.some((e) => e.id === opts.rival)) rival = opts.rival;
+    if (opts.white && engines.some((e) => e.id === opts.white)) $<HTMLSelectElement>('#eve-white').value = opts.white;
+    render();
+    if (!dialog.open) dialog.showModal();
+  };
+  $('#btn-new').addEventListener('click', () => open());
+  $('#gameover-new').addEventListener('click', () => open());
   return open;
 }
 
-async function main() {
-  setupTheme();
-  const rules = await Rules.create();
-  const app = new App(rules);
-  const openSetup = setupDialog(app);
+// ------------------------------------------------------------------ Vista de juego (carga diferida)
 
-  $('#btn-pgn').addEventListener('click', () => copy(app.pgn(), 'PGN'));
-  $('#btn-fen').addEventListener('click', () => copy(app.currentFen(), 'FEN'));
+let playReady: Promise<(opts?: SetupOptions) => void> | null = null;
 
-  app.newGame({ white: { kind: 'human' }, black: { kind: 'engine', engine: 'alphabeta', movetimeMs: 1000 }, startFen: START_FEN });
-  $('#loading').classList.add('hidden');
-  openSetup();
+function ensurePlay() {
+  playReady ??= (async () => {
+    const loading = $('#loading');
+    loading.classList.remove('hidden');
+    try {
+      const rules = await Rules.create();
+      const app = new App(rules);
+      const openSetup = setupDialog(app);
+      $('#btn-pgn').addEventListener('click', () => copy(app.pgn(), 'PGN'));
+      $('#btn-fen').addEventListener('click', () => copy(app.currentFen(), 'FEN'));
+      app.newGame({ white: { kind: 'human' }, black: { kind: 'engine', engine: 'alphabeta', movetimeMs: 1000 }, startFen: START_FEN });
+      return openSetup;
+    } finally {
+      loading.classList.add('hidden');
+    }
+  })();
+  return playReady;
 }
 
-main().catch((e) => {
-  console.error(e);
-  $('#loading').textContent = 'No se pudo cargar el motor WebAssembly.';
-});
+// ------------------------------------------------------------------ Rutas
+
+function main() {
+  setupTheme();
+  const landing = new LandingPage($('#view-home'));
+  let firstPlay = true;
+
+  onRouteChange(async (route: Route) => {
+    document.querySelectorAll<HTMLElement>('main > .view').forEach((v) => (v.hidden = v.dataset.view !== route.view));
+    const navKey = route.view === 'engine' ? 'engines' : route.view;
+    document.querySelectorAll<HTMLElement>('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === navKey));
+    if (route.view !== 'home') landing.leave();
+
+    switch (route.view) {
+      case 'home':
+        landing.enter();
+        break;
+      case 'engines':
+        renderEnginesIndex($('#view-engines'));
+        window.scrollTo({ top: 0 });
+        break;
+      case 'engine':
+        if (!renderEnginePage($('#view-engine'), route.id)) navigate('#/motores');
+        window.scrollTo({ top: 0 });
+        break;
+      case 'play': {
+        window.scrollTo({ top: 0 });
+        let open: (opts?: SetupOptions) => void;
+        try {
+          open = await ensurePlay();
+        } catch (e) {
+          console.error(e);
+          toast('No se pudo cargar el motor WebAssembly');
+          return;
+        }
+        const p = route.params;
+        if (p.get('modo') === 'eve') open({ mode: 'eve', white: p.get('blancas') ?? undefined });
+        else if (p.get('rival')) open({ mode: 'hve', rival: p.get('rival')! });
+        else if (firstPlay) open();
+        firstPlay = false;
+        // Limpia los parámetros para que recargar no vuelva a abrir el diálogo
+        if ([...p.keys()].length) history.replaceState(null, '', '#/jugar');
+        break;
+      }
+    }
+  });
+}
+
+main();

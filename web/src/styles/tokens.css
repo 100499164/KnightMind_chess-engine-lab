@@ -1,0 +1,104 @@
+/* Sistema de diseño: oscuro cálido, editorial. Titulares serif, texto sans, cifras mono. */
+:root {
+  color-scheme: dark;
+
+  /* Color */
+  --bg: #0e0d0b;
+  --bg-2: #131210;
+  --surface: #191714;
+  --surface-2: #221f1b;
+  --surface-3: #2c2823;
+  --line: rgba(236, 230, 216, 0.08);
+  --line-2: rgba(236, 230, 216, 0.15);
+  --text: #ece6d8;
+  --text-2: #b8b0a0;
+  --muted: #7f7869;
+  --accent: #d4a55a;
+  --accent-2: #e9c486;
+  --accent-ink: #1d1508;
+  --accent-soft: rgba(212, 165, 90, 0.12);
+  --danger: #d9634f;
+  --ok: #7dbb85;
+
+  /* Tipografía */
+  --serif: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono Variable', 'Cascadia Code', Consolas, monospace;
+  --fs-hero: clamp(44px, 6.2vw, 92px);
+  --fs-display: clamp(32px, 3.8vw, 54px);
+  --fs-title: clamp(22px, 2vw, 28px);
+  --fs-body: 15px;
+  --fs-small: 13px;
+  --fs-micro: 11px;
+
+  /* Espaciado y forma */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+  --space-9: 112px;
+  --r-sm: 6px;
+  --r: 10px;
+  --r-lg: 16px;
+  --content: 1240px;
+  --nav-h: 64px;
+
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 40px -18px rgba(0, 0, 0, 0.7);
+  --shadow-lg: 0 40px 90px -30px rgba(0, 0, 0, 0.85), 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+  --ease: cubic-bezier(0.22, 0.8, 0.28, 1);
+
+  /* Tablero (tema por defecto: nogal) */
+  --sq-light: #ead3ab;
+  --sq-dark: #ad7c50;
+  --sq-light-tex: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.04));
+  --sq-dark-tex: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.1));
+  --frame: #3a2516;
+  --hl-last: rgba(255, 210, 90, 0.38);
+  --hl-select: rgba(255, 210, 90, 0.58);
+  --dot: rgba(30, 20, 10, 0.28);
+  --coord-light: #ad7c50;
+  --coord-dark: #ead3ab;
+}
+
+body[data-theme='marble'] {
+  --sq-light: #e4e7ec;
+  --sq-dark: #8d9bb0;
+  --sq-light-tex: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.35), transparent 60%);
+  --sq-dark-tex: radial-gradient(circle at 70% 80%, rgba(255, 255, 255, 0.12), transparent 60%);
+  --frame: #3b4352;
+  --hl-last: rgba(120, 190, 255, 0.42);
+  --hl-select: rgba(120, 190, 255, 0.6);
+  --dot: rgba(20, 30, 50, 0.25);
+  --coord-light: #8d9bb0;
+  --coord-dark: #e4e7ec;
+}
+
+body[data-theme='emerald'] {
+  --sq-light: #eeeed2;
+  --sq-dark: #769656;
+  --sq-light-tex: none;
+  --sq-dark-tex: none;
+  --frame: #33432a;
+  --hl-last: rgba(246, 246, 105, 0.55);
+  --hl-select: rgba(246, 246, 105, 0.75);
+  --dot: rgba(20, 40, 10, 0.25);
+  --coord-light: #769656;
+  --coord-dark: #eeeed2;
+}
+
+body[data-theme='midnight'] {
+  --sq-light: #5b6b85;
+  --sq-dark: #2f3a4f;
+  --sq-light-tex: linear-gradient(135deg, rgba(255, 255, 255, 0.06), transparent);
+  --sq-dark-tex: linear-gradient(135deg, rgba(255, 255, 255, 0.03), transparent);
+  --frame: #171d28;
+  --hl-last: rgba(180, 140, 255, 0.4);
+  --hl-select: rgba(180, 140, 255, 0.6);
+  --dot: rgba(0, 0, 0, 0.35);
+  --coord-light: #2f3a4f;
+  --coord-dark: #8494ae;
+}
