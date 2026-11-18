@@ -39,11 +39,15 @@ export interface BoardOptions {
   onMove: (uci: string) => void;
 }
 
+export type ArrowKind = 'best' | 'pv' | 'hint';
+
 interface Arrow {
   from: number;
   to: number;
-  kind: 'best' | 'pv';
+  kind: ArrowKind;
 }
+
+let boardCount = 0;
 
 export class Board {
   private readonly root: HTMLElement;
@@ -61,6 +65,7 @@ export class Board {
   private checkSquare: number | null = null;
   private arrows: Arrow[] = [];
   private promoEl: HTMLElement | null = null;
+  private readonly uid = `b${++boardCount}`;  // ids de los marcadores SVG únicos por tablero
 
   private drag: {
     from: number;
@@ -89,15 +94,12 @@ export class Board {
     this.arrowsEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.arrowsEl.classList.add('board-arrows');
     this.arrowsEl.setAttribute('viewBox', '0 0 8 8');
-    this.arrowsEl.innerHTML = `
-      <defs>
-        <marker id="arrowhead-best" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto">
-          <path d="M0,0 L4,2 L0,4 Z" class="arrowhead best" />
-        </marker>
-        <marker id="arrowhead-pv" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto">
-          <path d="M0,0 L4,2 L0,4 Z" class="arrowhead pv" />
-        </marker>
-      </defs>`;
+    this.arrowsEl.innerHTML = `<defs>${(['best', 'pv', 'hint'] as const)
+      .map(
+        (k) => `<marker id="${this.uid}-head-${k}" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto">
+          <path d="M0,0 L4,2 L0,4 Z" class="arrowhead ${k}" /></marker>`,
+      )
+      .join('')}</defs>`;
 
     root.append(this.squaresEl, this.piecesEl, this.arrowsEl);
     this.squareEls = Array.from(this.squaresEl.children) as HTMLElement[];
@@ -196,7 +198,7 @@ export class Board {
     this.renderHighlights();
   }
 
-  setArrows(arrows: { uci: string; kind: 'best' | 'pv' }[]) {
+  setArrows(arrows: { uci: string; kind: ArrowKind }[]) {
     this.arrows = arrows
       .filter((a) => a.uci.length >= 4)
       .map((a) => ({ from: squareIndex(a.uci.slice(0, 2)), to: squareIndex(a.uci.slice(2, 4)), kind: a.kind }));
@@ -284,7 +286,7 @@ export class Board {
       line.setAttribute('x2', String(x2 + 0.5 - (dx / len) * shorten));
       line.setAttribute('y2', String(y2 + 0.5 - (dy / len) * shorten));
       line.setAttribute('class', `arrow ${a.kind}`);
-      line.setAttribute('marker-end', `url(#arrowhead-${a.kind})`);
+      line.setAttribute('marker-end', `url(#${this.uid}-head-${a.kind})`);
       this.arrowsEl.appendChild(line);
     }
   }
