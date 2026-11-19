@@ -5,7 +5,9 @@ import { metaFor } from './engine/meta';
 import { Rules, START_FEN } from './engine/rules';
 import type { Color, EngineDescriptor, GameStatus, SearchInfo } from './engine/types';
 import { ChessClock, engineBudget, formatClock } from './game/clock';
+import { describePosition, localSan, pieceAt } from './game/notation';
 import { DEFAULT_SETTINGS, clockOf, type GameSettings } from './game/settings';
+import { BlindView } from './pages/blind';
 import { EvalBar, EvalGraph, formatEval, formatNumber, type WhiteEval } from './ui/analysis';
 import { playSound } from './ui/sound';
 
@@ -18,6 +20,8 @@ export interface GameConfig {
   settings: GameSettings;
   /** Objetivo de una posición de entrenamiento. */
   goal?: { title: string; text: string };
+  /** Partida a ciegas: sin tablero ni historial hasta el final. */
+  blind?: boolean;
 }
 
 interface PlyRecord {
@@ -82,6 +86,7 @@ export class App {
   private hintsLeft = 0;
   private hint: string | null = null;
   private hintPending = false;
+  private blindView: BlindView | null = null;
 
   constructor(private readonly rules: Rules) {
     this.engines = rules.engines();
@@ -121,6 +126,7 @@ export class App {
     this.clock = clock ? new ChessClock(clock, () => this.renderClocks(), (c) => this.onFlag(c)) : null;
 
     this.applyAids();
+    this.setBlind(!!config.blind);
     // Orientación: el humano abajo; en motor vs motor, blancas abajo
     const humanColor = config.white.kind === 'human' ? 'white' : config.black.kind === 'human' ? 'black' : 'white';
     this.board.setOrientation(humanColor);
@@ -158,6 +164,7 @@ export class App {
     this.status = this.forcedEnd ?? this.rules.status();
     if (this.status.result !== 'ongoing') {
       this.clock?.pause();
+      this.revealBoard();
       this.renderAll(true);
       this.showGameOver(this.status);
       return;
@@ -173,6 +180,7 @@ export class App {
     const token = ++this.searchToken;
     this.thinking = color;
     this.renderPlayers();
+    this.renderBlind();
     const meta = metaFor(engine);
     const minDelay = this.clock ? 0 : this.isEngineVsEngine ? 250 : 400;
     const started = performance.now();
@@ -240,6 +248,7 @@ export class App {
       eval: ev,
     });
     this.hint = null;
+    if (this.player(mover).kind === 'engine') this.blindView?.announce(san);
     if (status.result === 'ongoing') this.clock?.moved(mover);
     // Si el usuario estaba revisando jugadas anteriores, no le movemos la vista
     if (this.viewPly === this.history.length - 1) this.viewPly = this.history.length;
@@ -317,7 +326,8 @@ export class App {
         movetimeMs: HINT_MOVETIME_MS,
       });
       if (token !== this.searchToken || !this.humanToMove) return;
-      this.hint = res.best;
+      if (this.blindView) this.blindView.note(`Pista: ${localSan(res.san, this.settings.blind.notation)}`);
+      else this.hint = res.best;
       this.renderAnalysis();
     } catch (e) {
       if (!(e instanceof CancelledError)) console.error(e);
@@ -325,6 +335,62 @@ export class App {
       this.hintPending = false;
       this.renderControls();
     }
+  }
+
+  // ------------------------------------------------------------------ A ciegas
+
+  private setBlind(on: boolean) {
+    const root = $('#blind');
+    $('.play-layout').classList.toggle('blind', on);
+    root.hidden = !on;
+    this.blindView = on
+      ? new BlindView(root, this.settings.blind, {
+          onMove: (uci) => this.onHumanMove(uci),
+          onQuery: (sq) => this.querySquare(sq),
+        })
+      : null;
+  }
+
+  /** Al terminar la partida a ciegas se enseña el tablero con toda la partida. */
+  private revealBoard() {
+    if (!this.blindView) return;
+    $('.play-layout').classList.remove('blind');
+    $('#blind').hidden = true;
+  }
+
+  private querySquare(sq: string): string | null {
+    if (this.hintsLeft === 0) return null;
+    if (this.hintsLeft > 0) this.hintsLeft--;
+    const piece = pieceAt(this.rules.fen(), sq);
+    this.renderAll(false);
+    return piece ? `En ${sq} hay ${piece}.` : `La casilla ${sq} está vacía.`;
+  }
+
+  private renderBlind() {
+    const view = this.blindView;
+    if (!view || !$('.play-layout').classList.contains('blind')) return;
+    const n = this.history.length;
+    const last = n ? this.history[n - 1] : null;
+    const blackFirst = this.startFen.split(' ')[1] === 'b';
+    const fullmove = Number(this.startFen.split(' ')[5] ?? 1);
+    const mover: Color | null = last ? ((n - 1) % 2 === 0) === !blackFirst ? 'white' : 'black' : null;
+    const moverPlayer = mover ? this.player(mover) : null;
+    view.update({
+      last: last && mover && moverPlayer
+        ? {
+            san: last.san,
+            mover,
+            human: moverPlayer.kind === 'human',
+            who: moverPlayer.kind === 'human' ? 'Tú' : this.engineName(moverPlayer.engine),
+          }
+        : null,
+      moveNumber: fullmove + Math.floor((n - 1 + (blackFirst ? 1 : 0)) / 2),
+      humanToMove: this.humanToMove,
+      thinking: this.thinking ? this.engineName((this.player(this.thinking) as { engine: string }).engine) : null,
+      legal: this.humanToMove ? this.rules.legalMoves() : [],
+      intro: this.startFen !== START_FEN ? describePosition(this.startFen, this.settings.blind.notation) : null,
+      hintsLeft: this.hintsLeft,
+    });
   }
 
   // ------------------------------------------------------------------ Navegación
@@ -353,6 +419,7 @@ export class App {
     this.renderAnalysis();
     this.renderControls();
     this.renderEngineInfo();
+    this.renderBlind();
   }
 
   private renderGoal() {
@@ -546,10 +613,15 @@ export class App {
     const title =
       status.result === 'draw' ? 'Tablas' : status.result === 'white' ? 'Ganan las blancas' : 'Ganan las negras';
     el.querySelector('.gameover-title')!.textContent = title;
-    el.querySelector('.gameover-reason')!.textContent =
+    let reason =
       status.reason === 'timeout' && status.result === 'draw'
         ? 'por tiempo, sin material para dar mate'
         : REASON_TEXT[status.reason] ?? '';
+    if (this.blindView) {
+      const k = this.blindView.illegalAttempts;
+      reason += ` · a ciegas, ${k === 0 ? 'sin jugadas ilegales' : k === 1 ? '1 jugada ilegal intentada' : `${k} jugadas ilegales intentadas`}`;
+    }
+    el.querySelector('.gameover-reason')!.textContent = reason;
     el.classList.add('show');
   }
 
@@ -616,7 +688,7 @@ export class App {
 
     document.addEventListener('keydown', (e) => {
       if ((e.target as HTMLElement).closest('input, textarea, select, dialog[open]')) return;
-      if ($('#view-play').hidden) return;
+      if ($('#view-play').hidden || $('.play-layout').classList.contains('blind')) return;
       if (e.key === 'ArrowLeft') this.goTo(this.viewPly - 1);
       else if (e.key === 'ArrowRight') this.goTo(this.viewPly + 1);
       else if (e.key === 'ArrowUp' || e.key === 'Home') this.goTo(0);

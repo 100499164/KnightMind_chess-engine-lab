@@ -17,7 +17,7 @@ import {
 } from '../game/settings';
 import type { GameConfig } from '../app';
 
-export type Mode = 'hve' | 'eve';
+export type Mode = 'hve' | 'blind' | 'eve';
 type StartKind = 'initial' | 'training' | 'fen';
 
 export interface SetupOptions {
@@ -107,10 +107,23 @@ export class SetupDialog {
         <div class="setup-main">
           <section class="setup-step" data-panel-step="0">
             <div class="segmented">
-              <button type="button" class="seg" data-mode="hve">Humano contra motor</button>
+              <button type="button" class="seg" data-mode="hve">Contra un motor</button>
+              <button type="button" class="seg" data-mode="blind">A ciegas</button>
               <button type="button" class="seg" data-mode="eve">Motor contra motor</button>
             </div>
-            <div data-mode-panel="hve">
+            <div data-mode-panel="blind">
+              <p class="setup-note">Sin tablero ni lista de jugadas: el motor te dice su jugada y tú escribes la tuya. El tablero aparece al terminar.</p>
+              <h3>Notación</h3>
+              <div class="segmented">
+                <button type="button" class="seg" data-notation="es">Española · C A T D R</button>
+                <button type="button" class="seg" data-notation="en">Inglesa · N B R Q K</button>
+              </div>
+              <div class="switch-grid blind-switches">
+                <label class="switch"><span>Leer las jugadas en voz alta</span><input type="checkbox" id="blind-voice" /></label>
+                <label class="switch"><span>Autocompletar jugadas legales</span><input type="checkbox" id="blind-autocomplete" /></label>
+              </div>
+            </div>
+            <div data-mode-panel="hve blind">
               <h3>Elige rival</h3>
               <div class="engine-cards">${cards}</div>
               <h3>Juegas con</h3>
@@ -149,8 +162,10 @@ export class SetupDialog {
               <button type="button" class="seg" data-aid-preset="training">Entrenamiento</button>
               <button type="button" class="seg" data-aid-preset="tournament">Torneo</button>
             </div>
-            <h3>Ayudas visuales</h3>
-            <div class="switch-grid">${aids}</div>
+            <div id="aids-visual">
+              <h3>Ayudas visuales</h3>
+              <div class="switch-grid">${aids}</div>
+            </div>
             <h3>Durante la partida</h3>
             <div class="switch-grid">
               <label class="switch"><span>Permitir deshacer</span><input type="checkbox" id="allow-undo" /></label>
@@ -193,7 +208,7 @@ export class SetupDialog {
     const d = this.dialog;
     d.addEventListener('click', (e) => {
       const t = (e.target as HTMLElement).closest<HTMLElement>(
-        '[data-step], [data-mode], [data-engine], [data-color], [data-clock], [data-aid-preset], [data-hints], [data-start], [data-training]',
+        '[data-step], [data-mode], [data-engine], [data-color], [data-clock], [data-aid-preset], [data-hints], [data-start], [data-training], [data-notation]',
       );
       if (!t) return;
       const ds = t.dataset;
@@ -206,12 +221,15 @@ export class SetupDialog {
       if (ds.hints) this.settings.hints = Number(ds.hints) as HintBudget;
       if (ds.start) this.start = ds.start as StartKind;
       if (ds.training) this.training = ds.training;
+      if (ds.notation) this.settings.blind.notation = ds.notation as 'es' | 'en';
       this.render();
     });
     d.addEventListener('change', (e) => {
       const t = e.target as HTMLInputElement;
       if (t.dataset.aid) this.settings.aids[t.dataset.aid as keyof Aids] = t.checked;
       if (t.id === 'allow-undo') this.settings.allowUndo = t.checked;
+      if (t.id === 'blind-voice') this.settings.blind.voice = t.checked;
+      if (t.id === 'blind-autocomplete') this.settings.blind.autocomplete = t.checked;
       if (t.id === 'eve-white') this.eveWhite = t.value;
       if (t.id === 'eve-black') this.eveBlack = t.value;
       if (t.id === 'clock-min') this.settings.customClock.baseMs = Math.max(0.5, Number(t.value) || 5) * 60_000;
@@ -254,7 +272,12 @@ export class SetupDialog {
     this.all('[data-step]').forEach((b) => b.classList.toggle('active', Number(b.dataset.step) === this.step));
     this.all('[data-panel-step]').forEach((p) => (p.hidden = Number(p.dataset.panelStep) !== this.step));
     this.all('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === this.mode));
-    this.all('[data-mode-panel]').forEach((p) => (p.hidden = p.dataset.modePanel !== this.mode));
+    this.all('[data-mode-panel]').forEach((p) => (p.hidden = !p.dataset.modePanel!.split(' ').includes(this.mode)));
+    this.all('[data-notation]').forEach((b) => b.classList.toggle('active', b.dataset.notation === s.blind.notation));
+    this.q<HTMLInputElement>('#blind-voice').checked = s.blind.voice;
+    this.q<HTMLInputElement>('#blind-autocomplete').checked = s.blind.autocomplete;
+    // A ciegas no hay tablero: las ayudas visuales no aplican
+    this.q('#aids-visual').hidden = this.mode === 'blind';
     this.all('[data-engine]').forEach((c) => c.classList.toggle('active', c.dataset.engine === this.rival));
     this.all('[data-color]').forEach((b) => b.classList.toggle('active', b.dataset.color === this.color));
     this.q<HTMLSelectElement>('#eve-white').value = this.eveWhite;
@@ -295,7 +318,9 @@ export class SetupDialog {
     const clockText = s.clockPreset === 'custom'
       ? `${(s.customClock.baseMs / 60_000).toLocaleString('es-ES')} + ${s.customClock.incMs / 1000}`
       : clock.clock ? `${clock.label} · ${clock.detail}` : `${(s.movetimeMs / 1000).toFixed(1)} s por jugada`;
-    const who = this.mode === 'hve' ? `Tú contra ${name(this.rival)}` : `${name(this.eveWhite)} contra ${name(this.eveBlack)}`;
+    const who = this.mode === 'eve'
+      ? `${name(this.eveWhite)} contra ${name(this.eveBlack)}`
+      : `Tú contra ${name(this.rival)}${this.mode === 'blind' ? ', a ciegas' : ''}`;
     const onAids = Object.values(s.aids).filter(Boolean).length;
     const start = this.start === 'training'
       ? TRAINING_POSITIONS.find((p) => p.id === this.training)?.title
@@ -304,7 +329,7 @@ export class SetupDialog {
       <dl>
         <div><dt>Partida</dt><dd>${who}</dd></div>
         <div><dt>Tiempo</dt><dd>${clockText}</dd></div>
-        <div><dt>Ayudas</dt><dd>${onAids} de 7 · ${s.allowUndo ? 'con' : 'sin'} deshacer · ${s.hints === -1 ? 'pistas ilimitadas' : s.hints === 0 ? 'sin pistas' : `${s.hints} pistas`}</dd></div>
+        <div><dt>Ayudas</dt><dd>${this.mode === 'blind' ? `notación ${s.blind.notation === 'es' ? 'española' : 'inglesa'}${s.blind.voice ? ' · voz' : ''}` : `${onAids} de 7`} · ${s.allowUndo ? 'con' : 'sin'} deshacer · ${s.hints === -1 ? 'pistas ilimitadas' : s.hints === 0 ? 'sin pistas' : `${s.hints} pistas`}</dd></div>
         <div><dt>Posición</dt><dd>${start}</dd></div>
       </dl>`;
   }
@@ -324,7 +349,7 @@ export class SetupDialog {
     saveSettings(s);
     const engine = (id: string) => ({ kind: 'engine' as const, engine: id, movetimeMs: s.movetimeMs });
     let config: GameConfig;
-    if (this.mode === 'hve') {
+    if (this.mode !== 'eve') {
       // En las posiciones de entrenamiento juegas con el bando al que le toca mover
       const stm = startFen.split(' ')[1] === 'b' ? 'black' : 'white';
       const pick = this.color === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : this.color;
@@ -332,6 +357,7 @@ export class SetupDialog {
       config = human === 'white'
         ? { white: { kind: 'human' }, black: engine(this.rival), startFen, settings: structuredClone(s), goal }
         : { white: engine(this.rival), black: { kind: 'human' }, startFen, settings: structuredClone(s), goal };
+      config.blind = this.mode === 'blind';
     } else {
       config = { white: engine(this.eveWhite), black: engine(this.eveBlack), startFen, settings: structuredClone(s), goal };
     }

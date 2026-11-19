@@ -137,6 +137,7 @@ function main() {
         }
         const p = route.params;
         if (p.get('modo') === 'eve') open({ mode: 'eve', white: p.get('blancas') ?? undefined });
+        else if (p.get('modo') === 'ciegas') open({ mode: 'blind', rival: p.get('rival') ?? undefined });
         else if (p.get('rival')) open({ mode: 'hve', rival: p.get('rival')! });
         else if (firstPlay) open();
         firstPlay = false;

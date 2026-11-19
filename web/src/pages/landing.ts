@@ -258,6 +258,7 @@ export class LandingPage {
         <div class="hero-actions">
           <a class="btn primary large" href="#/jugar">Jugar contra un motor <span class="arrow-right">→</span></a>
           <a class="btn large" href="#/jugar?modo=eve">Enfrentar dos motores</a>
+          <a class="btn large ghost" href="#/jugar?modo=ciegas">Jugar a ciegas</a>
         </div>
       </section>
 

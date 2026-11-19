@@ -828,3 +828,168 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================ Modo a ciegas */
+.play-layout.blind .board-row,
+.play-layout.blind #btn-flip,
+.play-layout.blind #theme,
+.play-layout.blind .side > :not(.goal-panel) {
+  display: none;
+}
+.blind-stage {
+  width: var(--board-size);
+  min-height: calc(var(--board-size) * 0.82);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-6);
+  padding: clamp(24px, 4vw, 48px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
+    var(--surface);
+}
+/* Sin objetivo que mostrar, la columna lateral desaparece y el escenario queda centrado */
+.play-layout.blind:not(:has(.goal-panel:not([hidden]))) {
+  grid-template-columns: auto;
+}
+.play-layout.blind:not(:has(.goal-panel:not([hidden]))) .side {
+  display: none;
+}
+.play-layout.blind .play-main {
+  grid-template-columns: minmax(0, var(--board-size));
+}
+.play-layout.blind .play-main > * {
+  grid-column: 1;
+}
+.blind-intro {
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-2);
+  padding: 14px 16px;
+  border-left: 2px solid var(--accent);
+  background: var(--bg-2);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+.blind-last {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+}
+.blind-san {
+  font-size: clamp(64px, 9vw, 128px);
+  font-weight: 380;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  font-variation-settings: 'opsz' 144;
+}
+.blind-spoken {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 20px;
+  color: var(--text-2);
+}
+.blind-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  width: min(520px, 100%);
+  margin: 0 auto;
+}
+.blind-label {
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+.blind-input-row {
+  display: flex;
+  gap: 10px;
+}
+.blind-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 22px;
+  padding: 12px 16px;
+  letter-spacing: 0.02em;
+}
+.blind-form.waiting {
+  opacity: 0.55;
+}
+.blind-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 30px;
+}
+.chip {
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.chip:hover {
+  border-color: var(--accent);
+  color: var(--accent-2);
+}
+.blind-feedback {
+  min-height: 1.4em;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.blind-feedback.error {
+  color: var(--danger);
+}
+.blind-feedback.info {
+  color: var(--accent-2);
+}
+.blind-query {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.blind-query input {
+  width: 64px;
+  text-align: center;
+}
+.blind-query-cost {
+  font-size: 12px;
+  color: var(--muted);
+}
+.blind-query-answer {
+  flex-basis: 100%;
+  text-align: center;
+  min-height: 1.4em;
+  color: var(--text);
+}
+.blind-switches {
+  margin-top: 18px;
+}
+@media (max-width: 1000px) {
+  .blind-stage {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 22px 18px;
+  }
+  .blind-input {
+    font-size: 18px;
+  }
+  .blind-input-row .btn {
+    padding-inline: 14px;
+  }
+}

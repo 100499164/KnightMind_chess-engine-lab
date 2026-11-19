@@ -1,4 +1,5 @@
 // Opciones de partida: ayudas visuales, deshacer, pistas y reloj. Se recuerdan entre visitas.
+import type { Notation } from './notation';
 
 export interface Aids {
   evalBar: boolean;
@@ -49,6 +50,12 @@ export const CLOCK_PRESETS: ClockPreset[] = [
 /** Pistas por partida: -1 = ilimitadas. */
 export type HintBudget = 0 | 3 | -1;
 
+export interface BlindSettings {
+  notation: Notation;
+  voice: boolean;        // leer en voz alta las jugadas del motor
+  autocomplete: boolean; // sugerir jugadas legales al escribir
+}
+
 export interface GameSettings {
   aids: Aids;
   allowUndo: boolean;
@@ -56,6 +63,7 @@ export interface GameSettings {
   clockPreset: string;
   customClock: ClockSetting;
   movetimeMs: number; // tiempo por jugada del motor cuando no hay reloj
+  blind: BlindSettings;
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -65,6 +73,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   clockPreset: 'none',
   customClock: { baseMs: 300_000, incMs: 3_000 },
   movetimeMs: 1000,
+  blind: { notation: 'es', voice: true, autocomplete: true },
 };
 
 const KEY = 'game-settings-v1';
@@ -78,6 +87,7 @@ export function loadSettings(): GameSettings {
       ...raw,
       aids: { ...DEFAULT_SETTINGS.aids, ...raw.aids },
       customClock: { ...DEFAULT_SETTINGS.customClock, ...raw.customClock },
+      blind: { ...DEFAULT_SETTINGS.blind, ...raw.blind },
     };
   } catch {
     return structuredClone(DEFAULT_SETTINGS);
