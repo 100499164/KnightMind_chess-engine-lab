@@ -198,6 +198,13 @@ export class Board {
     this.renderHighlights();
   }
 
+  /** Ayudas visuales: puntos de jugadas legales, última jugada y coordenadas. */
+  setDisplay(opts: { legalDots: boolean; lastMove: boolean; coords: boolean }) {
+    this.root.classList.toggle('no-legal', !opts.legalDots);
+    this.root.classList.toggle('no-last', !opts.lastMove);
+    this.root.classList.toggle('no-coords', !opts.coords);
+  }
+
   setArrows(arrows: { uci: string; kind: ArrowKind }[]) {
     this.arrows = arrows
       .filter((a) => a.uci.length >= 4)

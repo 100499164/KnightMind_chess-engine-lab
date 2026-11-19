@@ -199,6 +199,18 @@
   cursor: pointer;
 }
 
+/* Ayudas visuales desactivadas */
+.board.no-legal .square.target::after,
+.board.no-legal .square.target-capture::after {
+  display: none;
+}
+.board.no-last .square.last-move:not(.selected)::before {
+  display: none;
+}
+.board.no-coords .coord {
+  display: none;
+}
+
 /* Marco del tablero */
 .board-frame {
   position: relative;

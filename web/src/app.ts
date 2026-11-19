@@ -1,9 +1,11 @@
-// Controlador de la aplicación: estado de la partida, turnos humano/motor, historial y paneles.
+// Controlador de la partida: turnos humano/motor, reloj, pistas, historial y paneles.
 import { Board } from './board/board';
 import { CancelledError, EngineClient } from './engine/client';
 import { metaFor } from './engine/meta';
 import { Rules, START_FEN } from './engine/rules';
 import type { Color, EngineDescriptor, GameStatus, SearchInfo } from './engine/types';
+import { ChessClock, engineBudget, formatClock } from './game/clock';
+import { DEFAULT_SETTINGS, clockOf, type GameSettings } from './game/settings';
 import { EvalBar, EvalGraph, formatEval, formatNumber, type WhiteEval } from './ui/analysis';
 import { playSound } from './ui/sound';
 
@@ -13,6 +15,9 @@ export interface GameConfig {
   white: PlayerConfig;
   black: PlayerConfig;
   startFen: string;
+  settings: GameSettings;
+  /** Objetivo de una posición de entrenamiento. */
+  goal?: { title: string; text: string };
 }
 
 interface PlyRecord {
@@ -25,9 +30,14 @@ interface PlyRecord {
   eval: WhiteEval | null;
 }
 
+type EndStatus = Omit<GameStatus, 'reason'> & { reason: GameStatus['reason'] | 'timeout' };
+
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const other = (c: Color): Color => (c === 'white' ? 'black' : 'white');
+
+const HINT_ENGINE = 'nnue';
+const HINT_MOVETIME_MS = 800;
 
 const REASON_TEXT: Record<string, string> = {
   checkmate: 'por jaque mate',
@@ -35,7 +45,15 @@ const REASON_TEXT: Record<string, string> = {
   repetition: 'por triple repetición',
   fifty: 'por la regla de los 50 movimientos',
   material: 'por material insuficiente',
+  timeout: 'por tiempo',
 };
+
+/** ¿Puede este bando dar mate con lo que le queda? (rey solo o rey y una pieza menor: no). */
+function canMate(fen: string, color: Color): boolean {
+  const pieces = fen.split(' ')[0].split('').filter((ch) => /[pnbrq]/i.test(ch) && (color === 'white') === (ch === ch.toUpperCase()));
+  if (pieces.length === 0) return false;
+  return !(pieces.length === 1 && /[nb]/i.test(pieces[0]));
+}
 
 export class App {
   private readonly board: Board;
@@ -48,6 +66,7 @@ export class App {
     white: { kind: 'human' },
     black: { kind: 'engine', engine: 'alphabeta', movetimeMs: 1000 },
     startFen: START_FEN,
+    settings: DEFAULT_SETTINGS,
   };
   private startFen = START_FEN;
   private startCheck: number | null = null;
@@ -57,7 +76,12 @@ export class App {
   private thinking: Color | null = null;
   private searchToken = 0;
   private lastInfo: { info: SearchInfo; color: Color; engine: string } | null = null;
-  private status: GameStatus | null = null;
+  private status: EndStatus | null = null;
+  private forcedEnd: EndStatus | null = null; // fin por tiempo
+  private clock: ChessClock | null = null;
+  private hintsLeft = 0;
+  private hint: string | null = null;
+  private hintPending = false;
 
   constructor(private readonly rules: Rules) {
     this.engines = rules.engines();
@@ -77,12 +101,9 @@ export class App {
 
   // ------------------------------------------------------------------ Partida
 
-  newGame(config: GameConfig) {
+  newGame(config: GameConfig): boolean {
     this.cancelSearch();
-    if (!this.rules.load(config.startFen)) {
-      alert('FEN no válida');
-      return;
-    }
+    if (!this.rules.load(config.startFen)) return false;
     this.config = config;
     this.startFen = this.rules.fen();
     this.startCheck = this.rules.status().inCheck ? this.rules.kingSquare() : null;
@@ -90,15 +111,29 @@ export class App {
     this.viewPly = 0;
     this.paused = false;
     this.lastInfo = null;
+    this.forcedEnd = null;
+    this.hint = null;
+    this.hintsLeft = this.isEngineVsEngine ? 0 : config.settings.hints;
     this.client.newGame();
 
+    this.clock?.dispose();
+    const clock = clockOf(config.settings);
+    this.clock = clock ? new ChessClock(clock, () => this.renderClocks(), (c) => this.onFlag(c)) : null;
+
+    this.applyAids();
     // Orientación: el humano abajo; en motor vs motor, blancas abajo
     const humanColor = config.white.kind === 'human' ? 'white' : config.black.kind === 'human' ? 'black' : 'white';
     this.board.setOrientation(humanColor);
     this.board.setArrows([]);
     $('#gameover').classList.remove('show');
+    this.renderGoal();
     this.renderAll(false);
     this.advance();
+    return true;
+  }
+
+  private get settings(): GameSettings {
+    return this.config.settings;
   }
 
   private player(color: Color): PlayerConfig {
@@ -113,15 +148,23 @@ export class App {
     return this.viewPly === this.history.length;
   }
 
+  private get humanToMove(): boolean {
+    const s = this.status;
+    return !!s && s.result === 'ongoing' && this.player(s.turn).kind === 'human';
+  }
+
   /** Decide qué pasa a continuación: fin de partida, turno del motor o del humano. */
   private advance() {
-    this.status = this.rules.status();
-    this.renderAll(true);
+    this.status = this.forcedEnd ?? this.rules.status();
     if (this.status.result !== 'ongoing') {
+      this.clock?.pause();
+      this.renderAll(true);
       this.showGameOver(this.status);
       return;
     }
     const turn = this.status.turn;
+    if (this.clock && !this.paused && this.clock.active !== turn) this.clock.start(turn);
+    this.renderAll(true);
     const p = this.player(turn);
     if (p.kind === 'engine' && !this.paused) void this.think(turn, p.engine, p.movetimeMs);
   }
@@ -131,16 +174,17 @@ export class App {
     this.thinking = color;
     this.renderPlayers();
     const meta = metaFor(engine);
-    const minDelay = this.isEngineVsEngine ? 250 : 400;
+    const minDelay = this.clock ? 0 : this.isEngineVsEngine ? 250 : 400;
     const started = performance.now();
     let latest: SearchInfo | null = null;
+    const budget = this.clock ? engineBudget(this.clock.timeLeft(color), this.clock.setting.incMs) : movetimeMs;
 
     try {
       const result = await this.client.search({
         startFen: this.startFen,
         moves: this.history.map((h) => h.uci),
         engine,
-        movetimeMs: meta.usesTime ? movetimeMs : 0,
+        movetimeMs: meta.usesTime ? budget : 0,
         onInfo: (info) => {
           if (token !== this.searchToken) return;
           latest = info;
@@ -165,6 +209,7 @@ export class App {
   private cancelSearch() {
     this.searchToken++;
     this.thinking = null;
+    this.hintPending = false;
     this.client.cancel();
   }
 
@@ -174,13 +219,14 @@ export class App {
   }
 
   private onHumanMove(uci: string) {
-    if (!this.live || this.status?.result !== 'ongoing') return;
-    if (this.player(this.status.turn).kind !== 'human') return;
+    if (!this.live || !this.humanToMove) return;
+    if (this.hintPending) this.cancelSearch();
     this.applyMove(uci, null);
   }
 
   private applyMove(uci: string, ev: WhiteEval | null) {
     const legal = this.rules.legalMoves().find((m) => m.uci === uci);
+    const mover = this.rules.status().turn;
     const san = this.rules.play(uci);
     if (!legal || san === null) return;
     const status = this.rules.status();
@@ -193,6 +239,8 @@ export class App {
       check: status.inCheck ? this.rules.kingSquare() : null,
       eval: ev,
     });
+    this.hint = null;
+    if (status.result === 'ongoing') this.clock?.moved(mover);
     // Si el usuario estaba revisando jugadas anteriores, no le movemos la vista
     if (this.viewPly === this.history.length - 1) this.viewPly = this.history.length;
 
@@ -205,9 +253,25 @@ export class App {
     this.advance();
   }
 
+  private onFlag(color: Color) {
+    if (this.status?.result !== 'ongoing') return;
+    this.cancelSearch();
+    // Si al rival no le queda material para dar mate, la caída de bandera es tablas
+    const fen = this.history.length ? this.history[this.history.length - 1].fen : this.startFen;
+    const winner = other(color);
+    this.forcedEnd = {
+      result: canMate(fen, winner) ? winner : 'draw',
+      reason: 'timeout',
+      turn: color,
+      inCheck: false,
+    };
+    playSound('end');
+    this.advance();
+  }
+
   /** Deshacer: en humano vs motor vuelve al último turno del humano. */
   takeback() {
-    if (this.history.length === 0) return;
+    if (this.history.length === 0 || !this.settings.allowUndo || this.forcedEnd) return;
     this.cancelSearch();
     const pop = () => {
       this.rules.undo();
@@ -218,19 +282,49 @@ export class App {
       while (this.history.length > 0 && this.player(this.rules.status().turn).kind === 'engine') pop();
     } else {
       this.paused = true;
+      this.clock?.pause();
     }
     this.viewPly = this.history.length;
     this.lastInfo = null;
+    this.hint = null;
     this.board.setArrows([]);
     $('#gameover').classList.remove('show');
     this.advance();
   }
 
   togglePause() {
-    if (!this.isEngineVsEngine) return;
+    if (!this.isEngineVsEngine || this.status?.result !== 'ongoing') return;
     this.paused = !this.paused;
-    if (this.paused) this.cancelSearch();
+    if (this.paused) {
+      this.cancelSearch();
+      this.clock?.pause();
+    }
     this.advance();
+  }
+
+  /** Pista: una búsqueda corta del motor más fuerte, mostrada como flecha azul. */
+  async showHint() {
+    if (!this.humanToMove || !this.live || this.hintPending || this.hintsLeft === 0) return;
+    this.hintPending = true;
+    if (this.hintsLeft > 0) this.hintsLeft--;
+    this.renderControls();
+    const token = this.searchToken;
+    try {
+      const res = await this.client.search({
+        startFen: this.startFen,
+        moves: this.history.map((h) => h.uci),
+        engine: HINT_ENGINE,
+        movetimeMs: HINT_MOVETIME_MS,
+      });
+      if (token !== this.searchToken || !this.humanToMove) return;
+      this.hint = res.best;
+      this.renderAnalysis();
+    } catch (e) {
+      if (!(e instanceof CancelledError)) console.error(e);
+    } finally {
+      this.hintPending = false;
+      this.renderControls();
+    }
   }
 
   // ------------------------------------------------------------------ Navegación
@@ -242,6 +336,16 @@ export class App {
 
   // ------------------------------------------------------------------ Renderizado
 
+  private applyAids() {
+    const a = this.settings.aids;
+    this.board.setDisplay({ legalDots: a.legalDots, lastMove: a.lastMove, coords: a.coords });
+    $('#evalbar').style.visibility = a.evalBar ? '' : 'hidden';
+    $('#analysis-panel').hidden = !a.analysis;
+    const graphTab = $('[data-tab="graph"]');
+    graphTab.hidden = !a.graph;
+    if (!a.graph && graphTab.classList.contains('active')) $<HTMLElement>('[data-tab="moves"]').click();
+  }
+
   private renderAll(animate: boolean) {
     this.renderBoard(animate);
     this.renderPlayers();
@@ -249,6 +353,12 @@ export class App {
     this.renderAnalysis();
     this.renderControls();
     this.renderEngineInfo();
+  }
+
+  private renderGoal() {
+    const g = this.config.goal;
+    $('#goal-panel').hidden = !g;
+    if (g) $('#goal').innerHTML = `<b class="serif">${g.title}</b><p>${g.text}</p>`;
   }
 
   private renderEngineInfo() {
@@ -277,10 +387,8 @@ export class App {
       check: rec ? rec.check : this.startCheck,
       animate,
     });
-    const status = this.status;
-    const humanTurn =
-      this.live && status && status.result === 'ongoing' && this.player(status.turn).kind === 'human';
-    this.board.setInteractive(humanTurn ? status!.turn : null, humanTurn ? this.rules.legalMoves() : []);
+    const interactive = this.live && this.humanToMove;
+    this.board.setInteractive(interactive ? this.status!.turn : null, interactive ? this.rules.legalMoves() : []);
   }
 
   private renderPlayers() {
@@ -301,7 +409,21 @@ export class App {
         <span class="player-material">${this.materialText(color)}</span>
         <span class="player-right">
           ${this.thinking === color ? '<span class="thinking" aria-label="Pensando"><i></i><i></i><i></i></span>' : ''}
+          ${this.clock ? `<span class="clock num" data-clock="${color}"></span>` : ''}
         </span>`;
+    }
+    this.renderClocks();
+  }
+
+  private renderClocks() {
+    if (!this.clock) return;
+    for (const color of ['white', 'black'] as const) {
+      const el = document.querySelector<HTMLElement>(`[data-clock="${color}"]`);
+      if (!el) continue;
+      const ms = this.clock.timeLeft(color);
+      el.textContent = formatClock(ms);
+      el.classList.toggle('running', this.clock.active === color);
+      el.classList.toggle('low', ms < 10_000);
     }
   }
 
@@ -335,7 +457,7 @@ export class App {
         i + 1 < this.history.length ? this.moveCell(i + 1) : '<span class="move empty"></span>'
       }</div>`;
     }
-    list.innerHTML = html || '<p class="muted">Aún no hay jugadas.</p>';
+    list.innerHTML = html || '<p class="analysis-empty">Aún no hay jugadas.</p>';
     list.querySelector('.move.current')?.scrollIntoView({ block: 'nearest' });
   }
 
@@ -345,6 +467,7 @@ export class App {
   }
 
   private renderAnalysis() {
+    const aids = this.settings.aids;
     const viewingLive = this.live;
     const li = this.lastInfo;
     const flipped = this.board.getOrientation() === 'black';
@@ -360,10 +483,13 @@ export class App {
       this.viewPly - 1,
     );
 
+    const arrows: { uci: string; kind: 'best' | 'pv' | 'hint' }[] = [];
+    if (this.hint && viewingLive) arrows.push({ uci: this.hint, kind: 'hint' });
+
     const panel = $('#analysis');
     if (!li) {
       panel.innerHTML = `<p class="analysis-empty">El análisis del motor aparecerá aquí cuando piense.</p>`;
-      this.board.setArrows([]);
+      this.board.setArrows(arrows);
       return;
     }
     const { info, color, engine } = li;
@@ -385,28 +511,45 @@ export class App {
       </div>
       <div class="pv"><span class="pv-label">Línea principal</span><span class="pv-moves">${pv || '—'}</span></div>`;
 
-    const showArrow = viewingLive && this.thinking !== null && info.pv.length > 0;
-    this.board.setArrows(showArrow ? [{ uci: info.pv[0], kind: 'best' }, ...(info.pv[1] ? [{ uci: info.pv[1], kind: 'pv' as const }] : [])] : []);
+    if (aids.arrows && viewingLive && this.thinking !== null && info.pv.length > 0) {
+      arrows.push({ uci: info.pv[0], kind: 'best' });
+      if (info.pv[1]) arrows.push({ uci: info.pv[1], kind: 'pv' });
+    }
+    this.board.setArrows(arrows);
   }
 
   private renderControls() {
     const eve = this.isEngineVsEngine;
+    const ongoing = this.status?.result === 'ongoing';
     const pauseBtn = $<HTMLButtonElement>('#btn-pause');
     pauseBtn.hidden = !eve;
-    pauseBtn.textContent = this.paused ? '▶ Reanudar' : '❚❚ Pausa';
-    $<HTMLButtonElement>('#btn-undo').disabled = this.history.length === 0;
+    pauseBtn.disabled = !ongoing;
+    pauseBtn.textContent = this.paused ? 'Reanudar' : 'Pausa';
+
+    const undo = $<HTMLButtonElement>('#btn-undo');
+    undo.hidden = !this.settings.allowUndo;
+    undo.disabled = this.history.length === 0 || !!this.forcedEnd;
+
+    const hint = $<HTMLButtonElement>('#btn-hint');
+    hint.hidden = eve || this.settings.hints === 0;
+    hint.disabled = !this.humanToMove || !this.live || this.hintPending || this.hintsLeft === 0;
+    hint.textContent = this.hintsLeft < 0 ? 'Pista' : `Pista · ${this.hintsLeft}`;
+
     $<HTMLButtonElement>('#nav-first').disabled = this.viewPly === 0;
     $<HTMLButtonElement>('#nav-prev').disabled = this.viewPly === 0;
     $<HTMLButtonElement>('#nav-next').disabled = this.live;
     $<HTMLButtonElement>('#nav-last').disabled = this.live;
   }
 
-  private showGameOver(status: GameStatus) {
+  private showGameOver(status: EndStatus) {
     const el = $('#gameover');
     const title =
       status.result === 'draw' ? 'Tablas' : status.result === 'white' ? 'Ganan las blancas' : 'Ganan las negras';
     el.querySelector('.gameover-title')!.textContent = title;
-    el.querySelector('.gameover-reason')!.textContent = REASON_TEXT[status.reason] ?? '';
+    el.querySelector('.gameover-reason')!.textContent =
+      status.reason === 'timeout' && status.result === 'draw'
+        ? 'por tiempo, sin material para dar mate'
+        : REASON_TEXT[status.reason] ?? '';
     el.classList.add('show');
   }
 
@@ -424,6 +567,9 @@ export class App {
       `[Black "${name(this.config.black)}"]`,
       `[Result "${result}"]`,
     ];
+    const clock = clockOf(this.settings);
+    if (clock) headers.push(`[TimeControl "${clock.baseMs / 1000}+${clock.incMs / 1000}"]`);
+    if (this.forcedEnd?.reason === 'timeout') headers.push(`[Termination "time forfeit"]`);
     if (this.startFen !== START_FEN) headers.push(`[SetUp "1"]`, `[FEN "${this.startFen}"]`);
     let body = '';
     const blackFirst = this.startFen.split(' ')[1] === 'b';
@@ -447,6 +593,7 @@ export class App {
   private bindControls() {
     $('#btn-undo').addEventListener('click', () => this.takeback());
     $('#btn-pause').addEventListener('click', () => this.togglePause());
+    $('#btn-hint').addEventListener('click', () => void this.showHint());
     $('#btn-flip').addEventListener('click', () => {
       this.board.setOrientation(other(this.board.getOrientation()));
       this.renderAll(false);
@@ -469,6 +616,7 @@ export class App {
 
     document.addEventListener('keydown', (e) => {
       if ((e.target as HTMLElement).closest('input, textarea, select, dialog[open]')) return;
+      if ($('#view-play').hidden) return;
       if (e.key === 'ArrowLeft') this.goTo(this.viewPly - 1);
       else if (e.key === 'ArrowRight') this.goTo(this.viewPly + 1);
       else if (e.key === 'ArrowUp' || e.key === 'Home') this.goTo(0);
@@ -479,4 +627,3 @@ export class App {
     });
   }
 }
-

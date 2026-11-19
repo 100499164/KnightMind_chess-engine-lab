@@ -8,12 +8,13 @@ import './styles/board.css';
 import './styles/play.css';
 import './styles/landing.css';
 
-import { App, type GameConfig } from './app';
-import { contentFor } from './data/engines';
-import { metaFor } from './engine/meta';
+import { App } from './app';
+import type { TrainingPosition } from './data/positions';
 import { Rules, START_FEN } from './engine/rules';
+import { loadSettings } from './game/settings';
 import { LandingPage } from './pages/landing';
 import { renderEnginePage, renderEnginesIndex } from './pages/engines';
+import { SetupDialog, type SetupOptions } from './pages/setup';
 import { navigate, onRouteChange, type Route } from './router';
 import { isMuted, setMuted } from './ui/sound';
 
@@ -59,97 +60,6 @@ function setupTheme() {
   });
 }
 
-interface SetupOptions {
-  mode?: 'hve' | 'eve';
-  rival?: string;
-  white?: string;
-}
-
-function setupDialog(app: App) {
-  const dialog = $<HTMLDialogElement>('#setup');
-  const engines = app.engineList();
-  let mode: 'hve' | 'eve' = 'hve';
-  let rival = 'alphabeta';
-  let color: 'white' | 'black' | 'random' = 'white';
-
-  // Tarjetas de motores
-  const cards = $('#engine-cards');
-  cards.innerHTML = engines
-    .map((e) => {
-      const m = metaFor(e.id);
-      const dots = Array.from({ length: 7 }, (_, i) => `<i class="${i < m.strength ? 'on' : ''}"></i>`).join('');
-      return `<button type="button" class="engine-card" data-engine="${e.id}" style="--engine-accent:${m.accent}">
-          <span class="engine-family">${m.family}</span>
-          <span class="engine-name">${e.name}</span>
-          <span class="engine-desc">${contentFor(e.id)?.tagline ?? e.description}</span>
-          <span class="strength" title="Fuerza relativa">${dots}</span>
-        </button>`;
-    })
-    .join('');
-
-  const options = engines.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
-  $<HTMLSelectElement>('#eve-white').innerHTML = options;
-  $<HTMLSelectElement>('#eve-black').innerHTML = options;
-  $<HTMLSelectElement>('#eve-white').value = 'nnue';
-  $<HTMLSelectElement>('#eve-black').value = 'alphazero';
-
-  const movetime = $<HTMLInputElement>('#movetime');
-  const renderMovetime = () => ($('#movetime-label').textContent = `${(Number(movetime.value) / 1000).toFixed(1)} s`);
-  movetime.addEventListener('input', renderMovetime);
-  renderMovetime();
-
-  const render = () => {
-    dialog.querySelectorAll<HTMLElement>('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
-    dialog.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== mode));
-    cards.querySelectorAll<HTMLElement>('.engine-card').forEach((c) => c.classList.toggle('active', c.dataset.engine === rival));
-    $('#color-choice').querySelectorAll<HTMLElement>('[data-color]').forEach((b) => b.classList.toggle('active', b.dataset.color === color));
-  };
-
-  dialog.addEventListener('click', (e) => {
-    const t = (e.target as HTMLElement).closest<HTMLElement>('[data-mode], [data-engine], [data-color]');
-    if (!t) return;
-    if (t.dataset.mode) mode = t.dataset.mode as typeof mode;
-    if (t.dataset.engine) rival = t.dataset.engine;
-    if (t.dataset.color) color = t.dataset.color as typeof color;
-    render();
-  });
-
-  $('#setup-cancel').addEventListener('click', () => dialog.close());
-  $('#setup-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const ms = Number(movetime.value);
-    const fen = $<HTMLInputElement>('#start-fen').value.trim() || START_FEN;
-    let config: GameConfig;
-    if (mode === 'hve') {
-      const human = color === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : color;
-      const engine = { kind: 'engine' as const, engine: rival, movetimeMs: ms };
-      config = human === 'white'
-        ? { white: { kind: 'human' }, black: engine, startFen: fen }
-        : { white: engine, black: { kind: 'human' }, startFen: fen };
-    } else {
-      config = {
-        white: { kind: 'engine', engine: $<HTMLSelectElement>('#eve-white').value, movetimeMs: ms },
-        black: { kind: 'engine', engine: $<HTMLSelectElement>('#eve-black').value, movetimeMs: ms },
-        startFen: fen,
-      };
-    }
-    dialog.close();
-    app.newGame(config);
-  });
-
-  render();
-  const open = (opts: SetupOptions = {}) => {
-    if (opts.mode) mode = opts.mode;
-    if (opts.rival && engines.some((e) => e.id === opts.rival)) rival = opts.rival;
-    if (opts.white && engines.some((e) => e.id === opts.white)) $<HTMLSelectElement>('#eve-white').value = opts.white;
-    render();
-    if (!dialog.open) dialog.showModal();
-  };
-  $('#btn-new').addEventListener('click', () => open());
-  $('#gameover-new').addEventListener('click', () => open());
-  return open;
-}
-
 // ------------------------------------------------------------------ Vista de juego (carga diferida)
 
 let playReady: Promise<(opts?: SetupOptions) => void> | null = null;
@@ -161,11 +71,28 @@ function ensurePlay() {
     try {
       const rules = await Rules.create();
       const app = new App(rules);
-      const openSetup = setupDialog(app);
+      // Las aperturas de entrenamiento se guardan como jugadas: se reproducen para obtener la FEN
+      const scratch = await Rules.create();
+      const resolveFen = (p: TrainingPosition) => {
+        if (p.fen) return p.fen;
+        if (!scratch.load(START_FEN)) return null;
+        for (const uci of (p.moves ?? '').split(' ').filter(Boolean)) if (scratch.play(uci) === null) return null;
+        return scratch.fen();
+      };
+      const setup = new SetupDialog(app.engineList(), resolveFen, (config) => {
+        if (!app.newGame(config)) toast('La posición FEN no es válida');
+      });
+      $('#btn-new').addEventListener('click', () => setup.open());
+      $('#gameover-new').addEventListener('click', () => setup.open());
       $('#btn-pgn').addEventListener('click', () => copy(app.pgn(), 'PGN'));
       $('#btn-fen').addEventListener('click', () => copy(app.currentFen(), 'FEN'));
-      app.newGame({ white: { kind: 'human' }, black: { kind: 'engine', engine: 'alphabeta', movetimeMs: 1000 }, startFen: START_FEN });
-      return openSetup;
+      app.newGame({
+        white: { kind: 'human' },
+        black: { kind: 'engine', engine: 'alphabeta', movetimeMs: 1000 },
+        startFen: START_FEN,
+        settings: loadSettings(),
+      });
+      return (opts?: SetupOptions) => setup.open(opts);
     } finally {
       loading.classList.add('hidden');
     }
