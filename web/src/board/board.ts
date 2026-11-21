@@ -312,7 +312,9 @@ export class Board {
     if (sq === null) return;
 
     // Segundo clic sobre una casilla de destino
-    if (this.selected !== null && sq !== this.selected && !this.canMoveFrom(sq)) {
+    // (en Chess960 la casilla de destino del enroque es la propia torre: se prueba antes la jugada)
+    const selectedHasMove = this.selected !== null && this.legal.some((m) => m.from === this.selected && m.to === sq);
+    if (this.selected !== null && sq !== this.selected && (selectedHasMove || !this.canMoveFrom(sq))) {
       this.tryMove(this.selected, sq);
       return;
     }
@@ -384,7 +386,10 @@ export class Board {
 
   /** Intenta jugar from→to. Devuelve true si la jugada es legal (o pide promoción). */
   private tryMove(from: number, to: number, animate = true): boolean {
-    const candidates = this.legal.filter((m) => m.from === from && m.to === to);
+    let candidates = this.legal.filter((m) => m.from === from && m.to === to);
+    // Enroque soltando el rey en su casilla final (g1/c1), aunque en Chess960 la jugada vaya a la torre
+    if (candidates.length === 0)
+      candidates = this.legal.filter((m) => m.castle && m.from === from && (m.to & 56) + (m.to > m.from ? 6 : 2) === to);
     if (candidates.length === 0) {
       this.selected = this.canMoveFrom(to) ? to : null;
       this.renderHighlights();

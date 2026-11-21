@@ -18,7 +18,7 @@ import {
 import type { GameConfig } from '../app';
 
 export type Mode = 'hve' | 'blind' | 'eve';
-type StartKind = 'initial' | 'training' | 'fen';
+type StartKind = 'initial' | 'chess960' | 'training' | 'fen';
 
 export interface SetupOptions {
   mode?: Mode;
@@ -39,6 +39,7 @@ export class SetupDialog {
   private start: StartKind = 'initial';
   private training: string = TRAINING_POSITIONS[0].id;
   private fen = '';
+  private n960 = Math.floor(Math.random() * 960);
   private settings: GameSettings = loadSettings();
 
   constructor(
@@ -46,6 +47,7 @@ export class SetupDialog {
     /** Convierte una posición de entrenamiento en FEN (las aperturas se guardan como jugadas). */
     private readonly resolveFen: (p: TrainingPosition) => string | null,
     private readonly onStart: (config: GameConfig) => void,
+    private readonly chess960Fen: (n: number) => string,
   ) {
     this.dialog = document.querySelector<HTMLDialogElement>('#setup')!;
     this.dialog.innerHTML = this.template();
@@ -181,8 +183,17 @@ export class SetupDialog {
           <section class="setup-step" data-panel-step="3">
             <div class="segmented">
               <button type="button" class="seg" data-start="initial">Posición inicial</button>
+              <button type="button" class="seg" data-start="chess960">Chess960</button>
               <button type="button" class="seg" data-start="training">Entrenamiento</button>
               <button type="button" class="seg" data-start="fen">FEN</button>
+            </div>
+            <div data-start-panel="chess960">
+              <p class="setup-note">Las piezas de la primera fila se colocan al azar (alfiles en colores opuestos y el rey entre las torres): 960 posiciones posibles y nada de teoría de aperturas. Para enrocar, lleva el rey sobre la torre.</p>
+              <div class="c960">
+                <label>Posición nº<input type="number" id="n960" min="0" max="959" step="1" /></label>
+                <button type="button" class="btn" id="n960-random">Otra al azar</button>
+              </div>
+              <div class="c960-rank" id="c960-rank" aria-label="Primera fila"></div>
             </div>
             <div data-start-panel="training" class="training-list">${groups}</div>
             <div data-start-panel="fen">
@@ -240,12 +251,20 @@ export class SetupDialog {
       const t = e.target as HTMLInputElement;
       if (t.id === 'movetime') this.settings.movetimeMs = Number(t.value);
       if (t.id === 'start-fen') this.fen = t.value;
+      if (t.id === 'n960') {
+        this.n960 = Math.max(0, Math.min(959, Math.floor(Number(t.value) || 0)));
+        this.renderRank();
+      }
       this.renderSummary();
       this.q('#movetime-label').textContent = `${(this.settings.movetimeMs / 1000).toFixed(1)} s`;
     });
     this.q('#setup-cancel').addEventListener('click', () => d.close());
     this.q('#setup-back').addEventListener('click', () => this.go(-1));
     this.q('#setup-next').addEventListener('click', () => this.go(1));
+    this.q('#n960-random').addEventListener('click', () => {
+      this.n960 = Math.floor(Math.random() * 960);
+      this.render();
+    });
     this.q('form').addEventListener('submit', (e) => {
       e.preventDefault();
       this.submit();
@@ -305,9 +324,20 @@ export class SetupDialog {
     this.all('[data-start]').forEach((b) => b.classList.toggle('active', b.dataset.start === this.start));
     this.all('[data-start-panel]').forEach((p) => (p.hidden = p.dataset.startPanel !== this.start));
     this.all('[data-training]').forEach((b) => b.classList.toggle('active', b.dataset.training === this.training));
+    this.q<HTMLInputElement>('#n960').value = String(this.n960);
+    this.renderRank();
 
     this.q('#setup-back').hidden = this.step === 0;
     this.q('#setup-next').hidden = this.step === STEPS.length - 1;
+    this.renderSummary();
+  }
+
+  /** Vista previa de la primera fila blanca de la posición de Chess960 elegida. */
+  private renderRank() {
+    const rank = this.chess960Fen(this.n960).split('/')[7].split(' ')[0];
+    this.q('#c960-rank').innerHTML = [...rank]
+      .map((p, i) => `<span class="c960-sq ${i % 2 ? 'light' : 'dark'}"><img src="${import.meta.env.BASE_URL}pieces/cburnett/w${p}.svg" alt="${p}" /></span>`)
+      .join('');
     this.renderSummary();
   }
 
@@ -324,7 +354,7 @@ export class SetupDialog {
     const onAids = Object.values(s.aids).filter(Boolean).length;
     const start = this.start === 'training'
       ? TRAINING_POSITIONS.find((p) => p.id === this.training)?.title
-      : this.start === 'fen' ? 'FEN personalizada' : 'Posición inicial';
+      : this.start === 'fen' ? 'FEN personalizada' : this.start === 'chess960' ? `Chess960 nº ${this.n960}` : 'Posición inicial';
     this.q('#setup-summary').innerHTML = `
       <dl>
         <div><dt>Partida</dt><dd>${who}</dd></div>
@@ -341,6 +371,10 @@ export class SetupDialog {
     let startFen = START_FEN;
     let goal: { title: string; text: string } | undefined;
     if (this.start === 'fen' && this.fen.trim()) startFen = this.fen.trim();
+    if (this.start === 'chess960') {
+      startFen = this.chess960Fen(this.n960);
+      goal = { title: `Chess960 · nº ${this.n960}`, text: 'Mismas reglas, otra primera fila. Para enrocar, lleva el rey sobre la torre.' };
+    }
     if (this.start === 'training') {
       const p = TRAINING_POSITIONS.find((x) => x.id === this.training)!;
       startFen = this.resolveFen(p) ?? START_FEN;
@@ -361,6 +395,7 @@ export class SetupDialog {
     } else {
       config = { white: engine(this.eveWhite), black: engine(this.eveBlack), startFen, settings: structuredClone(s), goal };
     }
+    if (this.start === 'chess960') config.variant = 'chess960';
     this.dialog.close();
     this.onStart(config);
   }

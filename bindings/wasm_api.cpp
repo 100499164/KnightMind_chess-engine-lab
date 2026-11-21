@@ -91,11 +91,17 @@ public:
 
     std::string movesUci() const {
         std::string out;
-        for (Move m : moves_) out += (out.empty() ? "" : " ") + m.toUci();
+        Position p;
+        p.setFen(startFen_);
+        for (Move m : moves_) {
+            out += (out.empty() ? "" : " ") + p.toUci(m);
+            p.makeMove(m);
+        }
         return out;
     }
 
     // [{"uci":"e2e4","san":"e4","from":12,"to":28,"promo":"","capture":false}, ...]
+    // En Chess960 el enroque va del rey a la torre (to = casilla de la torre), como se arrastra en el tablero.
     std::string legalMoves() const {
         MoveList moves;
         generateLegal(pos_, moves);
@@ -103,8 +109,9 @@ public:
         for (std::size_t i = 0; i < moves.size(); ++i) {
             const Move m = moves[i];
             if (i) out += ',';
-            out += "{\"uci\":" + jsonString(m.toUci()) + ",\"san\":" + jsonString(pos_.toSan(m)) +
-                   ",\"from\":" + std::to_string(m.from()) + ",\"to\":" + std::to_string(m.to()) +
+            const int to = pos_.chess960() && m.isCastle() ? stringToSquare(pos_.toUci(m).substr(2)) : m.to();
+            out += "{\"uci\":" + jsonString(pos_.toUci(m)) + ",\"san\":" + jsonString(pos_.toSan(m)) +
+                   ",\"from\":" + std::to_string(m.from()) + ",\"to\":" + std::to_string(to) +
                    ",\"promo\":\"" + (m.isPromotion() ? std::string(1, "nbrq"[m.flag() & 3]) : "") +
                    "\",\"capture\":" + (m.isCapture() ? "true" : "false") +
                    ",\"castle\":" + (m.isCastle() ? "true" : "false") +
@@ -189,12 +196,12 @@ public:
             std::string pvUci = "[", pvSan = "[";
             for (std::size_t i = 0; i < info.pv.size(); ++i) {
                 const Move m = info.pv[i];
-                if (!m || p.parseUci(m.toUci()) != m) break;  // seguridad: la PV debe ser legal
+                if (!m || p.parseUci(p.toUci(m)) != m) break;  // seguridad: la PV debe ser legal
                 if (i) {
                     pvUci += ',';
                     pvSan += ',';
                 }
-                pvUci += jsonString(m.toUci());
+                pvUci += jsonString(p.toUci(m));
                 pvSan += jsonString(p.toSan(m));
                 p.makeMove(m);
             }
@@ -212,7 +219,7 @@ public:
         });
 
         if (!best) return "{\"error\":\"no legal moves\"}";
-        return "{\"best\":" + jsonString(best.toUci()) + ",\"san\":" + jsonString(pos.toSan(best)) + "}";
+        return "{\"best\":" + jsonString(pos.toUci(best)) + ",\"san\":" + jsonString(pos.toSan(best)) + "}";
     }
 
 private:
@@ -255,6 +262,8 @@ EMSCRIPTEN_BINDINGS(chess) {
         .function("status", &Game::status)
         .function("kingSquare", &Game::kingSquare)
         .function("sanLine", &Game::sanLine);
+
+    emscripten::function("chess960Fen", &chess960Fen);
 
     emscripten::class_<Searcher>("Searcher")
         .constructor<>()

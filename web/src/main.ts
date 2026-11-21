@@ -79,9 +79,14 @@ function ensurePlay() {
         for (const uci of (p.moves ?? '').split(' ').filter(Boolean)) if (scratch.play(uci) === null) return null;
         return scratch.fen();
       };
-      const setup = new SetupDialog(app.engineList(), resolveFen, (config) => {
-        if (!app.newGame(config)) toast('La posición FEN no es válida');
-      });
+      const setup = new SetupDialog(
+        app.engineList(),
+        resolveFen,
+        (config) => {
+          if (!app.newGame(config)) toast('La posición FEN no es válida');
+        },
+        (n) => scratch.chess960Fen(n),
+      );
       $('#btn-new').addEventListener('click', () => setup.open());
       $('#gameover-new').addEventListener('click', () => setup.open());
       $('#btn-pgn').addEventListener('click', () => copy(app.pgn(), 'PGN'));

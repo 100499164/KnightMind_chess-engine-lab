@@ -28,6 +28,11 @@ export class Rules {
     return JSON.parse(this.module.enginesJson());
   }
 
+  /** FEN de la posición de Chess960 número `n` (0..959; 518 es la posición normal). */
+  chess960Fen(n: number): string {
+    return this.module.chess960Fen(n);
+  }
+
   load(fen: string): boolean {
     return this.game.load(fen.trim());
   }

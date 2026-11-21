@@ -22,6 +22,7 @@ export interface GameConfig {
   goal?: { title: string; text: string };
   /** Partida a ciegas: sin tablero ni historial hasta el final. */
   blind?: boolean;
+  variant?: 'chess960';
 }
 
 interface PlyRecord {
@@ -642,6 +643,7 @@ export class App {
     const clock = clockOf(this.settings);
     if (clock) headers.push(`[TimeControl "${clock.baseMs / 1000}+${clock.incMs / 1000}"]`);
     if (this.forcedEnd?.reason === 'timeout') headers.push(`[Termination "time forfeit"]`);
+    if (this.config.variant === 'chess960') headers.push(`[Variant "Chess960"]`);
     if (this.startFen !== START_FEN) headers.push(`[SetUp "1"]`, `[FEN "${this.startFen}"]`);
     let body = '';
     const blackFirst = this.startFen.split(' ')[1] === 'b';

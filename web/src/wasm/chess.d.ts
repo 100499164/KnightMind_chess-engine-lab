@@ -34,6 +34,8 @@ export interface ChessModule {
   Game: new () => WasmGame;
   Searcher: new () => WasmSearcher;
   enginesJson(): string;
+  /** Posición inicial de Chess960 por número de Scharnagl (0..959). */
+  chess960Fen(n: number): string;
 }
 
 declare const createChessModule: () => Promise<ChessModule>;
