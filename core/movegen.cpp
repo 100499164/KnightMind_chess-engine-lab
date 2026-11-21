@@ -1,5 +1,7 @@
 #include "movegen.h"
 
+#include <algorithm>
+
 #include "position.h"
 
 namespace chess {
@@ -151,21 +153,30 @@ private:
 
     void generateCastling() {
         const int rights = pos_.castlingRights();
-        const int oo = us_ == WHITE ? WHITE_OO : BLACK_OO;
-        const int ooo = us_ == WHITE ? WHITE_OOO : BLACK_OOO;
+        tryCastle(rights, us_ == WHITE ? WHITE_OO : BLACK_OO, true);
+        tryCastle(rights, us_ == WHITE ? WHITE_OOO : BLACK_OOO, false);
+    }
 
-        auto safe = [&](Square s) { return !pos_.isAttacked(s, them_); };
+    // Enroque generalizado (vale para Chess960): las casillas que recorren rey y torre deben estar
+    // libres salvo por ellos dos, y ninguna casilla del camino del rey puede estar atacada.
+    void tryCastle(int rights, int right, bool kingSide) {
+        if (!(rights & right)) return;
+        const Square rsq = pos_.castlingRookSquare(right);
+        const Square kto = relativeSquare(us_, kingSide ? G1 : C1);
+        const Square rto = relativeSquare(us_, kingSide ? F1 : D1);
+        const Bitboard occ = occupied_ ^ squareBB(ksq_) ^ squareBB(rsq);
+        const Bitboard kingPath = rankSpan(ksq_, kto);
+        if (occ & (kingPath | rankSpan(rsq, rto))) return;
+        // Sin rey ni torre en la ocupación: así se detecta también la torre que tapaba un jaque
+        for (Bitboard b = kingPath; b; b &= b - 1)
+            if (pos_.attackersTo(lsb(b), occ) & pos_.pieces(them_)) return;
+        list_.push(Move(ksq_, kto, kingSide ? Move::KING_CASTLE : Move::QUEEN_CASTLE));
+    }
 
-        if (rights & oo) {
-            const Square f = relativeSquare(us_, F1), g = relativeSquare(us_, G1);
-            if (!(occupied_ & (squareBB(f) | squareBB(g))) && safe(f) && safe(g))
-                list_.push(Move(ksq_, g, Move::KING_CASTLE));
-        }
-        if (rights & ooo) {
-            const Square d = relativeSquare(us_, D1), c = relativeSquare(us_, C1), b = relativeSquare(us_, B1);
-            if (!(occupied_ & (squareBB(d) | squareBB(c) | squareBB(b))) && safe(d) && safe(c))
-                list_.push(Move(ksq_, c, Move::QUEEN_CASTLE));
-        }
+    // Casillas de la misma fila entre a y b, ambas incluidas
+    static Bitboard rankSpan(Square a, Square b) {
+        const int lo = std::min<int>(a, b), hi = std::max<int>(a, b);
+        return ((~0ULL >> (63 - hi)) >> lo) << lo;
     }
 
     const Position& pos_;

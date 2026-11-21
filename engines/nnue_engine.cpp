@@ -30,7 +30,8 @@ void NnueEngine::onMake(const Position& pos, Move m) {
     if (m.isCastle()) {
         const bool kingSide = m.flag() == Move::KING_CASTLE;
         nnue::movePiece(*net_, acc, piece, from, to);
-        nnue::movePiece(*net_, acc, makePiece(us, ROOK), relativeSquare(us, kingSide ? H1 : A1),
+        const int right = us == WHITE ? (kingSide ? WHITE_OO : WHITE_OOO) : (kingSide ? BLACK_OO : BLACK_OOO);
+        nnue::movePiece(*net_, acc, makePiece(us, ROOK), pos.castlingRookSquare(right),
                         relativeSquare(us, kingSide ? F1 : D1));
         return;
     }

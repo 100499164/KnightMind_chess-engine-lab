@@ -42,23 +42,38 @@ void initTables() {
 namespace {
 
 constexpr const char* kPieceChars = "PNBRQKpnbrqk";
-
-// Máscara de derechos de enroque que se conservan al tocar cada casilla
-int castlingMask[64];
-
-struct CastlingMaskInit {
-    CastlingMaskInit() {
-        for (int& m : castlingMask) m = ALL_CASTLING;
-        castlingMask[E1] &= ~(WHITE_OO | WHITE_OOO);
-        castlingMask[H1] &= ~WHITE_OO;
-        castlingMask[A1] &= ~WHITE_OOO;
-        castlingMask[E8] &= ~(BLACK_OO | BLACK_OOO);
-        castlingMask[H8] &= ~BLACK_OO;
-        castlingMask[A8] &= ~BLACK_OOO;
-    }
-} castlingMaskInit;
+constexpr int kRights[4] = {WHITE_OO, WHITE_OOO, BLACK_OO, BLACK_OOO};
 
 }  // namespace
+
+std::string chess960Fen(int n) {
+    n = ((n % 960) + 960) % 960;
+    char rank[8] = {};
+    // Alfiles en casillas de distinto color, dama en una libre, caballos según la tabla de Scharnagl
+    rank[(n % 4) * 2 + 1] = 'b';
+    n /= 4;
+    rank[(n % 4) * 2] = 'b';
+    n /= 4;
+    auto nthFree = [&](int k) {
+        for (int f = 0; f < 8; ++f)
+            if (!rank[f] && k-- == 0) return f;
+        return -1;
+    };
+    rank[nthFree(n % 6)] = 'q';
+    n /= 6;
+    static constexpr int kKnights[10][2] = {{0, 1}, {0, 2}, {0, 3}, {0, 4}, {1, 2},
+                                            {1, 3}, {1, 4}, {2, 3}, {2, 4}, {3, 4}};
+    const int k1 = nthFree(kKnights[n][0]), k2 = nthFree(kKnights[n][1]);
+    rank[k1] = rank[k2] = 'n';
+    // Las tres libres que quedan, de izquierda a derecha: torre, rey, torre
+    const char rkr[3] = {'r', 'k', 'r'};
+    for (int i = 0, f = 0; f < 8; ++f)
+        if (!rank[f]) rank[f] = rkr[i++];
+
+    std::string black(rank, 8), white = black;
+    for (char& c : white) c = char(std::toupper(static_cast<unsigned char>(c)));
+    return black + "/pppppppp/8/8/8/8/PPPPPPPP/" + white + " w KQkq - 0 1";
+}
 
 void Position::putPiece(Piece p, int sq) {
     board_[sq] = p;
@@ -82,7 +97,7 @@ void Position::movePiece(int from, int to) {
     board_[to] = p;
 }
 
-bool Position::setFen(const std::string& fen) {
+bool Position::setFen(const std::string& fen, bool chess960) {
     initTables();
 
     std::istringstream ss(fen);
@@ -134,11 +149,39 @@ bool Position::setFen(const std::string& fen) {
 
     StateInfo s{};
     s.castling = 0;
+    castlingRook_[0] = H1, castlingRook_[1] = A1, castlingRook_[2] = H8, castlingRook_[3] = A8;
+    chess960_ = chess960;
     for (char c : castle) {
-        if (c == 'K' && board_[E1] == W_KING && board_[H1] == W_ROOK) s.castling |= WHITE_OO;
-        if (c == 'Q' && board_[E1] == W_KING && board_[A1] == W_ROOK) s.castling |= WHITE_OOO;
-        if (c == 'k' && board_[E8] == B_KING && board_[H8] == B_ROOK) s.castling |= BLACK_OO;
-        if (c == 'q' && board_[E8] == B_KING && board_[A8] == B_ROOK) s.castling |= BLACK_OOO;
+        if (c == '-') continue;
+        const Color col = std::isupper(static_cast<unsigned char>(c)) ? WHITE : BLACK;
+        const char u = char(std::toupper(static_cast<unsigned char>(c)));
+        const Square ksq = kingSquare(col);
+        const int backRank = col == WHITE ? 0 : 7;
+        if (rankOf(ksq) != backRank) continue;
+        const Piece rook = makePiece(col, ROOK);
+        int rookFile = -1;
+        if (u == 'K') {  // X-FEN: la torre más exterior del flanco de rey
+            for (int f = 7; f > fileOf(ksq) && rookFile < 0; --f)
+                if (board_[makeSquare(f, backRank)] == rook) rookFile = f;
+        } else if (u == 'Q') {
+            for (int f = 0; f < fileOf(ksq) && rookFile < 0; ++f)
+                if (board_[makeSquare(f, backRank)] == rook) rookFile = f;
+        } else if (u >= 'A' && u <= 'H') {  // Shredder-FEN: columna de la torre
+            rookFile = u - 'A';
+        }
+        if (rookFile < 0 || rookFile == fileOf(ksq) || board_[makeSquare(rookFile, backRank)] != rook) continue;
+        const bool kingSide = rookFile > fileOf(ksq);
+        const int right = col == WHITE ? (kingSide ? WHITE_OO : WHITE_OOO) : (kingSide ? BLACK_OO : BLACK_OOO);
+        s.castling |= right;
+        castlingRook_[rightIndex(right)] = makeSquare(rookFile, backRank);
+        if (fileOf(ksq) != 4 || rookFile != (kingSide ? 7 : 0)) chess960_ = true;
+    }
+    for (int& m : castlingMask_) m = ALL_CASTLING;
+    for (int right : kRights) {
+        if (!(s.castling & right)) continue;
+        const Color col = (right & (WHITE_OO | WHITE_OOO)) ? WHITE : BLACK;
+        castlingMask_[kingSquare(col)] &= ~(col == WHITE ? WHITE_OO | WHITE_OOO : BLACK_OO | BLACK_OOO);
+        castlingMask_[castlingRook_[rightIndex(right)]] &= ~right;
     }
 
     s.enPassant = NO_SQUARE;
@@ -186,12 +229,22 @@ std::string Position::fen() const {
         if (rank) out += '/';
     }
     out += side_ == WHITE ? " w " : " b ";
-    int c = st().castling;
+    const int c = st().castling;
     if (!c) out += '-';
-    if (c & WHITE_OO) out += 'K';
-    if (c & WHITE_OOO) out += 'Q';
-    if (c & BLACK_OO) out += 'k';
-    if (c & BLACK_OOO) out += 'q';
+    for (int right : kRights) {
+        if (!(c & right)) continue;
+        const bool white = right & (WHITE_OO | WHITE_OOO);
+        const bool kingSide = right & (WHITE_OO | BLACK_OO);
+        char ch = kingSide ? 'K' : 'Q';
+        if (chess960_) {
+            // X-FEN: letra de columna solo si hay otra torre más exterior en ese flanco
+            const Square rsq = castlingRook_[rightIndex(right)];
+            const Piece rook = makePiece(white ? WHITE : BLACK, ROOK);
+            for (int f = kingSide ? 7 : 0; f != fileOf(rsq); f += kingSide ? -1 : 1)
+                if (board_[makeSquare(f, rankOf(rsq))] == rook) ch = char('A' + fileOf(rsq));
+        }
+        out += white ? ch : char(std::tolower(static_cast<unsigned char>(ch)));
+    }
     out += ' ';
     out += st().enPassant == NO_SQUARE ? "-" : squareToString(st().enPassant);
     out += ' ' + std::to_string(st().halfmoveClock) + ' ' + std::to_string(fullmoveNumber());
@@ -229,12 +282,16 @@ void Position::makeMove(Move m) {
     }
 
     if (m.isCastle()) {
+        // Rey y torre se levantan a la vez: en Chess960 sus casillas de origen y destino pueden cruzarse
         const bool kingSide = m.flag() == Move::KING_CASTLE;
-        const Square rookFrom = relativeSquare(us, kingSide ? H1 : A1);
+        const Square rookFrom = castlingRook_[rightIndex(us == WHITE ? (kingSide ? WHITE_OO : WHITE_OOO)
+                                                                     : (kingSide ? BLACK_OO : BLACK_OOO))];
         const Square rookTo = relativeSquare(us, kingSide ? F1 : D1);
         const Piece rook = makePiece(us, ROOK);
-        movePiece(from, to);
-        movePiece(rookFrom, rookTo);
+        removePiece(from);
+        removePiece(rookFrom);
+        putPiece(piece, to);
+        putPiece(rook, rookTo);
         h ^= zobrist::pieceSquare[piece][from] ^ zobrist::pieceSquare[piece][to];
         h ^= zobrist::pieceSquare[rook][rookFrom] ^ zobrist::pieceSquare[rook][rookTo];
     } else {
@@ -266,7 +323,7 @@ void Position::makeMove(Move m) {
         }
     }
 
-    const int newCastling = next.castling & castlingMask[from] & castlingMask[to];
+    const int newCastling = next.castling & castlingMask_[from] & castlingMask_[to];
     if (newCastling != next.castling) {
         h ^= zobrist::castling[next.castling] ^ zobrist::castling[newCastling];
         next.castling = newCastling;
@@ -291,8 +348,15 @@ void Position::unmakeMove(Move m) {
 
     if (m.isCastle()) {
         const bool kingSide = m.flag() == Move::KING_CASTLE;
-        movePiece(to, from);
-        movePiece(relativeSquare(us, kingSide ? F1 : D1), relativeSquare(us, kingSide ? H1 : A1));
+        const Square rookFrom = castlingRook_[rightIndex(us == WHITE ? (kingSide ? WHITE_OO : WHITE_OOO)
+                                                                     : (kingSide ? BLACK_OO : BLACK_OOO))];
+        const Square rookTo = relativeSquare(us, kingSide ? F1 : D1);
+        const Piece king = board_[to];
+        const Piece rook = board_[rookTo];
+        removePiece(to);
+        removePiece(rookTo);
+        putPiece(king, from);
+        putPiece(rook, rookFrom);
         return;
     }
 
@@ -353,11 +417,23 @@ bool Position::hasInsufficientMaterial() const {
     return false;
 }
 
+std::string Position::toUci(Move m) const {
+    if (!chess960_ || !m.isCastle()) return m.toUci();
+    const bool kingSide = m.flag() == Move::KING_CASTLE;
+    const Color us = colorOf(board_[m.from()]);
+    const int right = us == WHITE ? (kingSide ? WHITE_OO : WHITE_OOO) : (kingSide ? BLACK_OO : BLACK_OOO);
+    return squareToString(m.from()) + squareToString(castlingRook_[rightIndex(right)]);
+}
+
 Move Position::parseUci(const std::string& uci) const {
     MoveList moves;
     generateLegal(*this, moves);
     for (Move m : moves)
-        if (m.toUci() == uci) return m;
+        if (toUci(m) == uci) return m;
+    // En Chess960 se acepta también el enroque escrito rey→destino (e1g1), si no es otra jugada
+    if (chess960_)
+        for (Move m : moves)
+            if (m.isCastle() && m.from() != m.to() && m.toUci() == uci) return m;
     return Move::none();
 }
 
