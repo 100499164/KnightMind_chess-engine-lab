@@ -25,6 +25,7 @@ void usage() {
                  "  chess_cli perft <profundidad> [fen]\n"
                  "  chess_cli divide <profundidad> [fen]\n"
                  "  chess_cli show [fen]\n"
+                 "  chess_cli chess960 <0-959>\n"
                  "  chess_cli engines\n"
                  "  chess_cli eval [fen]\n"
                  "  chess_cli search <motor> [--depth N] [--movetime ms] [--fen FEN]\n"
@@ -82,7 +83,7 @@ int cmdSearch(const std::vector<std::string>& args) {
         }
         std::cout << "\n";
     });
-    std::cout << "bestmove " << best.toUci() << "\n";
+    std::cout << "bestmove " << pos.toUci(best) << "\n";
     return 0;
 }
 
@@ -196,7 +197,7 @@ int main(int argc, char** argv) {
                 pos.makeMove(m);
                 const uint64_t n = perft(pos, depth - 1);
                 pos.unmakeMove(m);
-                std::cout << m.toUci() << ": " << n << "\n";
+                std::cout << pos.toUci(m) << ": " << n << "\n";
                 total += n;
             }
         } else {
@@ -221,6 +222,15 @@ int main(int argc, char** argv) {
         std::cout << "Movimientos legales (" << moves.size() << "):";
         for (Move m : moves) std::cout << ' ' << pos.toSan(m);
         std::cout << "\n";
+        return 0;
+    }
+
+    if (cmd == "chess960") {
+        if (args.size() < 2) {
+            usage();
+            return 1;
+        }
+        std::cout << chess960Fen(std::atoi(args[1].c_str())) << "\n";
         return 0;
     }
 
