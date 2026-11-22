@@ -41,13 +41,6 @@ std::string joinFen(const std::vector<std::string>& args, std::size_t start) {
     return fen;
 }
 
-// Busca "--nombre valor" en los argumentos
-std::string option(const std::vector<std::string>& args, const std::string& name, const std::string& def) {
-    for (std::size_t i = 0; i + 1 < args.size(); ++i)
-        if (args[i] == name) return args[i + 1];
-    return def;
-}
-
 std::string formatScore(int score) {
     if (isMateScore(score)) return "mate " + std::to_string(mateInMoves(score));
     return "cp " + std::to_string(score);
@@ -64,13 +57,13 @@ int cmdSearch(const std::vector<std::string>& args) {
         return 1;
     }
     Position pos;
-    if (!pos.setFen(option(args, "--fen", kStartFen))) {
+    if (!pos.setFen(cliOption(args, "--fen", kStartFen))) {
         std::cerr << "FEN inválido\n";
         return 1;
     }
     SearchLimits limits;
-    limits.depth = std::stoi(option(args, "--depth", "0"));
-    limits.movetimeMs = std::stoi(option(args, "--movetime", "0"));
+    limits.depth = std::stoi(cliOption(args, "--depth", "0"));
+    limits.movetimeMs = std::stoi(cliOption(args, "--movetime", "0"));
     if (!limits.depth && !limits.movetimeMs) limits.movetimeMs = 2000;
 
     const Move best = engine->search(pos, limits, [&](const SearchInfo& info) {
@@ -99,11 +92,11 @@ int cmdMatch(const std::vector<std::string>& args) {
         std::cerr << "Motor desconocido\n";
         return 1;
     }
-    const int games = std::stoi(option(args, "--games", "20"));
+    const int games = std::stoi(cliOption(args, "--games", "20"));
     SearchLimits limits;
-    limits.movetimeMs = std::stoi(option(args, "--movetime", "100"));
-    limits.depth = std::stoi(option(args, "--depth", "0"));
-    std::mt19937_64 rng(std::stoull(option(args, "--seed", "1")));
+    limits.movetimeMs = std::stoi(cliOption(args, "--movetime", "100"));
+    limits.depth = std::stoi(cliOption(args, "--depth", "0"));
+    std::mt19937_64 rng(std::stoull(cliOption(args, "--seed", "1")));
 
     int winsA = 0, winsB = 0, draws = 0;
     Position opening;
@@ -224,13 +217,13 @@ int main(int argc, char** argv) {
     if (cmd == "match") return cmdMatch(args);
     if (cmd == "datagen") {
         DatagenOptions opt;
-        opt.outPath = option(args, "--out", opt.outPath);
-        opt.games = std::stoi(option(args, "--games", std::to_string(opt.games)));
-        opt.threads = std::stoi(option(args, "--threads", std::to_string(opt.threads)));
-        opt.nodes = std::stoull(option(args, "--nodes", std::to_string(opt.nodes)));
-        opt.seed = std::stoull(option(args, "--seed", std::to_string(opt.seed)));
-        opt.policy = option(args, "--format", "nnue") == "policy";
-        opt.engine = option(args, "--engine", opt.engine);
+        opt.outPath = cliOption(args, "--out", opt.outPath);
+        opt.games = std::stoi(cliOption(args, "--games", std::to_string(opt.games)));
+        opt.threads = std::stoi(cliOption(args, "--threads", std::to_string(opt.threads)));
+        opt.nodes = std::stoull(cliOption(args, "--nodes", std::to_string(opt.nodes)));
+        opt.seed = std::stoull(cliOption(args, "--seed", std::to_string(opt.seed)));
+        opt.policy = cliOption(args, "--format", "nnue") == "policy";
+        opt.engine = cliOption(args, "--engine", opt.engine);
         return runDatagen(opt);
     }
 
