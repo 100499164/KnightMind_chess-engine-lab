@@ -111,7 +111,7 @@ endif()
 
 if(NOT EMSCRIPTEN)
   find_package(Threads REQUIRED)
-  add_executable(chess_cli cli/main.cpp cli/arena.cpp cli/datagen.cpp cli/evolve.cpp)
+  add_executable(chess_cli cli/main.cpp cli/arena.cpp cli/datagen.cpp cli/evolve.cpp cli/tournament.cpp)
   target_link_libraries(chess_cli PRIVATE chessengines Threads::Threads)
 
   enable_testing()

@@ -11,6 +11,7 @@
 #include "cli/arena.h"
 #include "cli/datagen.h"
 #include "cli/evolve.h"
+#include "cli/tournament.h"
 #include "core/game.h"
 #include "core/movegen.h"
 #include "core/position.h"
@@ -34,6 +35,7 @@ void usage() {
                  "  chess_cli search <motor> [--depth N] [--movetime ms] [--fen FEN]\n"
                  "  chess_cli match <motorA> <motorB> [--games N] [--movetime ms] [--depth N] [--seed S]\n"
                  "  chess_cli evolve [--pop N] [--gens N] [--games N] [--nodes N] [--threads T] [--out genoma.txt] [--log evolucion.json]\n"
+                 "  chess_cli tournament [--engines a,b,c] [--games N] [--movetime ms] [--threads T] [--out resultados.json]\n"
                  "  chess_cli datagen [--out fichero] [--games N] [--threads T] [--nodes N] [--seed S] [--format nnue|policy] [--engine id]\n";
 }
 
@@ -220,6 +222,7 @@ int main(int argc, char** argv) {
     if (cmd == "search") return cmdSearch(args);
     if (cmd == "match") return cmdMatch(args);
     if (cmd == "evolve") return cmdEvolve(args);
+    if (cmd == "tournament") return cmdTournament(args);
     if (cmd == "datagen") {
         DatagenOptions opt;
         opt.outPath = cliOption(args, "--out", opt.outPath);
