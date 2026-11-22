@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "cli/arena.h"
 #include "cli/datagen.h"
 #include "core/game.h"
 #include "core/movegen.h"
@@ -85,41 +86,6 @@ int cmdSearch(const std::vector<std::string>& args) {
     });
     std::cout << "bestmove " << pos.toUci(best) << "\n";
     return 0;
-}
-
-// Apertura aleatoria de unas pocas jugadas para que las partidas no se repitan
-Position randomOpening(std::mt19937_64& rng, int plies) {
-    while (true) {
-        Position pos;
-        bool ok = true;
-        for (int i = 0; i < plies && ok; ++i) {
-            MoveList moves;
-            generateLegal(pos, moves);
-            if (moves.empty()) ok = false;
-            else pos.makeMove(moves[std::uniform_int_distribution<std::size_t>(0, moves.size() - 1)(rng)]);
-        }
-        if (ok && gameStatus(pos).result == GameResult::ONGOING) return Position(pos.fen());
-    }
-}
-
-GameResult playGame(Engine& white, Engine& black, const Position& start, const SearchLimits& limits,
-                    GameEndReason& reason) {
-    constexpr int kMaxPlies = 400;
-    Position pos = start;
-    white.newGame();
-    black.newGame();
-    for (int ply = 0; ply < kMaxPlies; ++ply) {
-        const GameStatus status = gameStatus(pos);
-        if (status.result != GameResult::ONGOING) {
-            reason = status.reason;
-            return status.result;
-        }
-        Engine& side = pos.sideToMove() == WHITE ? white : black;
-        const Move m = side.search(pos, limits, nullptr);
-        pos.makeMove(m);
-    }
-    reason = GameEndReason::NONE;  // adjudicada como tablas por longitud
-    return GameResult::DRAW;
 }
 
 int cmdMatch(const std::vector<std::string>& args) {
