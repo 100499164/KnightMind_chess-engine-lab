@@ -63,6 +63,7 @@ add_library(chessengines STATIC
   engines/eval_classic.cpp
   engines/mcts.cpp
   engines/nnue_engine.cpp
+  engines/pns.cpp
   engines/policy_engine.cpp
   nn/nnue.cpp
   nn/resnet.cpp

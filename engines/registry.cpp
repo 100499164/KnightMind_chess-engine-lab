@@ -2,6 +2,7 @@
 #include "engines/alphazero.h"
 #include "engines/mcts.h"
 #include "engines/nnue_engine.h"
+#include "engines/pns.h"
 #include "engines/policy_engine.h"
 #include "engines/simple_engines.h"
 
@@ -24,6 +25,7 @@ constexpr Factory kFactories[] = {
     make<MinimaxEngine>,
     make<MctsEngine>,
     make<AlphaZeroEngine>,
+    make<PnsEngine>,
     make<AlphaBetaEngine>,
     make<NnueEngine>,
 };

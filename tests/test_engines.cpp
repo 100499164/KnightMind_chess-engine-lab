@@ -7,6 +7,7 @@
 #include "core/movegen.h"
 #include "engines/engine.h"
 #include "engines/nnue_engine.h"
+#include "engines/pns.h"
 
 using namespace chess;
 
@@ -80,6 +81,8 @@ void testMates() {
         {"alphazero", "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a1a8"},
         {"alphabeta", "r2qkb1r/pp2nppp/3p4/2pNN1B1/2BnP3/3P4/PPP2PPP/R2bK2R w KQkq - 1 1", "d5f6"},
         {"alphabeta", "1k6/ppp5/8/8/8/8/5PPP/3R2K1 w - - 0 1", "d1d8"},
+        {"pns", "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a1a8"},
+        {"pns", "r2qkb1r/pp2nppp/3p4/2pNN1B1/2BnP3/3P4/PPP2PPP/R2bK2R w KQkq - 1 1", "d5f6"},
     };
     for (const auto& c : cases) {
         auto engine = createEngine(c.engine);
@@ -89,6 +92,47 @@ void testMates() {
         const Move m = engine->search(pos, limits, nullptr);
         check(m.toUci() == c.best, std::string(c.engine) + " no encuentra " + c.best + " (juega " + m.toUci() + ")");
     }
+}
+
+// Cazamates debe demostrar el mate y su longitud exacta en medias jugadas
+void testProofNumberSearch() {
+    struct ProofCase {
+        const char* fen;
+        int plies;
+    };
+    const ProofCase cases[] = {
+        {"6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", 1},
+        {"r2qkb1r/pp2nppp/3p4/2pNN1B1/2BnP3/3P4/PPP2PPP/R2bK2R w KQkq - 1 1", 3},
+        {"r1b3kr/ppp1Bp1p/1b6/n2P4/2p3q1/2Q2N2/P4PPP/RN2R1K1 w - - 1 1", 5},
+    };
+    PnsEngine pns;
+    for (const auto& c : cases) {
+        Position pos(c.fen);
+        const std::string before = pos.fen();
+        std::vector<Move> line;
+        uint64_t nodes = 0;
+        const bool proven = pns.prove(pos, 0, 5000, line, nodes);
+        check(proven && int(line.size()) == c.plies,
+              std::string("pns: mate en ") + std::to_string(c.plies) + " medias jugadas no demostrado en " + c.fen +
+                  " (" + std::to_string(line.size()) + ")");
+        check(pos.fen() == before, "pns no restaura la posición");
+        // La línea debe ser legal y acabar en mate
+        for (Move m : line) {
+            if (!isLegal(pos, m)) {
+                check(false, "pns: línea ilegal");
+                break;
+            }
+            pos.makeMove(m);
+        }
+        MoveList replies;
+        generateLegal(pos, replies);
+        check(replies.empty() && pos.inCheck(), std::string("pns: la línea no acaba en mate en ") + c.fen);
+    }
+    // Sin mate: no debe "demostrar" nada en la posición inicial
+    Position start;
+    std::vector<Move> line;
+    uint64_t nodes = 0;
+    check(!pns.prove(start, 20000, 0, line, nodes), "pns demuestra un mate inexistente");
 }
 
 // Expone los ganchos protegidos para comprobar la actualización incremental del acumulador
@@ -151,6 +195,7 @@ int main() {
     testLegalMoves();
     testRepeatedRoot();
     testMates();
+    testProofNumberSearch();
     testNnueIncremental();
     if (failures) {
         std::cerr << failures << " fallo(s)\n";
