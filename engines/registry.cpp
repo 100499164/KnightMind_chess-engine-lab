@@ -2,6 +2,7 @@
 #include "engines/alphazero.h"
 #include "engines/mcts.h"
 #include "engines/nnue_engine.h"
+#include "engines/policy_engine.h"
 #include "engines/simple_engines.h"
 
 namespace chess {
@@ -19,6 +20,7 @@ std::unique_ptr<Engine> make() {
 constexpr Factory kFactories[] = {
     make<RandomEngine>,
     make<GreedyEngine>,
+    make<PolicyEngine>,
     make<MinimaxEngine>,
     make<MctsEngine>,
     make<AlphaZeroEngine>,
