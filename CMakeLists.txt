@@ -57,10 +57,21 @@ add_custom_command(
   DEPENDS ${AZ_FILE} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed.cmake
   COMMENT "Embebiendo la red de política y valor")
 
+# Genoma de la evaluación evolutiva (texto "nombre valor"), generado por `chess_cli evolve`
+set(EVOLVED_FILE ${CMAKE_CURRENT_SOURCE_DIR}/nets/evolved.txt CACHE FILEPATH "Genoma evolutivo embebido")
+set(EVOLVED_CPP ${CMAKE_CURRENT_BINARY_DIR}/generated/evolved.cpp)
+add_custom_command(
+  OUTPUT ${EVOLVED_CPP}
+  COMMAND ${CMAKE_COMMAND} -DINPUT=${EVOLVED_FILE} -DOUTPUT=${EVOLVED_CPP} -DSYMBOL=kDefaultEvolved
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed.cmake
+  DEPENDS ${EVOLVED_FILE} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed.cmake
+  COMMENT "Embebiendo el genoma evolutivo")
+
 add_library(chessengines STATIC
   engines/alphabeta.cpp
   engines/alphazero.cpp
   engines/eval_classic.cpp
+  engines/evolved.cpp
   engines/mcts.cpp
   engines/nnue_engine.cpp
   engines/pns.cpp
@@ -69,6 +80,7 @@ add_library(chessengines STATIC
   nn/resnet.cpp
   ${NNUE_CPP}
   ${AZ_CPP}
+  ${EVOLVED_CPP}
   engines/registry.cpp
   engines/simple_engines.cpp
 )

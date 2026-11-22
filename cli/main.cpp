@@ -15,6 +15,7 @@
 #include "core/position.h"
 #include "engines/engine.h"
 #include "engines/eval_classic.h"
+#include "engines/evolved.h"
 #include "nn/nnue.h"
 
 using namespace chess;
@@ -211,6 +212,7 @@ int main(int argc, char** argv) {
         } else {
             std::cout << "nnue:    (red no válida)\n";
         }
+        std::cout << "evolutiva: " << evolved::evaluate(pos, evolved::defaultGenome()) << "\n";
         return 0;
     }
     if (cmd == "search") return cmdSearch(args);

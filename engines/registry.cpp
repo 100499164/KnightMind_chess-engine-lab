@@ -1,5 +1,6 @@
 #include "engines/alphabeta.h"
 #include "engines/alphazero.h"
+#include "engines/evolved.h"
 #include "engines/mcts.h"
 #include "engines/nnue_engine.h"
 #include "engines/pns.h"
@@ -26,6 +27,7 @@ constexpr Factory kFactories[] = {
     make<MctsEngine>,
     make<AlphaZeroEngine>,
     make<PnsEngine>,
+    make<EvolvedEngine>,
     make<AlphaBetaEngine>,
     make<NnueEngine>,
 };

@@ -12,6 +12,10 @@ constexpr int kPieceValue[7] = {100, 320, 330, 500, 950, 0, 0};
 // Devuelve la puntuación desde el punto de vista del bando al turno.
 int evaluate(const Position& pos);
 
+// Forma de las tablas pieza-casilla, sin material. `index` en orientación de tabla (fila 8 primero):
+// para una pieza blanca en sq se usa sq ^ 56; para una negra, sq. La usa el motor evolutivo.
+int pstShape(PieceType pt, int index, bool endgame);
+
 // Solo material (lo usa el motor greedy)
 int material(const Position& pos, Color c);
 

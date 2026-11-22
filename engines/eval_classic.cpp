@@ -178,6 +178,10 @@ void pawnStructure(const Position& pos, Color c, int& mg, int& eg) {
 
 }  // namespace
 
+int pstShape(PieceType pt, int index, bool endgame) {
+    return (endgame ? kEgTables : kMgTables)[pt][index];
+}
+
 int material(const Position& pos, Color c) {
     int total = 0;
     for (int pt = PAWN; pt < KING; ++pt) total += kPieceValue[pt] * popcount(pos.pieces(c, PieceType(pt)));
