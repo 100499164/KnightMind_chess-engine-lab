@@ -161,8 +161,8 @@ return most_visited(root.children)`,
     tagline: 'La búsqueda alfa-beta con una red neuronal como evaluación.',
     body: [
       'NNUE (Efficiently Updatable Neural Network) es la técnica que usan los motores más fuertes del mundo. Cada posición se describe con 768 entradas (pieza × casilla) por bando; como una jugada solo cambia dos o tres entradas, la primera capa se actualiza de forma incremental en vez de recalcularse.',
-      'La red (768 → 2 × 256 → 1, activación SCReLU) está cuantizada a enteros de 16 bits y se ejecuta con código C++ propio. Se entrenó en PyTorch en dos rondas: primero con 7,7 M posiciones de autojuego del Alpha-Beta clásico, y después con 7,8 M posiciones de sus propias partidas.',
-      'En la segunda ronda superó a su maestro: gana al Alpha-Beta clásico con un 69 % de puntuación (≈ +137 Elo) usando exactamente la misma búsqueda.',
+      'La red (768 → 2 × 256 → 1, activación SCReLU) está cuantizada a enteros de 16 bits y se ejecuta con código C++ propio. Se entrenó en PyTorch en tres rondas: primero con 7,7 M posiciones de autojuego del Alpha-Beta clásico y después, dos veces, con partidas de la propia NNUE (7,8 M y 10 M posiciones). Cada ronda aprende de un maestro mejor que la anterior.',
+      'Ya en la segunda ronda superó a su maestro, el Alpha-Beta clásico, usando exactamente la misma búsqueda. La tercera ronda gana a la segunda con un 71,5 % de los puntos (≈ +160 Elo).',
     ],
     pseudo: `def make_move(m):
     # solo cambian 2-3 de las 768 entradas
@@ -175,7 +175,7 @@ def evaluate():
       { label: 'Red', value: '768 → 2 × 256 → 1 · SCReLU' },
       { label: 'Pesos', value: 'int16 · 386 KB' },
       { label: 'Velocidad (nativo)', value: '≈ 3 M nodos/s' },
-      { label: 'Contra Alpha-Beta', value: '+75 =15 −30 · 69 %' },
+      { label: 'Contra Alpha-Beta', value: '+27 =0 −3 · 90 %' },
     ],
     strong: 'Evaluación aprendida, más fina que la escrita a mano.',
     weak: 'Cada nodo es algo más caro que la evaluación clásica.',

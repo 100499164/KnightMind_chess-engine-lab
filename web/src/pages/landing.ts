@@ -183,7 +183,7 @@ export class LandingPage {
           <dl class="hero-facts">
             <div><dt class="num">7</dt><dd>motores propios, de minimax a AlphaZero</dd></div>
             <div><dt class="num">2 M</dt><dd>nodos por segundo en tu navegador</dd></div>
-            <div><dt class="num">15,5 M</dt><dd>posiciones de autojuego para entrenar</dd></div>
+            <div><dt class="num">25,5 M</dt><dd>posiciones de autojuego para entrenar</dd></div>
             <div><dt class="num">0</dt><dd>servidores: todo corre en local</dd></div>
           </dl>
         </div>
