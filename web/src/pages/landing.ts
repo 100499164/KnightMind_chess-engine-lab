@@ -1,7 +1,9 @@
 // Página de inicio: presentación del proyecto con un tablero en directo donde dos motores juegan.
 import { Board } from '../board/board';
 import { ENGINE_CONTENT } from '../data/engines';
-import { countWord } from './engines';
+import { RESULTS } from '../data/results';
+import { renderLadder } from '../ui/charts';
+import { TOURNAMENT_NOTE, countWord } from './engines';
 import { CancelledError, EngineClient } from '../engine/client';
 import { metaFor } from '../engine/meta';
 import { Rules, START_FEN } from '../engine/rules';
@@ -43,6 +45,10 @@ export class LandingPage {
 
   constructor(private readonly root: HTMLElement) {
     root.innerHTML = this.template();
+    renderLadder(
+      root.querySelector<HTMLElement>('#ladder')!,
+      RESULTS.engines.map((e) => ({ ...e, name: name(e.id) })),
+    );
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.stopLive();
       else if (!this.root.hidden) void this.startLive();
@@ -208,7 +214,7 @@ export class LandingPage {
           <h2 class="section-title serif">De lanzar una moneda a una <em>red neuronal</em>.</h2>
           <p class="section-lead">
             Cada motor representa una idea distinta de la inteligencia artificial aplicada a los juegos.
-            Están ordenados de más débil a más fuerte: cada uno gana con claridad al anterior.
+            Están ordenados de más débil a más fuerte según un torneo entre todos ellos.
           </p>
         </header>
         <nav class="engine-index">${engines}</nav>
@@ -245,18 +251,12 @@ export class LandingPage {
 
       <section class="section container">
         <header class="section-head">
-          <span class="eyebrow">Resultados</span>
+          <span class="eyebrow">La escalera</span>
           <h2 class="section-title serif">Medido, no <em>supuesto</em>.</h2>
-          <p class="section-lead">Partidas desde aperturas aleatorias, jugando cada apertura con ambos colores.</p>
+          <p class="section-lead">Elo relativo de cada motor en un torneo de ${RESULTS.engines.reduce((n, e) => n + e.games, 0) / 2} partidas entre todos ellos.</p>
         </header>
-        <div class="results">
-          ${resultRow('nnue', 'alphabeta', '+75 =15 −30', 68.8, '120 partidas · ≈ +137 Elo')}
-          ${resultRow('alphabeta', 'alphazero', '+20 =0 −0', 100, '20 partidas')}
-          ${resultRow('alphazero', 'mcts', '+14 =1 −5', 72.5, '20 partidas')}
-          ${resultRow('mcts', 'minimax', '+20 =0 −0', 100, '20 partidas')}
-          ${resultRow('minimax', 'greedy', '+20 =0 −0', 100, '20 partidas')}
-          ${resultRow('greedy', 'random', '+20 =0 −0', 100, '20 partidas')}
-        </div>
+        <div id="ladder"></div>
+        <p class="ladder-note">${TOURNAMENT_NOTE()}</p>
       </section>
 
       <section class="closing container">
@@ -273,16 +273,6 @@ export class LandingPage {
         <span>Piezas «cburnett» de Colin M. L. Burnett (GPLv2+ / CC BY-SA 3.0).</span>
       </footer>`;
   }
-}
-
-function resultRow(a: string, b: string, score: string, pct: number, note: string): string {
-  return `
-    <div class="result-row" style="--a:${metaFor(a).accent};--b:${metaFor(b).accent}">
-      <span class="result-names"><b>${name(a)}</b> <em>contra</em> ${name(b)}</span>
-      <span class="result-bar"><i style="width:${pct}%"></i></span>
-      <span class="result-score num">${score}</span>
-      <span class="result-note">${note}</span>
-    </div>`;
 }
 
 function architectureSvg(): string {

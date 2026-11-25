@@ -1,6 +1,7 @@
 // Diálogo de nueva partida en cuatro pasos: modo y rival, tiempo, ayudas y posición inicial.
 import { contentFor } from '../data/engines';
 import { TRAINING_POSITIONS, type TrainingPosition } from '../data/positions';
+import { MAX_ELO, byStrength, eloOf } from '../data/results';
 import { metaFor } from '../engine/meta';
 import { START_FEN } from '../engine/rules';
 import type { EngineDescriptor } from '../engine/types';
@@ -71,15 +72,18 @@ export class SetupDialog {
   // ------------------------------------------------------------------ Plantilla
 
   private template(): string {
-    const cards = this.engines
+    const cards = byStrength(this.engines, (e) => e.id)
       .map((e) => {
         const m = metaFor(e.id);
-        const dots = Array.from({ length: 7 }, (_, i) => `<i class="${i < m.strength ? 'on' : ''}"></i>`).join('');
+        const elo = eloOf(e.id);
         return `<button type="button" class="engine-card" data-engine="${e.id}" style="--engine-accent:${m.accent}">
             <span class="engine-family">${m.family}</span>
             <span class="engine-name">${e.name}</span>
             <span class="engine-desc">${contentFor(e.id)?.tagline ?? e.description}</span>
-            <span class="strength" title="Fuerza relativa">${dots}</span>
+            <span class="strength" title="Elo relativo en el torneo (aleatorio = 0)">
+              <span class="strength-bar"><i style="width:${elo > 0 ? Math.max(3, (elo / MAX_ELO) * 100) : 3}%"></i></span>
+              <span class="num">${elo >= 0 ? `${elo} Elo` : '—'}</span>
+            </span>
           </button>`;
       })
       .join('');

@@ -1,5 +1,6 @@
 // Contenido editorial de cada motor: lo que se muestra en la página de inicio y en su ficha.
-// Las cifras se han medido con `chess_cli search` y `chess_cli match` (ver README).
+// Las cifras se han medido con `chess_cli search` y `chess_cli tournament` (ver README).
+import { eloOf } from './results';
 
 export interface EngineFact {
   label: string;
@@ -254,6 +255,13 @@ def evaluate():
     weak: 'Cada nodo es algo más caro que la evaluación clásica.',
   },
 ];
+
+// De más débil a más fuerte según el torneo; los que no lo jugaron, al final en su orden
+const rank = (id: string) => {
+  const e = eloOf(id);
+  return e < 0 ? Number.MAX_SAFE_INTEGER : e;
+};
+ENGINE_CONTENT.sort((a, b) => rank(a.id) - rank(b.id));
 
 export function contentFor(id: string): EngineContent | undefined {
   return ENGINE_CONTENT.find((e) => e.id === id);
