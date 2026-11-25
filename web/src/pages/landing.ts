@@ -32,6 +32,11 @@ const MOVETIME_MS = 700;
 const MAX_PLIES = 140;
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const whenIdle = (fn: () => void) => {
+  const run = () => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 200));
+  if (document.readyState === 'complete') run();
+  else window.addEventListener('load', run, { once: true });
+};
 const name = (id: string) => ENGINE_CONTENT.find((e) => e.id === id)?.name ?? id;
 const N = ENGINE_CONTENT.length;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -57,7 +62,11 @@ export class LandingPage {
 
   enter() {
     window.scrollTo({ top: 0 });
-    void this.startLive();
+    // La partida en directo carga el módulo WebAssembly dos veces (reglas y worker): se espera a que la
+    // página haya pintado y el navegador esté libre para no retrasar el contenido principal
+    whenIdle(() => {
+      if (!this.root.hidden) void this.startLive();
+    });
   }
 
   leave() {
