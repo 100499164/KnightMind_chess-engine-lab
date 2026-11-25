@@ -60,6 +60,28 @@ return argmax(legal_moves(pos),
     weak: 'No ve ninguna amenaza del rival.',
   },
   {
+    id: 'policy',
+    name: 'Intuición',
+    tagline: 'La red de AlphaZero-lite sin búsqueda: juega lo primero que ve.',
+    body: [
+      'Es el experimento más simple que se puede hacer con una red de política: evaluar la posición una sola vez y jugar la jugada a la que la red da más probabilidad. Sin árbol, sin cálculo, sin mirar la respuesta del rival.',
+      'Se parece a un jugador que mueve "a primera vista". Como la red aprendió de millones de partidas, sus jugadas suelen tener sentido posicional: desarrolla las piezas, ocupa el centro y enroca. Pero no ve ninguna táctica que requiera calcular, así que deja piezas colgadas en cuanto la posición se complica.',
+      'Compararlo con AlphaZero-lite separa lo que aporta la red de lo que aporta la búsqueda: es la misma red, con exactamente los mismos pesos. En el torneo pierde las 30 partidas contra él.',
+    ],
+    pseudo: `policy, value = resnet(pos)   # una evaluación
+best = argmax(legal_moves(pos),
+              λm: policy[m.from, m.to])
+return best`,
+    facts: [
+      { label: 'Búsqueda', value: 'Ninguna · 1 evaluación' },
+      { label: 'Red', value: 'ResNet 6 × 64 de AlphaZero-lite' },
+      { label: 'Tiempo por jugada (nativo)', value: '≈ 2 ms' },
+      { label: 'Contra AlphaZero-lite', value: '+0 =0 −30' },
+    ],
+    strong: 'Aperturas y planes "naturales" sin calcular nada.',
+    weak: 'Ciego ante la táctica, y no sabe rematar: empata 5 de 30 partidas contra el motor aleatorio.',
+  },
+  {
     id: 'minimax',
     name: 'Minimax',
     tagline: 'Explora todas las variantes hasta una profundidad fija.',
@@ -130,6 +152,30 @@ return most_visited(root.children)`,
     weak: 'Muy pocos nodos por segundo: pierde contra la búsqueda profunda.',
   },
   {
+    id: 'pns',
+    name: 'Cazamates',
+    tagline: 'Proof-Number Search: no evalúa, demuestra.',
+    body: [
+      'La búsqueda por números de prueba (Allis, 1994) responde a una pregunta de sí o no: ¿hay un mate forzado? Construye un árbol Y-O: en los nodos O le basta una jugada que funcione; en los nodos Y tienen que funcionar todas las respuestas del rival.',
+      'Cada nodo guarda dos números: cuántas hojas habría que demostrar como mínimo para probar el mate (pn) y cuántas para refutarlo (dn). La búsqueda siempre expande la hoja "más barata" de demostrar, así que avanza por las líneas forzadas, con jaques y pocas respuestas, y no pierde tiempo en las tranquilas.',
+      'Si en la mitad de su tiempo demuestra el mate, lo juega con certeza absoluta y anuncia su longitud exacta. Si no, juega con el Alpha-Beta clásico el resto del tiempo. Es un especialista: imbatible cazando mates cortos, algo más débil que Alpha-Beta en el resto.',
+    ],
+    pseudo: `while root.pn != 0 and root.dn != 0:
+    leaf = most_proving(root)  # O: min pn · Y: min dn
+    expand(leaf)               # pn/dn por movilidad
+    update_ancestors(leaf)     # O: pn=min, dn=Σ
+if root.pn == 0: return proof_move(root)
+return alphabeta(pos)          # sin mate demostrado`,
+    facts: [
+      { label: 'Árbol', value: 'Y-O · hasta 1,5 M nodos' },
+      { label: 'Mate en 3 del entrenamiento', value: '192 nodos (Alpha-Beta: 23 285)' },
+      { label: 'Si no hay mate', value: 'Alpha-Beta clásico' },
+      { label: 'Contra Alpha-Beta', value: '+6 =12 −12' },
+    ],
+    strong: 'Encuentra y demuestra mates forzados al instante.',
+    weak: 'Gasta la mitad del tiempo buscando mates que no existen.',
+  },
+  {
     id: 'alphabeta',
     name: 'Alpha-Beta',
     tagline: 'Búsqueda moderna con poda, profundización y tabla de transposición.',
@@ -154,6 +200,33 @@ return most_visited(root.children)`,
     ],
     strong: 'Táctica profunda y precisa.',
     weak: 'Su evaluación solo sabe lo que se le ha escrito a mano.',
+  },
+  {
+    id: 'evolved',
+    name: 'Evolutivo',
+    tagline: 'Una evaluación que no ha escrito nadie: la ha encontrado la selección natural.',
+    body: [
+      'La búsqueda es la misma que la de Alpha-Beta. Lo que cambia es la evaluación: 45 pesos (valor de cada pieza en el medio juego y el final, escala de las tablas pieza-casilla, pareja de alfiles, peones doblados, aislados y pasados, torres en columnas abiertas, movilidad, escudo del rey y presión sobre él) que no se han ajustado a mano.',
+      'Un algoritmo genético parte de genomas totalmente aleatorios: en la primera generación una dama puede valer menos que un peón. Cada generación, cada individuo juega partidas cortas contra seis rivales al azar de la población; los que más puntúan se cruzan (cada peso se hereda de uno de los dos padres) y sus hijos mutan con ruido gaussiano. Los dos mejores pasan intactos.',
+      'Generación tras generación la población redescubre por su cuenta lo que los ajedrecistas saben desde hace siglos: que la dama vale mucho más que la torre, y la torre más que las piezas menores. El genoma final (peón 134, caballo 517, alfil 565, torre 675, dama 1393) llega a ganar al Alpha-Beta clásico, que usa la misma búsqueda con la evaluación escrita a mano.',
+    ],
+    pseudo: `pop = [random_genome() for _ in range(48)]
+for gen in range(200):
+    # 6 rivales al azar, cada apertura con ambos colores
+    fitness = play(pop, rivals=6, nodes=2500)
+    elite = best(pop, fitness, 2)
+    pop = elite + [mutate(cross(tournament(pop),
+                                tournament(pop)))
+                   for _ in range(46)]`,
+    facts: [
+      { label: 'Genoma', value: '45 pesos enteros' },
+      { label: 'Evolución', value: '48 individuos · 200 generaciones' },
+      { label: 'Punto de partida', value: 'Pesos aleatorios' },
+      { label: 'Velocidad (nativo)', value: '≈ 1,9 M nodos/s' },
+      { label: 'Contra Alpha-Beta', value: '+14 =8 −8 · 60 %' },
+    ],
+    strong: 'Ningún sesgo humano: sus valores salen solo de jugar.',
+    weak: 'La evolución es ruidosa: algunos pesos quedan lejos del óptimo.',
   },
   {
     id: 'nnue',

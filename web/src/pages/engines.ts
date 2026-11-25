@@ -2,6 +2,10 @@
 import { ENGINE_CONTENT, contentFor, type EngineContent } from '../data/engines';
 import { metaFor } from '../engine/meta';
 
+const NUMBERS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce'];
+export const countWord = (n: number) => NUMBERS[n] ?? String(n);
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export function renderEnginesIndex(root: HTMLElement) {
@@ -23,7 +27,7 @@ export function renderEnginesIndex(root: HTMLElement) {
   root.innerHTML = `
     <section class="page-head container">
       <span class="eyebrow">Los motores</span>
-      <h1 class="page-title serif">Siete ideas, <em>un tablero</em>.</h1>
+      <h1 class="page-title serif">${cap(countWord(ENGINE_CONTENT.length).replace('una', 'un'))} ideas, <em>un tablero</em>.</h1>
       <p class="section-lead">Cada ficha explica cómo piensa el motor, qué ve y qué no ve, con las cifras medidas en
         este mismo proyecto. Ordenados de más débil a más fuerte.</p>
     </section>

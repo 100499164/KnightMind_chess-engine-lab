@@ -1,6 +1,7 @@
 // Página de inicio: presentación del proyecto con un tablero en directo donde dos motores juegan.
 import { Board } from '../board/board';
 import { ENGINE_CONTENT } from '../data/engines';
+import { countWord } from './engines';
 import { CancelledError, EngineClient } from '../engine/client';
 import { metaFor } from '../engine/meta';
 import { Rules, START_FEN } from '../engine/rules';
@@ -13,6 +14,9 @@ const MATCHUPS: [string, string][] = [
   ['alphazero', 'alphabeta'],
   ['nnue', 'alphabeta'],
   ['mcts', 'alphazero'],
+  ['evolved', 'alphabeta'],
+  ['policy', 'mcts'],
+  ['pns', 'evolved'],
 ];
 const OPENINGS = [
   'e2e4 e7e5 g1f3 b8c6',
@@ -27,6 +31,8 @@ const MAX_PLIES = 140;
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const name = (id: string) => ENGINE_CONTENT.find((e) => e.id === id)?.name ?? id;
+const N = ENGINE_CONTENT.length;
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export class LandingPage {
   private board: Board | null = null;
@@ -169,8 +175,8 @@ export class LandingPage {
     return `
       <section class="hero container">
         <div class="hero-copy">
-          <span class="eyebrow">Siete motores · C++ · WebAssembly</span>
-          <h1 class="hero-title serif">Siete formas de <em>pensar</em> el ajedrez.</h1>
+          <span class="eyebrow">${cap(countWord(N))} motores · C++ · WebAssembly</span>
+          <h1 class="hero-title serif">${cap(countWord(N))} formas de <em>pensar</em> el ajedrez.</h1>
           <p class="hero-lead">
             Desde una jugada al azar hasta redes neuronales entrenadas jugando contra sí mismas. Todos los
             motores están escritos desde cero en C++, compilados a WebAssembly y se ejecutan en tu navegador.
@@ -181,7 +187,7 @@ export class LandingPage {
             <a class="btn large" href="#/motores">Conoce los motores</a>
           </div>
           <dl class="hero-facts">
-            <div><dt class="num">7</dt><dd>motores propios, de minimax a AlphaZero</dd></div>
+            <div><dt class="num">${N}</dt><dd>motores propios, del azar a redes neuronales</dd></div>
             <div><dt class="num">2 M</dt><dd>nodos por segundo en tu navegador</dd></div>
             <div><dt class="num">25,5 M</dt><dd>posiciones de autojuego para entrenar</dd></div>
             <div><dt class="num">0</dt><dd>servidores: todo corre en local</dd></div>

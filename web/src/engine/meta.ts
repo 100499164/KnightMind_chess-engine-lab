@@ -15,6 +15,9 @@ export const ENGINE_META: Record<string, EngineMeta> = {
   alphabeta: { family: 'Búsqueda', strength: 6, defaultMovetimeMs: 1000, usesTime: true, accent: '#5b8def' },
   nnue: { family: 'Red neuronal', strength: 7, defaultMovetimeMs: 1000, usesTime: true, accent: '#3fb26a' },
   alphazero: { family: 'Red neuronal + MCTS', strength: 5, defaultMovetimeMs: 2000, usesTime: true, accent: '#e5534b' },
+  policy: { family: 'Red neuronal sin búsqueda', strength: 2, defaultMovetimeMs: 0, usesTime: false, accent: '#f28fad' },
+  pns: { family: 'Demostración', strength: 6, defaultMovetimeMs: 1000, usesTime: true, accent: '#e9c46a' },
+  evolved: { family: 'Algoritmo genético', strength: 6, defaultMovetimeMs: 1000, usesTime: true, accent: '#9ccc65' },
 };
 
 export function metaFor(id: string): EngineMeta {
