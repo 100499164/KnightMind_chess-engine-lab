@@ -12,7 +12,7 @@
   --line-2: rgba(236, 230, 216, 0.15);
   --text: #ece6d8;
   --text-2: #b8b0a0;
-  --muted: #7f7869;
+  --muted: #9a927f; /* ≥ 4,5:1 sobre todas las superficies */
   --accent: #d4a55a;
   --accent-2: #e9c486;
   --accent-ink: #1d1508;

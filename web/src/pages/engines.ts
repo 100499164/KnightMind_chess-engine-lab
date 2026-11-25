@@ -65,7 +65,7 @@ export function renderEnginePage(root: HTMLElement, id: string): boolean {
       <section class="container engine-body">
         <div class="engine-prose">
           ${e.body.map((p) => `<p>${p}</p>`).join('')}
-          ${id === 'evolved' ? `<figure class="engine-figure"><h3>Puntuación del mejor genoma contra la evaluación clásica, por generación</h3>
+          ${id === 'evolved' ? `<figure class="engine-figure"><h2>Puntuación del mejor genoma contra la evaluación clásica, por generación</h2>
             <p>Medida cada ${evolution.generations[1]?.gen ?? 1} generaciones en ${evolution.settings.anchorGames} partidas a ${evolution.settings.nodes} nodos por jugada. El 50 % es empatar con ella.</p>
             <div id="evo-chart"></div></figure>` : ''}
           <div class="verdict">

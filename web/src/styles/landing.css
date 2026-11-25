@@ -749,7 +749,7 @@
   border-radius: var(--r);
   background: var(--surface);
 }
-.engine-figure h3 {
+.engine-figure h2 {
   font-family: var(--serif);
   font-weight: 440;
   font-size: 20px;
