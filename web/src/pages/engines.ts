@@ -1,7 +1,9 @@
 // Índice de motores (#/motores) y ficha de cada uno (#/motores/:id).
 import { ENGINE_CONTENT, contentFor, type EngineContent } from '../data/engines';
+import evolution from '../data/evolution.json';
 import { MAX_ELO, RESULTS, resultFor } from '../data/results';
 import { metaFor } from '../engine/meta';
+import { renderEvolution } from '../ui/charts';
 
 const NUMBERS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce'];
 export const countWord = (n: number) => NUMBERS[n] ?? String(n);
@@ -63,6 +65,9 @@ export function renderEnginePage(root: HTMLElement, id: string): boolean {
       <section class="container engine-body">
         <div class="engine-prose">
           ${e.body.map((p) => `<p>${p}</p>`).join('')}
+          ${id === 'evolved' ? `<figure class="engine-figure"><h3>Puntuación del mejor genoma contra la evaluación clásica, por generación</h3>
+            <p>Medida cada ${evolution.generations[1]?.gen ?? 1} generaciones en ${evolution.settings.anchorGames} partidas a ${evolution.settings.nodes} nodos por jugada. El 50 % es empatar con ella.</p>
+            <div id="evo-chart"></div></figure>` : ''}
           <div class="verdict">
             <div><span class="verdict-label">Lo que hace bien</span><p>${e.strong}</p></div>
             <div><span class="verdict-label">Lo que se le escapa</span><p>${e.weak}</p></div>
@@ -79,6 +84,8 @@ export function renderEnginePage(root: HTMLElement, id: string): boolean {
         ${next ? pagerLink(next, 'Siguiente', 'next') : '<span></span>'}
       </nav>
     </article>`;
+  const chart = root.querySelector<HTMLElement>('#evo-chart');
+  if (chart) renderEvolution(chart, evolution.generations);
   return true;
 }
 

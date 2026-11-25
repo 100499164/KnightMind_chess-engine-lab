@@ -695,6 +695,71 @@
   max-width: 70ch;
 }
 
+/* Curva de la evolución */
+.evo-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.evo-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.evo-ref {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+.evo-ref-label,
+.evo-axis {
+  fill: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.evo-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.evo-end,
+.evo-dot {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.evo-end-label {
+  fill: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.evo-cross {
+  stroke: var(--text-2);
+  stroke-width: 1;
+}
+.evo-hit {
+  fill: transparent;
+  outline: none;
+}
+.engine-figure {
+  margin: var(--space-6) 0 0;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+.engine-figure h3 {
+  font-family: var(--serif);
+  font-weight: 440;
+  font-size: 20px;
+  margin-bottom: 4px;
+}
+.engine-figure p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: var(--space-4);
+}
 @media (max-width: 760px) {
   .ladder-row {
     grid-template-columns: 1fr 56px;

@@ -1,0 +1,27 @@
+{
+  "settings": {"population": 48, "opponents": 6, "nodes": 2500, "anchorGames": 100},
+  "generations": [
+    {"gen": 0, "anchorScore": 0.275, "material": [282, 460, 704, 840, 1687]},
+    {"gen": 10, "anchorScore": 0.395, "material": [137, 365, 624, 646, 2296]},
+    {"gen": 20, "anchorScore": 0.425, "material": [114, 474, 628, 955, 2400]},
+    {"gen": 30, "anchorScore": 0.395, "material": [124, 474, 598, 875, 2148]},
+    {"gen": 40, "anchorScore": 0.45, "material": [122, 468, 626, 875, 2104]},
+    {"gen": 50, "anchorScore": 0.625, "material": [104, 474, 438, 792, 1922]},
+    {"gen": 60, "anchorScore": 0.39, "material": [97, 474, 707, 626, 2208]},
+    {"gen": 70, "anchorScore": 0.57, "material": [122, 541, 548, 850, 2131]},
+    {"gen": 80, "anchorScore": 0.475, "material": [60, 552, 503, 816, 1761]},
+    {"gen": 90, "anchorScore": 0.52, "material": [105, 512, 507, 710, 1451]},
+    {"gen": 100, "anchorScore": 0.54, "material": [46, 434, 525, 824, 1975]},
+    {"gen": 110, "anchorScore": 0.485, "material": [135, 484, 419, 704, 2208]},
+    {"gen": 120, "anchorScore": 0.495, "material": [126, 478, 526, 624, 2249]},
+    {"gen": 130, "anchorScore": 0.575, "material": [117, 382, 436, 813, 1716]},
+    {"gen": 140, "anchorScore": 0.525, "material": [86, 411, 366, 793, 1699]},
+    {"gen": 150, "anchorScore": 0.46, "material": [103, 607, 485, 670, 1883]},
+    {"gen": 160, "anchorScore": 0.565, "material": [126, 482, 537, 642, 1666]},
+    {"gen": 170, "anchorScore": 0.595, "material": [121, 450, 510, 643, 2108]},
+    {"gen": 180, "anchorScore": 0.525, "material": [94, 532, 508, 783, 1590]},
+    {"gen": 190, "anchorScore": 0.52, "material": [119, 471, 481, 779, 1451]},
+    {"gen": 200, "anchorScore": 0.555, "material": [134, 517, 565, 675, 1393]}
+  ],
+  "genome": {"pawn_mg": 134, "pawn_eg": 176, "knight_mg": 517, "knight_eg": 288, "bishop_mg": 565, "bishop_eg": 516, "rook_mg": 675, "rook_eg": 846, "queen_mg": 1393, "queen_eg": 1249, "pst_pawn_mg": 227, "pst_pawn_eg": 88, "pst_knight_mg": 173, "pst_knight_eg": 220, "pst_bishop_mg": 245, "pst_bishop_eg": 10, "pst_rook_mg": 231, "pst_rook_eg": 216, "pst_queen_mg": 119, "pst_queen_eg": 199, "pst_king_mg": 222, "pst_king_eg": 231, "bishop_pair_mg": 60, "bishop_pair_eg": 9, "doubled_mg": -32, "doubled_eg": 4, "isolated_mg": 5, "isolated_eg": -34, "passed_mg": 0, "passed_eg": 227, "rook_open_mg": 78, "rook_open_eg": 3, "rook_semi_mg": 43, "rook_semi_eg": 5, "mob_knight_mg": 12, "mob_knight_eg": 8, "mob_bishop_mg": 6, "mob_bishop_eg": 7, "mob_rook_mg": 5, "mob_rook_eg": 1, "mob_queen_mg": 0, "mob_queen_eg": 15, "king_shield": 7, "king_attack": 0, "tempo": 50}
+}
