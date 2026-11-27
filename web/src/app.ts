@@ -8,7 +8,9 @@ import { ChessClock, engineBudget, formatClock } from './game/clock';
 import { describePosition, localSan, pieceAt } from './game/notation';
 import { DEFAULT_SETTINGS, clockOf, type GameSettings } from './game/settings';
 import { BlindView } from './pages/blind';
+import { setMood } from './brand/mascot';
 import { EvalBar, EvalGraph, formatEval, formatNumber, type WhiteEval } from './ui/analysis';
+import { Coach } from './ui/coach';
 import { playSound } from './ui/sound';
 
 export type PlayerConfig = { kind: 'human' } | { kind: 'engine'; engine: string; movetimeMs: number };
@@ -88,12 +90,14 @@ export class App {
   private hint: string | null = null;
   private hintPending = false;
   private blindView: BlindView | null = null;
+  private readonly coach: Coach;
 
   constructor(private readonly rules: Rules) {
     this.engines = rules.engines();
     this.board = new Board($('#board'), { onMove: (uci) => this.onHumanMove(uci) });
     this.evalBar = new EvalBar($('#evalbar'));
     this.graph = new EvalGraph($('#graph'), (ply) => this.goTo(ply + 1));
+    this.coach = new Coach($('#coach'));
     this.bindControls();
   }
 
@@ -135,6 +139,14 @@ export class App {
     $('#gameover').classList.remove('show');
     this.renderGoal();
     this.renderAll(false);
+    const engineOf = (p: PlayerConfig) => (p.kind === 'engine' ? this.engineName(p.engine) : '');
+    if (this.isEngineVsEngine) this.coach.start('eve', { white: engineOf(config.white), black: engineOf(config.black) });
+    else
+      this.coach.start('hve', {
+        human: humanColor,
+        rival: engineOf(config.white.kind === 'engine' ? config.white : config.black),
+        training: !!config.goal,
+      });
     this.advance();
     return true;
   }
@@ -182,6 +194,7 @@ export class App {
     this.thinking = color;
     this.renderPlayers();
     this.renderBlind();
+    this.coach.thinking(this.engineName(engine));
     const meta = metaFor(engine);
     const minDelay = this.clock ? 0 : this.isEngineVsEngine ? 250 : 400;
     const started = performance.now();
@@ -249,7 +262,11 @@ export class App {
       eval: ev,
     });
     this.hint = null;
-    if (this.player(mover).kind === 'engine') this.blindView?.announce(san);
+    const moverPlayer = this.player(mover);
+    if (moverPlayer.kind === 'engine') {
+      this.blindView?.announce(san);
+      if (status.result === 'ongoing') this.coach.engineMoved(this.engineName(moverPlayer.engine), san, ev?.cp ?? null, ev?.mate ?? null);
+    }
     if (status.result === 'ongoing') this.clock?.moved(mover);
     // Si el usuario estaba revisando jugadas anteriores, no le movemos la vista
     if (this.viewPly === this.history.length - 1) this.viewPly = this.history.length;
@@ -299,12 +316,14 @@ export class App {
     this.hint = null;
     this.board.setArrows([]);
     $('#gameover').classList.remove('show');
+    this.coach.undo();
     this.advance();
   }
 
   togglePause() {
     if (!this.isEngineVsEngine || this.status?.result !== 'ongoing') return;
     this.paused = !this.paused;
+    this.coach.paused(this.paused);
     if (this.paused) {
       this.cancelSearch();
       this.clock?.pause();
@@ -329,6 +348,7 @@ export class App {
       if (token !== this.searchToken || !this.humanToMove) return;
       if (this.blindView) this.blindView.note(`Pista: ${localSan(res.san, this.settings.blind.notation)}`);
       else this.hint = res.best;
+      this.coach.hint(this.blindView ? null : res.san);
       this.renderAnalysis();
     } catch (e) {
       if (!(e instanceof CancelledError)) console.error(e);
@@ -623,6 +643,12 @@ export class App {
       reason += ` · a ciegas, ${k === 0 ? 'sin jugadas ilegales' : k === 1 ? '1 jugada ilegal intentada' : `${k} jugadas ilegales intentadas`}`;
     }
     el.querySelector('.gameover-reason')!.textContent = reason;
+    // La mascota celebra, se lamenta o se encoge de hombros según el resultado para el humano
+    const human: Color | null = this.isEngineVsEngine ? null : this.config.white.kind === 'human' ? 'white' : 'black';
+    const outcome = status.result === 'draw' ? 'draw' : human === null || status.result === human ? 'win' : 'loss';
+    const winner = status.result === 'draw' ? undefined : this.player(status.result as Color);
+    this.coach.gameOver(outcome, REASON_TEXT[status.reason] ?? '', winner?.kind === 'engine' ? this.engineName(winner.engine) : undefined);
+    setMood(el.querySelector('.gameover-mascot .mascot'), human === null && outcome !== 'draw' ? 'happy' : this.coach.moodFor(outcome));
     el.classList.add('show');
   }
 
