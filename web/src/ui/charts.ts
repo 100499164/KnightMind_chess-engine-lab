@@ -82,11 +82,12 @@ export function renderLadder(host: HTMLElement, entries: LadderEntry[]) {
   const list = document.createElement('ol');
   list.className = 'ladder-list';
   const tip = tooltip(host);
-  for (const e of sorted) {
+  sorted.forEach((e, i) => {
     const li = document.createElement('li');
     li.className = 'ladder-row';
     li.tabIndex = 0;
     li.style.setProperty('--engine-accent', metaFor(e.id).accent);
+    li.style.setProperty('--i', String(i));
     const name = document.createElement('a');
     name.className = 'ladder-name display';
     name.href = `#/motores/${e.id}`;
@@ -117,7 +118,7 @@ export function renderLadder(host: HTMLElement, entries: LadderEntry[]) {
     li.addEventListener('pointerleave', () => tip.hide());
     li.addEventListener('blur', () => tip.hide());
     list.appendChild(li);
-  }
+  });
   host.appendChild(list);
   host.appendChild(
     table(

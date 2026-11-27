@@ -5,7 +5,8 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/board.css';
 import './styles/play.css';
-import './styles/landing.css';
+import './styles/home.css';
+import './styles/pages.css';
 import './styles/mascot.css';
 
 import { App } from './app';
