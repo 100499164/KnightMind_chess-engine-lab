@@ -1,4 +1,4 @@
-# ♞ Laboratorio de motores de ajedrez
+# ♞ KnightMind · laboratorio de motores de ajedrez
 
 Juega al ajedrez en el navegador contra **diez motores escritos desde cero en C++**, cada uno con una
 técnica distinta: desde una jugada al azar hasta una búsqueda alfa-beta con red neuronal NNUE, un MCTS
@@ -26,6 +26,10 @@ funciona en el navegador, sin servidor.
 - **Modo a ciegas**: sin tablero ni historial. El motor anuncia su jugada en texto y por voz (Web Speech)
   y tú escribes la tuya en notación algebraica española o inglesa, con autocompletado, avisos de jugada
   ilegal o ambigua y consulta de casillas como pista.
+- **KnightMind, la mascota**: un caballo robot dibujado en SVG con ocho expresiones. Protagoniza la portada
+  animada (sus ojos siguen al ratón y habla si le haces clic), comenta en directo la partida entre motores
+  y te acompaña en la tuya: piensa cuando piensa el motor, avisa de los errores grandes, se le enciende la
+  bombilla con las pistas y celebra o se lamenta al final.
 - **Humano contra motor** o **motor contra motor**, con panel de análisis en directo: evaluación,
   profundidad, nodos/s, línea principal, flechas de la mejor jugada y gráfica de la partida.
 - **Interfaz editorial**: página de inicio con una partida en directo entre dos motores, una ficha por
