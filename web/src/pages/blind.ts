@@ -49,7 +49,7 @@ export class BlindView {
       <div class="blind-intro" id="blind-intro" hidden></div>
       <div class="blind-last">
         <span class="eyebrow" id="blind-who">Partida a ciegas</span>
-        <div class="blind-san serif" id="blind-san" aria-live="polite">—</div>
+        <div class="blind-san display" id="blind-san" aria-live="polite">—</div>
         <p class="blind-spoken" id="blind-spoken">Imagina el tablero. Cuando te toque, escribe tu jugada.</p>
         <button type="button" class="btn small" id="blind-repeat" title="Repetir (↑)">Repetir</button>
       </div>

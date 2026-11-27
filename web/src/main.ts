@@ -1,5 +1,4 @@
-import '@fontsource-variable/fraunces/opsz.css';
-import '@fontsource-variable/fraunces/opsz-italic.css';
+import '@fontsource-variable/sora';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import './styles/tokens.css';
@@ -7,8 +6,10 @@ import './styles/base.css';
 import './styles/board.css';
 import './styles/play.css';
 import './styles/landing.css';
+import './styles/mascot.css';
 
 import { App } from './app';
+import { mascotSvg, type Mood } from './brand/mascot';
 import type { TrainingPosition } from './data/positions';
 import { Rules, START_FEN } from './engine/rules';
 import { loadSettings } from './game/settings';
@@ -38,7 +39,7 @@ async function copy(text: string, label: string) {
 
 function setupTheme() {
   const select = $<HTMLSelectElement>('#theme');
-  const saved = localStorage.getItem('theme') ?? 'walnut';
+  const saved = localStorage.getItem('theme') ?? 'knight';
   select.value = saved;
   document.body.dataset.theme = saved;
   select.addEventListener('change', () => {
@@ -108,6 +109,11 @@ function ensurePlay() {
 // ------------------------------------------------------------------ Rutas
 
 function main() {
+  // Mascotas declaradas en el HTML estático (marca de la cabecera, pantalla de carga)
+  document.querySelectorAll<HTMLElement>('[data-mascot]').forEach((el) => {
+    const kind = el.dataset.mascot!;
+    el.innerHTML = kind === 'compact' ? mascotSvg({ compact: true }) : mascotSvg({ mood: kind as Mood });
+  });
   setupTheme();
   const landing = new LandingPage($('#view-home'));
   let firstPlay = true;

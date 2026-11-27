@@ -49,16 +49,16 @@
   flex: none;
 }
 .player-dot.white {
-  background: #f3efe6;
+  background: #f1f5fb;
 }
 .player-dot.black {
-  background: #0b0a09;
+  background: #0a0f1c;
 }
 .player-name {
-  font-family: var(--serif);
-  font-size: 19px;
-  font-weight: 460;
-  letter-spacing: -0.01em;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 620;
+  letter-spacing: -0.025em;
 }
 .player-family {
   font-family: var(--mono);
@@ -162,9 +162,9 @@
   margin-bottom: 14px;
 }
 .analysis-score {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 44px;
-  font-weight: 400;
+  font-weight: 640;
   line-height: 1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
@@ -279,16 +279,16 @@
   display: block;
 }
 .graph-bg {
-  fill: #23201c;
+  fill: #0d1527;
 }
 .graph-area.white {
-  fill: rgba(243, 239, 230, 0.85);
+  fill: rgba(241, 245, 251, 0.85);
 }
 .graph-area.black {
-  fill: rgba(12, 11, 9, 0.7);
+  fill: rgba(6, 10, 22, 0.7);
 }
 .graph-mid {
-  stroke: rgba(212, 165, 90, 0.5);
+  stroke: rgba(34, 211, 238, 0.5);
   stroke-width: 0.6;
   stroke-dasharray: 3 3;
 }
@@ -374,9 +374,9 @@
 }
 .engine-info-item b {
   display: block;
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 19px;
-  font-weight: 460;
+  font-weight: 620;
   margin: 3px 0 5px;
 }
 .engine-info-item p {
@@ -431,7 +431,7 @@
 #goal b {
   display: block;
   font-size: 22px;
-  font-weight: 440;
+  font-weight: 620;
   margin-bottom: 4px;
 }
 #goal p {
@@ -478,10 +478,18 @@
   border-right: 1px solid var(--line);
 }
 .setup h2 {
-  font-family: var(--serif);
-  font-size: 32px;
-  font-weight: 420;
-  letter-spacing: -0.02em;
+  display: grid;
+  gap: 10px;
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+.setup-mascot .mascot {
+  width: 64px;
+  height: 64px;
+  margin-left: -6px;
 }
 .steps {
   list-style: none;
@@ -617,9 +625,9 @@
   background: color-mix(in srgb, var(--engine-accent) 8%, var(--bg-2));
 }
 .engine-name {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 20px;
-  font-weight: 460;
+  font-weight: 620;
   letter-spacing: -0.01em;
 }
 .engine-desc {
@@ -665,8 +673,8 @@
   color: var(--text-2);
 }
 .vs {
-  font-family: var(--serif);
-  font-style: italic;
+  font-family: var(--display);
+  font-style: normal;
   color: var(--muted);
   padding-bottom: 9px;
 }
@@ -689,9 +697,9 @@
   transition: border-color 0.15s, background 0.15s;
 }
 .choice b {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 19px;
-  font-weight: 460;
+  font-weight: 620;
 }
 .choice span {
   font-family: var(--mono);
@@ -819,7 +827,14 @@
     gap: 12px;
   }
   .setup h2 {
-    font-size: 24px;
+    display: flex;
+    align-items: center;
+    font-size: 22px;
+  }
+  .setup-mascot .mascot {
+    width: 40px;
+    height: 40px;
+    margin: 0;
   }
   .steps {
     grid-template-columns: repeat(4, auto);
@@ -925,15 +940,15 @@
 }
 .blind-san {
   font-size: clamp(64px, 9vw, 128px);
-  font-weight: 380;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
   color: var(--text);
   font-variation-settings: 'opsz' 144;
 }
 .blind-spoken {
-  font-family: var(--serif);
-  font-style: italic;
+  font-family: var(--display);
+  font-style: normal;
   font-size: 20px;
   color: var(--text-2);
 }
@@ -1037,3 +1052,4 @@
     padding-inline: 14px;
   }
 }
+

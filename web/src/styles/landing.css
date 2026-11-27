@@ -15,7 +15,7 @@
 .hero-title {
   font-size: var(--fs-hero);
   line-height: 0.98;
-  font-weight: 380;
+  font-weight: 720;
   letter-spacing: -0.035em;
 }
 .hero-lead {
@@ -39,7 +39,7 @@
   padding: var(--space-4) var(--space-4) 0 0;
 }
 .hero-facts dt {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 34px;
   font-weight: 400;
   letter-spacing: -0.02em;
@@ -105,7 +105,7 @@
   vertical-align: 1px;
 }
 .live-players em {
-  font-family: var(--serif);
+  font-family: var(--display);
   color: var(--muted);
   margin: 0 4px;
 }
@@ -145,7 +145,7 @@
 }
 .section-title {
   font-size: var(--fs-display);
-  font-weight: 380;
+  font-weight: 680;
   line-height: 1.04;
   letter-spacing: -0.03em;
 }
@@ -180,7 +180,7 @@
 }
 .index-name {
   font-size: 30px;
-  font-weight: 400;
+  font-weight: 620;
   letter-spacing: -0.02em;
 }
 .index-family {
@@ -220,7 +220,7 @@
 }
 .method h3 {
   font-size: 26px;
-  font-weight: 420;
+  font-weight: 620;
   margin: 10px 0 12px;
 }
 .method p {
@@ -234,7 +234,7 @@
   padding: var(--space-6);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  background: radial-gradient(800px 300px at 30% 100%, rgba(212, 165, 90, 0.06), transparent 70%), var(--bg-2);
+  background: radial-gradient(800px 300px at 30% 100%, rgba(34, 211, 238, 0.07), transparent 70%), var(--bg-2);
 }
 .arch svg {
   width: 100%;
@@ -256,7 +256,7 @@
   fill: var(--accent);
 }
 .arch-t {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 23px;
   fill: var(--text);
 }
@@ -274,7 +274,7 @@
   fill: none;
 }
 .arch-head {
-  fill: rgba(236, 230, 216, 0.35);
+  fill: rgba(34, 211, 238, 0.7);
 }
 
 /* Cierre y pie */
@@ -290,7 +290,7 @@
 }
 .closing h2 {
   font-size: var(--fs-display);
-  font-weight: 380;
+  font-weight: 700;
   letter-spacing: -0.03em;
 }
 .site-footer {
@@ -312,18 +312,14 @@
 }
 .page-title {
   font-size: var(--fs-hero);
-  font-weight: 380;
+  font-weight: 720;
   line-height: 1;
   letter-spacing: -0.035em;
 }
 .engine-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 1px;
-  background: var(--line);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  overflow: hidden;
+  gap: 14px;
   margin-bottom: var(--space-9);
 }
 .engine-tile {
@@ -331,13 +327,20 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: 28px 28px 24px;
-  background: var(--bg);
+  padding: 26px 26px 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
   min-height: 280px;
-  transition: background 0.25s var(--ease);
+  transition:
+    background 0.25s var(--ease),
+    border-color 0.25s,
+    transform 0.35s var(--ease);
 }
 .engine-tile:hover {
-  background: color-mix(in srgb, var(--engine-accent) 6%, var(--bg-2));
+  background: color-mix(in srgb, var(--engine-accent) 7%, var(--surface));
+  border-color: color-mix(in srgb, var(--engine-accent) 40%, transparent);
+  transform: translateY(-3px);
 }
 .tile-top {
   display: flex;
@@ -348,8 +351,8 @@
   color: var(--muted);
 }
 .tile-name {
-  font-size: 36px;
-  font-weight: 400;
+  font-size: 32px;
+  font-weight: 650;
   letter-spacing: -0.025em;
 }
 .tile-tagline {
@@ -394,15 +397,15 @@
 }
 .engine-title {
   font-size: clamp(56px, 9vw, 132px);
-  font-weight: 360;
+  font-weight: 720;
   line-height: 0.95;
   letter-spacing: -0.04em;
   color: var(--text);
 }
 .engine-tagline {
   font-size: clamp(20px, 2.2vw, 28px);
-  font-style: italic;
-  font-weight: 360;
+  font-style: normal;
+  font-weight: 500;
   color: var(--engine-accent);
   max-width: 34ch;
   line-height: 1.3;
@@ -447,7 +450,8 @@
   color: var(--text-2);
 }
 .engine-prose > p:first-child::first-letter {
-  font-family: var(--serif);
+  font-family: var(--display);
+  font-weight: 700;
   float: left;
   font-size: 64px;
   line-height: 0.85;
@@ -515,7 +519,7 @@
 }
 .pager b {
   font-size: 28px;
-  font-weight: 400;
+  font-weight: 640;
 }
 
 /* ============================================================ Responsive */
@@ -654,7 +658,7 @@
 }
 .ladder-name {
   font-size: 19px;
-  font-weight: 460;
+  font-weight: 600;
   color: var(--text);
   text-decoration: none;
 }
@@ -750,8 +754,8 @@
   background: var(--surface);
 }
 .engine-figure h2 {
-  font-family: var(--serif);
-  font-weight: 440;
+  font-family: var(--display);
+  font-weight: 620;
   font-size: 20px;
   margin-bottom: 4px;
 }

@@ -88,7 +88,7 @@ export function renderLadder(host: HTMLElement, entries: LadderEntry[]) {
     li.tabIndex = 0;
     li.style.setProperty('--engine-accent', metaFor(e.id).accent);
     const name = document.createElement('a');
-    name.className = 'ladder-name serif';
+    name.className = 'ladder-name display';
     name.href = `#/motores/${e.id}`;
     name.textContent = e.name;
     const family = document.createElement('span');

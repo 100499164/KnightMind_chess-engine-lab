@@ -1,4 +1,5 @@
 // Diálogo de nueva partida en cuatro pasos: modo y rival, tiempo, ayudas y posición inicial.
+import { mascotSvg } from '../brand/mascot';
 import { contentFor } from '../data/engines';
 import { TRAINING_POSITIONS, type TrainingPosition } from '../data/positions';
 import { MAX_ELO, byStrength, eloOf } from '../data/results';
@@ -105,7 +106,7 @@ export class SetupDialog {
     return `
       <form method="dialog" class="setup-form">
         <aside class="setup-aside">
-          <h2>Nueva partida</h2>
+          <h2><span class="setup-mascot">${mascotSvg({ mood: 'focus' })}</span>Nueva partida</h2>
           <ol class="steps">${STEPS.map((s, i) => `<li><button type="button" data-step="${i}"><span class="num">${i + 1}</span>${s}</button></li>`).join('')}</ol>
           <div class="setup-summary" id="setup-summary"></div>
         </aside>

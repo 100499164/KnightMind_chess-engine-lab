@@ -3,16 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Siete motores de ajedrez escritos desde cero en C++ y compilados a WebAssembly: minimax, alfa-beta, Monte Carlo y redes neuronales entrenadas por autojuego. Juega contra ellos en el navegador." />
-    <meta name="theme-color" content="#0e0d0b" />
-    <link rel="icon" type="image/svg+xml" href="./pieces/cburnett/wN.svg" />
-    <title>Laboratorio de motores · Ajedrez</title>
+    <meta name="description" content="KnightMind, un laboratorio de motores de ajedrez: diez motores escritos desde cero en C++ y compilados a WebAssembly, del azar a redes neuronales entrenadas por autojuego. Juega contra ellos en el navegador." />
+    <meta name="theme-color" content="#060a16" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>KnightMind · Laboratorio de motores de ajedrez</title>
   </head>
-  <body data-theme="walnut">
+  <body data-theme="knight">
     <header class="site-nav">
-      <a class="brand" href="#/" aria-label="Laboratorio de motores, inicio">
-        <span class="brand-mark"><img src="./pieces/cburnett/wN.svg" alt="" /></span>
-        <span class="brand-name">Laboratorio <em>de motores</em></span>
+      <a class="brand" href="#/" aria-label="KnightMind, inicio">
+        <span class="brand-mark" data-mascot="compact"></span>
+        <span class="brand-name"><span class="wordmark">Knight<b>Mind</b></span><span class="brand-sub">Chess engine lab</span></span>
       </a>
       <nav class="nav-links" aria-label="Secciones">
         <a href="#/" data-nav="home">Inicio</a>
@@ -57,6 +57,7 @@
               <button id="btn-flip" class="btn small" title="Girar tablero (F)">Girar</button>
               <span class="spacer"></span>
               <select id="theme" title="Tema del tablero" aria-label="Tema del tablero">
+                <option value="knight">KnightMind</option>
                 <option value="walnut">Nogal</option>
                 <option value="marble">Mármol</option>
                 <option value="emerald">Torneo</option>
@@ -104,7 +105,7 @@
 
     <dialog id="setup" class="setup" aria-label="Nueva partida"></dialog>
 
-    <div id="loading" class="loading hidden"><div class="spinner"></div>Cargando motores…</div>
+    <div id="loading" class="loading hidden"><span data-mascot="think"></span>Despertando a los motores…</div>
     <div id="toast" class="toast" role="status"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

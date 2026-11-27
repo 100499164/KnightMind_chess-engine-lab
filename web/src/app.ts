@@ -426,7 +426,7 @@ export class App {
   private renderGoal() {
     const g = this.config.goal;
     $('#goal-panel').hidden = !g;
-    if (g) $('#goal').innerHTML = `<b class="serif">${g.title}</b><p>${g.text}</p>`;
+    if (g) $('#goal').innerHTML = `<b class="display">${g.title}</b><p>${g.text}</p>`;
   }
 
   private renderEngineInfo() {

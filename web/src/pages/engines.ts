@@ -17,7 +17,7 @@ export function renderEnginesIndex(root: HTMLElement) {
     return `
       <a class="engine-tile" href="#/motores/${e.id}" style="--engine-accent:${m.accent}">
         <span class="tile-top"><span class="engine-family">${m.family}</span><span class="num tile-num">${String(i + 1).padStart(2, '0')}</span></span>
-        <span class="tile-name serif">${e.name}</span>
+        <span class="tile-name display">${e.name}</span>
         <span class="tile-tagline">${e.tagline}</span>
         <span class="tile-facts">${eloFact(e.id)}${e.facts
           .slice(0, 1)
@@ -30,7 +30,7 @@ export function renderEnginesIndex(root: HTMLElement) {
   root.innerHTML = `
     <section class="page-head container">
       <span class="eyebrow">Los motores</span>
-      <h1 class="page-title serif">${cap(countWord(ENGINE_CONTENT.length).replace('una', 'un'))} ideas, <em>un tablero</em>.</h1>
+      <h1 class="page-title display">${cap(countWord(ENGINE_CONTENT.length).replace('una', 'un'))} ideas, <em>un tablero</em>.</h1>
       <p class="section-lead">Cada ficha explica cómo piensa el motor, qué ve y qué no ve, con las cifras medidas en
         este mismo proyecto. Ordenados de más débil a más fuerte según un torneo todos contra todos.</p>
     </section>
@@ -49,8 +49,8 @@ export function renderEnginePage(root: HTMLElement, id: string): boolean {
       <header class="engine-hero container">
         <a class="crumb" href="#/motores">← Todos los motores</a>
         <span class="engine-family">${String(i + 1).padStart(2, '0')} · ${m.family}</span>
-        <h1 class="engine-title serif">${e.name}</h1>
-        <p class="engine-tagline serif">${e.tagline}</p>
+        <h1 class="engine-title display">${e.name}</h1>
+        <p class="engine-tagline display">${e.tagline}</p>
         <div class="hero-actions">
           <a class="btn primary large" href="#/jugar?rival=${e.id}">Jugar contra ${e.name} <span class="arrow-right">→</span></a>
           <a class="btn large" href="#/jugar?modo=eve&blancas=${e.id}">Ponerlo a competir</a>
@@ -91,7 +91,7 @@ export function renderEnginePage(root: HTMLElement, id: string): boolean {
 
 function pagerLink(e: EngineContent, label: string, cls: string): string {
   return `<a class="pager ${cls}" href="#/motores/${e.id}" style="--engine-accent:${metaFor(e.id).accent}">
-      <span>${label}</span><b class="serif">${e.name}</b></a>`;
+      <span>${label}</span><b class="display">${e.name}</b></a>`;
 }
 
 function eloFact(id: string): string {

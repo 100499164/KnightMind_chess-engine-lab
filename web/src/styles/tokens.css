@@ -1,32 +1,38 @@
-/* Sistema de diseño: oscuro cálido, editorial. Titulares serif, texto sans, cifras mono. */
+/* Sistema de diseño KnightMind: azul noche y cian. Titulares Sora, texto Inter, cifras mono. */
 :root {
   color-scheme: dark;
 
-  /* Color */
-  --bg: #0e0d0b;
-  --bg-2: #131210;
-  --surface: #191714;
-  --surface-2: #221f1b;
-  --surface-3: #2c2823;
-  --line: rgba(236, 230, 216, 0.08);
-  --line-2: rgba(236, 230, 216, 0.15);
-  --text: #ece6d8;
-  --text-2: #b8b0a0;
-  --muted: #9a927f; /* ≥ 4,5:1 sobre todas las superficies */
-  --accent: #d4a55a;
-  --accent-2: #e9c486;
-  --accent-ink: #1d1508;
-  --accent-soft: rgba(212, 165, 90, 0.12);
-  --danger: #d9634f;
-  --ok: #7dbb85;
+  /* Color: azul noche de la mascota con acento cian */
+  --bg: #060a16;
+  --bg-2: #0a1022;
+  --surface: #0e1629;
+  --surface-2: #142038;
+  --surface-3: #1b2a48;
+  --line: rgba(148, 190, 255, 0.09);
+  --line-2: rgba(148, 190, 255, 0.17);
+  --line-3: rgba(148, 190, 255, 0.28);
+  --text: #e8eefb;
+  --text-2: #b1bed8;
+  --muted: #8a99ba; /* ≥ 4,5:1 sobre todas las superficies */
+  --accent: #22d3ee;
+  --accent-2: #7df3ff;
+  --accent-ink: #04222b;
+  --accent-soft: rgba(34, 211, 238, 0.12);
+  --blue: #2f6bff;
+  --blue-2: #1d4ed8;
+  --grad: linear-gradient(100deg, #7df3ff 0%, #22d3ee 40%, #2f6bff 100%);
+  --glow: 0 0 0 1px rgba(34, 211, 238, 0.35), 0 10px 40px -10px rgba(34, 211, 238, 0.45);
+  --danger: #f87171;
+  --ok: #4ade80;
+  --warn: #fbbf24;
 
   /* Tipografía */
-  --serif: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --display: 'Sora Variable', 'Segoe UI', system-ui, sans-serif;
   --sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --mono: 'JetBrains Mono Variable', 'Cascadia Code', Consolas, monospace;
-  --fs-hero: clamp(44px, 6.2vw, 92px);
-  --fs-display: clamp(32px, 3.8vw, 54px);
-  --fs-title: clamp(22px, 2vw, 28px);
+  --fs-hero: clamp(42px, 6vw, 88px);
+  --fs-display: clamp(30px, 3.6vw, 52px);
+  --fs-title: clamp(21px, 1.9vw, 27px);
   --fs-body: 15px;
   --fs-small: 13px;
   --fs-micro: 11px;
@@ -41,17 +47,31 @@
   --space-7: 48px;
   --space-8: 72px;
   --space-9: 112px;
-  --r-sm: 6px;
-  --r: 10px;
-  --r-lg: 16px;
+  --r-sm: 8px;
+  --r: 12px;
+  --r-lg: 18px;
   --content: 1240px;
   --nav-h: 64px;
 
-  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 40px -18px rgba(0, 0, 0, 0.7);
-  --shadow-lg: 0 40px 90px -30px rgba(0, 0, 0, 0.85), 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+  --shadow-lg: 0 40px 90px -30px rgba(0, 0, 0, 0.9), 0 8px 24px -8px rgba(0, 0, 0, 0.55);
   --ease: cubic-bezier(0.22, 0.8, 0.28, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  /* Tablero (tema por defecto: nogal) */
+  /* Tablero (tema por defecto: KnightMind, hielo y azul) */
+  --sq-light: #dfe8f5;
+  --sq-dark: #6b8cc0;
+  --sq-light-tex: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(0, 0, 0, 0.02));
+  --sq-dark-tex: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.08));
+  --frame: #0d1a33;
+  --hl-last: rgba(34, 211, 238, 0.38);
+  --hl-select: rgba(34, 211, 238, 0.6);
+  --dot: rgba(8, 20, 45, 0.3);
+  --coord-light: #6b8cc0;
+  --coord-dark: #dfe8f5;
+}
+
+body[data-theme='walnut'] {
   --sq-light: #ead3ab;
   --sq-dark: #ad7c50;
   --sq-light-tex: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.04));

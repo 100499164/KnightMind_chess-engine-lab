@@ -180,7 +180,7 @@ export class LandingPage {
       return `
         <a class="index-row" href="#/motores/${e.id}" style="--engine-accent:${m.accent}">
           <span class="index-num num">${String(i + 1).padStart(2, '0')}</span>
-          <span class="index-name serif">${e.name}</span>
+          <span class="index-name display">${e.name}</span>
           <span class="index-family">${m.family}</span>
           <span class="index-tagline">${e.tagline}</span>
           <span class="index-arrow" aria-hidden="true">→</span>
@@ -191,7 +191,7 @@ export class LandingPage {
       <section class="hero container">
         <div class="hero-copy">
           <span class="eyebrow">${cap(countWord(N))} motores · C++ · WebAssembly</span>
-          <h1 class="hero-title serif">${cap(countWord(N))} formas de <em>pensar</em> el ajedrez.</h1>
+          <h1 class="hero-title display">${cap(countWord(N))} formas de <em>pensar</em> el ajedrez.</h1>
           <p class="hero-lead">
             Desde una jugada al azar hasta redes neuronales entrenadas jugando contra sí mismas. Todos los
             motores están escritos desde cero en C++, compilados a WebAssembly y se ejecutan en tu navegador.
@@ -220,7 +220,7 @@ export class LandingPage {
       <section class="section container" id="motores">
         <header class="section-head">
           <span class="eyebrow">Los motores</span>
-          <h2 class="section-title serif">De lanzar una moneda a una <em>red neuronal</em>.</h2>
+          <h2 class="section-title display">De lanzar una moneda a una <em>red neuronal</em>.</h2>
           <p class="section-lead">
             Cada motor representa una idea distinta de la inteligencia artificial aplicada a los juegos.
             Están ordenados de más débil a más fuerte según un torneo entre todos ellos.
@@ -232,25 +232,25 @@ export class LandingPage {
       <section class="section container">
         <header class="section-head">
           <span class="eyebrow">Cómo está hecho</span>
-          <h2 class="section-title serif">Sin librerías de ajedrez. Sin <em>servidores</em>.</h2>
+          <h2 class="section-title display">Sin librerías de ajedrez. Sin <em>servidores</em>.</h2>
         </header>
         <div class="method">
           <article>
             <span class="method-num num">I</span>
-            <h3 class="serif">Reglas en C++</h3>
+            <h3 class="display">Reglas en C++</h3>
             <p>Bitboards de 64 bits y <i>magic bitboards</i> para los ataques de las piezas deslizantes. El generador
               de jugadas legales se valida con <i>perft</i>: 119 060 324 posiciones a profundidad 6 desde la
               inicial, exactamente las que tiene que haber.</p>
           </article>
           <article>
             <span class="method-num num">II</span>
-            <h3 class="serif">Del C++ al navegador</h3>
+            <h3 class="display">Del C++ al navegador</h3>
             <p>Emscripten compila el núcleo y los motores a WebAssembly con SIMD de 128 bits. La interfaz usa
               las reglas en el hilo principal y los motores piensan en un Web Worker, así la página nunca se congela.</p>
           </article>
           <article>
             <span class="method-num num">III</span>
-            <h3 class="serif">Redes entrenadas en casa</h3>
+            <h3 class="display">Redes entrenadas en casa</h3>
             <p>Los motores juegan millones de posiciones contra sí mismos, PyTorch entrena las redes en una GPU y
               los pesos se cuantizan y se incrustan en el binario. La inferencia es código C++ propio.</p>
           </article>
@@ -261,7 +261,7 @@ export class LandingPage {
       <section class="section container">
         <header class="section-head">
           <span class="eyebrow">La escalera</span>
-          <h2 class="section-title serif">Medido, no <em>supuesto</em>.</h2>
+          <h2 class="section-title display">Medido, no <em>supuesto</em>.</h2>
           <p class="section-lead">Elo relativo de cada motor en un torneo de ${RESULTS.engines.reduce((n, e) => n + e.games, 0) / 2} partidas entre todos ellos.</p>
         </header>
         <div id="ladder"></div>
@@ -269,7 +269,7 @@ export class LandingPage {
       </section>
 
       <section class="closing container">
-        <h2 class="serif">¿Quién gana? <em>Compruébalo tú.</em></h2>
+        <h2 class="display">¿Quién gana? <em>Compruébalo tú.</em></h2>
         <div class="hero-actions">
           <a class="btn primary large" href="#/jugar">Jugar contra un motor <span class="arrow-right">→</span></a>
           <a class="btn large" href="#/jugar?modo=eve">Enfrentar dos motores</a>
