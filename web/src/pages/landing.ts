@@ -84,13 +84,16 @@ export class LandingPage {
     });
   }
 
-  enter() {
+  /** `ready` se resuelve cuando termina la presentación inicial, si la hay. */
+  enter(ready: Promise<void> = Promise.resolve()) {
     window.scrollTo({ top: 0 });
     // La partida en directo carga el módulo WebAssembly dos veces (reglas y worker): se espera a que la
     // página haya pintado y el navegador esté libre para no retrasar el contenido principal
-    whenIdle(() => {
-      if (!this.root.hidden) void this.startLive();
-    });
+    void ready.then(() =>
+      whenIdle(() => {
+        if (!this.root.hidden) void this.startLive();
+      }),
+    );
   }
 
   leave() {
@@ -451,6 +454,7 @@ export class LandingPage {
       </section>
 
       <footer class="site-footer container">
+        <button type="button" class="footer-intro" id="replay-intro">Ver la presentación otra vez</button>
         <span class="footer-brand">${mascotSvg({ compact: true })}<span><span class="wordmark">Knight<b>Mind</b></span><small>Laboratorio de motores de ajedrez en C++, WebAssembly y PyTorch.</small></span></span>
         <span>Piezas «cburnett» de Colin M. L. Burnett (GPLv2+ / CC BY-SA 3.0).</span>
       </footer>`;

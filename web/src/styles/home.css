@@ -953,3 +953,16 @@
   transition-delay: calc(var(--i, 0) * 70ms);
 }
 
+.footer-intro {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.footer-intro:hover {
+  color: var(--accent);
+}

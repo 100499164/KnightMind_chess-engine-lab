@@ -8,6 +8,7 @@ import './styles/play.css';
 import './styles/home.css';
 import './styles/pages.css';
 import './styles/mascot.css';
+import './styles/intro.css';
 
 import { App } from './app';
 import { mascotSvg, type Mood } from './brand/mascot';
@@ -18,6 +19,7 @@ import { LandingPage } from './pages/landing';
 import { renderEnginePage, renderEnginesIndex } from './pages/engines';
 import { SetupDialog, type SetupOptions } from './pages/setup';
 import { navigate, onRouteChange, type Route } from './router';
+import { introSeen, playIntro } from './ui/intro';
 import { isMuted, setMuted } from './ui/sound';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -118,16 +120,24 @@ function main() {
   setupTheme();
   const landing = new LandingPage($('#view-home'));
   let firstPlay = true;
+  let firstRoute = true;
+  // La presentación sale al entrar por la portada, una vez por sesión, y se puede repetir desde el pie
+  document.getElementById('replay-intro')?.addEventListener('click', () => {
+    window.scrollTo({ top: 0 });
+    void playIntro();
+  });
 
   onRouteChange(async (route: Route) => {
     document.querySelectorAll<HTMLElement>('main > .view').forEach((v) => (v.hidden = v.dataset.view !== route.view));
     const navKey = route.view === 'engine' ? 'engines' : route.view;
     document.querySelectorAll<HTMLElement>('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === navKey));
     if (route.view !== 'home') landing.leave();
+    const wasFirst = firstRoute;
+    firstRoute = false;
 
     switch (route.view) {
       case 'home':
-        landing.enter();
+        landing.enter(wasFirst && !introSeen() ? playIntro() : undefined);
         break;
       case 'engines':
         renderEnginesIndex($('#view-engines'));
