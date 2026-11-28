@@ -1,5 +1,5 @@
-// Página de inicio: presentación de KnightMind con la mascota, una partida en directo entre dos motores
-// comentada por ella, la galería de motores, cómo está hecho y la escalera Elo.
+// Página de inicio: KnightMind apoyado en un tablero donde dos motores juegan en directo mientras él lo
+// comenta, seguido de la galería de motores, cómo está hecho y la escalera Elo.
 import { Board } from '../board/board';
 import { mascotSvg, setMood, type Mood } from '../brand/mascot';
 import { ENGINE_CONTENT } from '../data/engines';
@@ -64,6 +64,9 @@ export class LandingPage {
   private game = Math.floor(Math.random() * MATCHUPS.length);
   private greeting = 0;
   private lastEval = 0;
+  /** Mientras la mascota saluda no se pisan sus frases con comentarios de la partida. */
+  private greetUntil = 0;
+  private lastComment: [Mood, string] = ['think', 'Preparando el tablero…'];
 
   constructor(private readonly root: HTMLElement) {
     root.innerHTML = this.template();
@@ -100,7 +103,6 @@ export class LandingPage {
     const stage = this.root.querySelector<HTMLElement>('.hero-stage')!;
     const svg = stage.querySelector<SVGSVGElement>('.mascot')!;
     const eyes = svg.querySelector<SVGGElement>('.km-eyes')!;
-    const bubble = this.root.querySelector<HTMLElement>('#hero-bubble')!;
 
     // Los ojos siguen al puntero, sin salirse de la visera
     if (!reducedMotion()) {
@@ -122,15 +124,12 @@ export class LandingPage {
     let timer = 0;
     const say = () => {
       const [mood, text] = GREETINGS[this.greeting++ % GREETINGS.length];
-      setMood(svg, mood);
-      bubble.textContent = text;
-      bubble.classList.remove('show');
-      void bubble.offsetWidth; // reinicia la animación de entrada
-      bubble.classList.add('show');
+      this.greetUntil = performance.now() + 4200;
+      this.show(mood, text);
       clearTimeout(timer);
       timer = window.setTimeout(() => {
-        setMood(svg, 'idle');
-        bubble.classList.remove('show');
+        this.greetUntil = 0;
+        this.show(...this.lastComment);
       }, 4200);
     };
     stage.querySelector('.hero-mascot-btn')!.addEventListener('click', say);
@@ -239,8 +238,18 @@ export class LandingPage {
   }
 
   private comment(mood: Mood, text: string) {
-    setMood(this.root.querySelector('#live-mascot .mascot'), mood);
-    this.root.querySelector('#live-comment')!.textContent = text;
+    this.lastComment = [mood, text];
+    if (performance.now() >= this.greetUntil) this.show(mood, text);
+  }
+
+  private show(mood: Mood, text: string) {
+    setMood(this.root.querySelector('.hero-stage .mascot'), mood);
+    const bubble = this.root.querySelector<HTMLElement>('#live-comment')!;
+    if (bubble.textContent === text) return;
+    bubble.textContent = text;
+    bubble.classList.remove('pop');
+    void bubble.offsetWidth; // reinicia la animación de entrada
+    bubble.classList.add('pop');
   }
 
   private setThinking(turn: 'white' | 'black') {
@@ -252,11 +261,11 @@ export class LandingPage {
       const m = metaFor(id);
       return `<div class="live-player" data-side="${side}" style="--engine-accent:${m.accent}">
         <span class="live-piece ${side}" aria-hidden="true"></span>
-        <span class="live-who"><b>${name(id)}</b><small>${m.family} · ${eloOf(id)} Elo</small></span>
+        <span class="live-who"><b>${name(id)}</b><small>${eloOf(id)} Elo</small></span>
         <span class="live-think" aria-hidden="true"><i></i><i></i><i></i></span>
       </div>`;
     };
-    this.root.querySelector('#live-players')!.innerHTML = card(white, 'white') + card(black, 'black');
+    this.root.querySelector('#live-players')!.innerHTML = card(white, 'white') + '<span class="live-vs">vs</span>' + card(black, 'black');
   }
 
   private setEval(score: Score | null) {
@@ -325,17 +334,24 @@ export class LandingPage {
             </ul>
           </div>
 
-          <div class="hero-stage reveal" style="--d:120ms">
-            <div class="hero-ring" aria-hidden="true"></div>
-            <div class="hero-checker" aria-hidden="true"></div>
-            <button class="hero-mascot-btn" type="button" aria-label="Saludar a KnightMind">${mascotSvg({ className: 'alive', mood: 'idle' })}</button>
-            <p id="hero-bubble" class="bubble hero-bubble" role="status"></p>
-            <span class="orbit o1" aria-hidden="true"><b class="num">${strongest.elo}</b> Elo · ${name(strongest.id)}</span>
-            <span class="orbit o2" aria-hidden="true"><b class="num">2 M</b> nodos/s</span>
-            <span class="orbit o3" aria-hidden="true"><b class="num">25,5 M</b> posiciones</span>
-          </div>
+          <figure class="hero-stage reveal" style="--d:120ms">
+            <div class="stage-head">
+              <span class="live-badge"><i></i>En directo</span>
+              <span id="live-score" class="num live-score" title="Evaluación del último motor que ha jugado">0.00</span>
+            </div>
+            <div id="live-players" class="live-players"></div>
+            <div class="stage-board">
+              <div id="live-evalbar" class="live-evalbar" aria-hidden="true"><i></i></div>
+              <div class="board-frame live-frame"><div id="live-board"></div></div>
+            </div>
+            <div class="stage-mascot">
+              <button class="hero-mascot-btn" type="button" aria-label="Saludar a KnightMind">${mascotSvg({ className: 'alive', mood: 'think' })}</button>
+              <p id="live-comment" class="bubble stage-bubble" aria-live="polite">Preparando el tablero…</p>
+            </div>
+            <div id="live-moves" class="live-moves num"></div>
+          </figure>
         </div>
-        <a class="scroll-cue" href="#en-directo" aria-label="Bajar a la partida en directo"><span></span></a>
+        <a class="scroll-cue" href="#motores" aria-label="Bajar a los motores"><span></span></a>
       </section>
 
       <div class="ticker" aria-hidden="true"><div class="ticker-track">${ticker}${ticker}</div></div>
@@ -345,26 +361,6 @@ export class LandingPage {
         <div class="stat reveal" style="--d:80ms"><b class="num" data-count="2" data-suffix=" M">2 M</b><span>nodos por segundo en tu navegador</span></div>
         <div class="stat reveal" style="--d:160ms"><b class="num" data-count="25.5" data-decimals="1" data-suffix=" M">25,5 M</b><span>posiciones de autojuego para entrenar</span></div>
         <div class="stat reveal" style="--d:240ms"><b class="num" data-count="${TOTAL_GAMES}">${TOTAL_GAMES}</b><span>partidas en el torneo que los ordena</span></div>
-      </section>
-
-      <section class="section container live" id="en-directo">
-        <div class="live-copy reveal">
-          <span class="eyebrow">En directo</span>
-          <h2 class="section-title display">Míralos <em>pensar</em>.</h2>
-          <p class="section-lead">Dos motores juegan ahora mismo en tu navegador, sin servidor. KnightMind comenta
-            cada jugada: los jaques, las capturas y los momentos en que la evaluación da un vuelco.</p>
-          <div id="live-players" class="live-players"></div>
-          <div class="live-commentary">
-            <div id="live-mascot" class="live-mascot">${mascotSvg({ mood: 'think' })}</div>
-            <p id="live-comment" class="bubble live-bubble" aria-live="polite">Preparando el tablero…</p>
-          </div>
-          <div class="live-meta"><span class="eyebrow">Evaluación</span><span id="live-score" class="num live-score">0.00</span></div>
-          <div id="live-moves" class="live-moves num"></div>
-        </div>
-        <figure class="live-stage reveal" style="--d:120ms">
-          <div id="live-evalbar" class="live-evalbar" aria-hidden="true"><i></i></div>
-          <div class="board-frame live-frame"><div id="live-board"></div></div>
-        </figure>
       </section>
 
       <section class="section container" id="motores">
