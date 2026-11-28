@@ -476,8 +476,14 @@ main {
     left: 8px;
     right: 8px;
   }
+  /* Se oculta a la vista pero sigue dando nombre al enlace */
   .brand-name {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .nav-cta {
     display: none;
