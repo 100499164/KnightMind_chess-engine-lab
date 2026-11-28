@@ -12,244 +12,267 @@ body.intro-on .hero .reveal.in {
   position: fixed;
   inset: 0;
   z-index: 200;
-  display: grid;
-  place-items: center;
   overflow: hidden;
-  background:
-    radial-gradient(60% 60% at 50% 45%, #0d1832 0%, var(--bg) 70%),
-    var(--bg);
+  background: #04070f;
   transition:
-    clip-path 0.85s cubic-bezier(0.7, 0, 0.2, 1),
-    opacity 0.85s;
-  clip-path: circle(150% at 50% 50%);
+    opacity 0.9s var(--ease),
+    transform 0.9s var(--ease),
+    filter 0.9s var(--ease);
 }
 .intro.leaving {
-  clip-path: circle(0% at 50% 45%);
+  opacity: 0;
+  transform: scale(1.08);
+  filter: blur(8px);
   pointer-events: none;
 }
-
-/* Tablero que se monta casilla a casilla en diagonal */
-.intro-board {
+.intro-canvas {
   position: absolute;
-  width: min(92vmin, 760px);
-  aspect-ratio: 1;
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  opacity: 0.22;
-  transform: perspective(900px) rotateX(48deg) translateY(12%);
-  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent);
-  mask-image: radial-gradient(closest-side, #000 55%, transparent);
-  transition:
-    transform 1.6s var(--ease),
-    opacity 1.2s;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.6s;
 }
-.intro-board i {
-  background: rgba(148, 190, 255, 0.18);
+.intro.flash .intro-canvas {
+  opacity: 0.35;
+}
+.intro-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.75)),
+    linear-gradient(transparent 92%, rgba(0, 0, 0, 0.4));
+}
+
+/* Destello blanco-cian cuando la cámara atraviesa el caballo */
+.intro-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   opacity: 0;
-  transform: scale(0.3);
-  animation: intro-square 0.6s var(--spring) forwards;
-  animation-delay: calc(var(--i) * 45ms);
+  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #a5f7ff 25%, rgba(34, 211, 238, 0.6) 50%, transparent 75%);
 }
-.intro-board i.dark {
-  background: rgba(47, 107, 255, 0.55);
+.intro.flash .intro-flash {
+  animation: intro-flash 1.1s ease-out forwards;
 }
-@keyframes intro-square {
+@keyframes intro-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+/* Rótulos al estilo de un tráiler: antetítulo y frase que suben enmascarados */
+/* Velo oscuro tras los rótulos para que se lean sobre el tablero */
+.intro::after {
+  content: '';
+  position: absolute;
+  inset: 40% 30% 0 0;
+  pointer-events: none;
+  background: radial-gradient(90% 90% at 0% 100%, rgba(4, 7, 15, 0.92), rgba(4, 7, 15, 0.6) 45%, transparent 75%);
+  transition: opacity 0.6s;
+}
+.intro.flash::after {
+  opacity: 0;
+}
+.intro-captions {
+  position: absolute;
+  z-index: 1;
+  left: clamp(20px, 6vw, 96px);
+  bottom: clamp(56px, 11vh, 120px);
+  width: min(88vw, 760px);
+  pointer-events: none;
+}
+.intro-caption {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+.intro-kicker,
+.intro-line {
+  display: block;
+  overflow: hidden;
+}
+.intro-kicker {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.intro-line {
+  font-family: var(--display);
+  font-size: clamp(26px, 4.2vw, 54px);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+  color: #fff;
+  text-shadow: 0 4px 30px rgba(0, 0, 0, 0.8);
+}
+.intro-line em {
+  font-style: normal;
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.intro-caption .intro-kicker,
+.intro-caption .intro-line {
+  opacity: 0;
+  transform: translateY(100%);
+  clip-path: inset(0 0 100% 0);
+  transition:
+    opacity 0.45s var(--ease),
+    transform 0.6s var(--ease),
+    clip-path 0.6s var(--ease);
+}
+.intro-caption.active .intro-kicker,
+.intro-caption.active .intro-line {
+  opacity: 1;
+  transform: none;
+  clip-path: inset(0 0 -20% 0);
+}
+.intro-caption.active .intro-line {
+  transition-delay: 0.12s;
+}
+.intro-caption:not(.active) .intro-kicker,
+.intro-caption:not(.active) .intro-line {
+  transform: translateY(-40%);
+  transition-duration: 0.35s;
+}
+
+/* KnightMind sale del destello, se le enciende el ojo y llega el logo */
+.intro-hero {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  pointer-events: none;
+  text-align: center;
+}
+.intro-mascot {
+  position: relative;
+  width: clamp(150px, 26vmin, 240px);
+  aspect-ratio: 1;
+  opacity: 0;
+  transform: scale(0.3) rotate(-14deg);
+}
+.intro.flash .intro-mascot {
+  animation: intro-mascot 0.9s var(--spring) 0.15s forwards;
+}
+@keyframes intro-mascot {
   to {
     opacity: 1;
     transform: none;
   }
-}
-.intro.logo .intro-board {
-  transform: perspective(900px) rotateX(0deg) scale(1.15);
-  opacity: 0.12;
-}
-.intro-glow {
-  position: absolute;
-  width: 70vmin;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(34, 211, 238, 0.22), transparent);
-  animation: intro-breathe 4s ease-in-out infinite;
-}
-@keyframes intro-breathe {
-  50% {
-    transform: scale(1.12);
-    opacity: 0.7;
-  }
-}
-
-.intro-stage {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 18px;
-  width: min(92vw, 820px);
-  text-align: center;
-}
-.intro-mascot {
-  width: clamp(130px, 22vmin, 200px);
-  aspect-ratio: 1;
-  animation: intro-mascot-in 0.9s var(--spring) 0.35s both;
-  transition: transform 0.8s var(--ease);
 }
 .intro-mascot .mascot {
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 0 40px rgba(34, 211, 238, 0.45)) drop-shadow(0 30px 30px rgba(0, 0, 0, 0.6));
 }
-@keyframes intro-mascot-in {
-  from {
+/* Destello del ojo al encenderse */
+.intro-eye {
+  position: absolute;
+  left: 69%;
+  top: 39.5%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 20px 8px #a5f7ff,
+    0 0 60px 20px rgba(34, 211, 238, 0.6);
+  opacity: 0;
+}
+.intro.flash .intro-eye {
+  animation: intro-eye 1s ease-out 0.75s forwards;
+}
+@keyframes intro-eye {
+  0% {
     opacity: 0;
-    transform: translateY(40px) scale(0.6) rotate(-8deg);
+    transform: scale(0.2);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(2.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
   }
 }
-.intro.logo .intro-mascot {
-  transform: scale(1.12);
-}
-
-.intro-scenes {
+.intro-word {
   position: relative;
-  display: grid;
-  width: 100%;
-  min-height: 210px;
-}
-.intro-scene {
-  grid-area: 1 / 1;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 18px;
-  opacity: 0;
-  transform: translateY(26px);
-  filter: blur(6px);
-  pointer-events: none;
-  transition:
-    opacity 0.55s var(--ease),
-    transform 0.55s var(--ease),
-    filter 0.55s var(--ease);
-}
-.intro-scene.active {
-  opacity: 1;
-  transform: none;
-  filter: none;
-}
-.intro-scene.past {
-  transform: translateY(-26px);
-}
-.intro-scene h2 {
-  font-size: clamp(30px, 5vw, 58px);
-  font-weight: 720;
-  line-height: 1.04;
+  margin: 6px 0 0;
+  font-family: var(--display);
+  font-size: clamp(46px, 9vw, 112px);
+  font-weight: 800;
   letter-spacing: -0.04em;
+  line-height: 1;
+  transform: skewX(-9deg);
+  overflow: hidden;
+  padding: 0 0.1em 0.08em;
 }
-.intro-scene p {
-  max-width: 50ch;
-  font-size: clamp(15px, 1.6vw, 18px);
-  line-height: 1.55;
-  color: var(--text-2);
-}
-.intro-scene p b {
-  color: var(--accent);
-}
-
-/* Los motores aparecen uno a uno */
-.intro-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  max-width: 640px;
-}
-.intro-chip {
-  padding: 6px 12px;
-  border-radius: 99px;
-  border: 1px solid color-mix(in srgb, var(--engine-accent) 50%, transparent);
-  background: color-mix(in srgb, var(--engine-accent) 12%, transparent);
-  font-size: 14px;
-  font-weight: 560;
+.intro-word span {
+  display: inline-block;
+  color: #fff;
   opacity: 0;
-  transform: translateY(10px) scale(0.9);
+  transform: translateY(110%);
 }
-.intro-scene.active .intro-chip {
-  animation: intro-chip 0.45s var(--spring) forwards;
-  animation-delay: calc(200ms + var(--i) * 170ms);
+.intro-word span.m {
+  color: var(--accent);
+  text-shadow: 0 0 30px rgba(34, 211, 238, 0.55);
 }
-@keyframes intro-chip {
+.intro.flash .intro-word span {
+  animation: intro-letter 0.6s var(--ease) forwards;
+  animation-delay: calc(0.9s + var(--i) * 45ms);
+}
+@keyframes intro-letter {
   to {
     opacity: 1;
     transform: none;
   }
 }
-
-/* C++ → WebAssembly → navegador, con flechas que se dibujan */
-.intro-flow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: center;
+/* Destello de luz sobre el logo cuando termina de entrar */
+.intro.flash .intro-word {
+  animation: intro-word-glow 1.1s ease-out 1.55s;
 }
-.intro-flow span {
-  padding: 8px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--line-2);
-  background: var(--surface);
-  font-family: var(--mono);
-  font-size: 13.5px;
-  color: var(--accent);
-}
-.intro-flow i {
-  width: 44px;
-  height: 2px;
-  background: linear-gradient(90deg, var(--accent), var(--blue));
-  transform: scaleX(0);
-  transform-origin: left;
-}
-.intro-scene.active .intro-flow i {
-  animation: intro-draw 0.5s var(--ease) forwards;
-}
-.intro-scene.active .intro-flow i:nth-of-type(1) {
-  animation-delay: 0.4s;
-}
-.intro-scene.active .intro-flow i:nth-of-type(2) {
-  animation-delay: 1s;
-}
-@keyframes intro-draw {
-  to {
-    transform: none;
+@keyframes intro-word-glow {
+  30% {
+    filter: brightness(1.6) drop-shadow(0 0 18px rgba(165, 247, 255, 0.9));
   }
 }
-
-.intro-modes {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
+.intro-tag {
+  margin: 4px 0 0;
+  overflow: hidden;
 }
-.intro-modes span {
-  padding: 10px 16px;
-  border-radius: 12px;
-  border: 1px solid rgba(34, 211, 238, 0.35);
-  background: var(--accent-soft);
-  font-weight: 600;
-  font-size: 14.5px;
-}
-
-/* Logo final */
-.intro-logo .wordmark {
-  font-size: clamp(48px, 9vw, 104px);
-  transform: skewX(-9deg) scale(0.9);
-  transition: transform 1.2s var(--ease);
-}
-.intro-logo.active .wordmark {
-  transform: skewX(-9deg);
-}
-.intro-sub {
+.intro-tag span {
+  display: inline-block;
   font-family: var(--mono);
-  font-size: clamp(11px, 1.4vw, 14px);
-  letter-spacing: 0.4em;
+  font-size: clamp(11px, 1.3vw, 14px);
+  letter-spacing: 0.32em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--text-2);
+  opacity: 0;
+  transform: translateY(100%);
+}
+.intro.flash .intro-tag span {
+  animation: intro-letter 0.6s var(--ease) 1.5s forwards;
 }
 
 /* Controles */
@@ -259,52 +282,46 @@ body.intro-on .hero .reveal.in {
   right: 22px;
   padding: 9px 16px;
   border-radius: 99px;
-  border: 1px solid var(--line-2);
-  background: rgba(14, 22, 41, 0.7);
+  border: 1px solid rgba(148, 190, 255, 0.25);
+  background: rgba(8, 14, 30, 0.6);
+  backdrop-filter: blur(6px);
   color: var(--text-2);
-  font-size: 13.5px;
+  font-size: 13px;
   cursor: pointer;
   transition:
     color 0.2s,
     border-color 0.2s;
 }
-.intro-skip:hover {
+.intro-skip:hover,
+.intro-skip:focus-visible {
   color: var(--text);
   border-color: var(--accent);
 }
-.intro-progress {
+.intro-bar {
   position: absolute;
-  left: 50%;
-  bottom: 34px;
-  display: flex;
-  gap: 6px;
-  width: min(80vw, 360px);
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgba(148, 190, 255, 0.1);
 }
-.intro-progress span {
-  flex: 1;
-  height: 3px;
-  border-radius: 3px;
-  background: var(--line-2);
-  overflow: hidden;
-}
-.intro-progress i {
+.intro-bar i {
   display: block;
-  width: 0;
   height: 100%;
-  background: var(--accent);
-}
-.intro.logo .intro-progress,
-.intro.logo .intro-skip {
-  opacity: 0;
-  transition: opacity 0.4s;
+  background: var(--grad);
+  transform: scaleX(0);
+  transform-origin: left;
 }
 
 @media (max-width: 560px) {
-  .intro-scenes {
-    min-height: 250px;
+  .intro-captions {
+    bottom: 64px;
   }
-  .intro-flow i {
-    width: 22px;
+  .intro::after {
+    inset: 50% 0 0 0;
+    background: linear-gradient(transparent, rgba(4, 7, 15, 0.92) 45%);
+  }
+  .intro-kicker {
+    font-size: 10.5px;
   }
 }
