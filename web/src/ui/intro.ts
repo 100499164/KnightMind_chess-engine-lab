@@ -1,11 +1,12 @@
 // Presentación inicial: una secuencia cinematográfica dibujada en un canvas que sirve de excusa para
-// explicar la web. Unos láseres trazan un tablero en 3D (el núcleo en C++), caen las piezas y diez de ellas
-// llevan el nombre de un motor, se juegan unas jugadas con estelas (los modos de juego), sale un «árbol de
+// explicar la web. Unos láseres trazan un tablero en 3D (el núcleo en C++), caen las piezas, tras el tablero se alza
+// la escalera Elo de los diez motores, se juegan unas jugadas con estelas (los modos de juego), sale un «árbol de
 // búsqueda» de luz (el análisis en directo) y la cámara se lanza contra el caballo, de cuyo destello sale
 // KnightMind. Cada momento lleva un rótulo. Se puede saltar y solo sale una vez por sesión.
 import { mascotSvg } from '../brand/mascot';
 import { ENGINE_CONTENT } from '../data/engines';
 import { metaFor } from '../engine/meta';
+import { eloOf } from '../data/results';
 import { reducedMotion } from './motion';
 
 const SEEN_KEY = 'intro-seen';
@@ -16,7 +17,7 @@ const T = {
   grid: 0.3, // los láseres empiezan a trazar el tablero
   squares: 1.6, // las casillas se encienden en onda
   drop: 2.5, // caen las piezas
-  tags: 3.4, // diez piezas muestran el nombre de un motor
+  tags: 3.4, // se alza la escalera de motores
   play: 5.9, // jugadas rápidas
   search: 7.9, // árbol de búsqueda desde el caballo
   dive: 9.6, // la cámara se lanza contra el caballo
@@ -32,10 +33,10 @@ const CAPTIONS: { from: number; to: number; kicker: string; text: string }[] = [
   { from: 7.9, to: 9.6, kicker: '04 · Entiende', text: 'Mira en directo <em>lo que calculan</em>.' },
 ];
 
-// Qué pieza lleva el nombre de cada motor (columna, fila)
-const TAG_SQUARES: [number, number][] = [
-  [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [3, 7], [4, 7],
-];
+// Escalera: los motores ordenados por su Elo medido
+const LADDER = ENGINE_CONTENT.map((e) => ({ name: e.name, elo: eloOf(e.id), accent: metaFor(e.id).accent })).sort(
+  (a, b) => a.elo - b.elo,
+);
 
 const MOVES: [string, string][] = [
   ['e2', 'e4'],
@@ -115,8 +116,8 @@ interface Camera {
 const CAM_KEYS: [number, Camera][] = [
   [0, { theta: -1.2, phi: 1.38, dist: 17, target: [0, 0, 0] }],
   [2.4, { theta: -0.7, phi: 1.02, dist: 13.5, target: [0, 0, 0] }],
-  [5.6, { theta: -0.15, phi: 0.78, dist: 12, target: [0, 0, 0.6] }],
-  [7.8, { theta: 0.25, phi: 0.68, dist: 10.5, target: [0.3, 0, -0.3] }],
+  [5.0, { theta: -0.15, phi: 0.66, dist: 14, target: [0, 0.6, -0.8] }],
+  [7.8, { theta: 0.25, phi: 0.7, dist: 12, target: [0.3, 0, -0.6] }],
   [9.6, { theta: 0.5, phi: 0.58, dist: 9, target: [0.8, 0, 0.8] }],
   [10.4, { theta: 0.62, phi: 0.32, dist: 0.9, target: [1.5, 0.45, 1.5] }],
 ];
@@ -244,51 +245,96 @@ class Scene {
     this.proj.set(cameraAt(t));
 
     this.drawSquares(t);
+    this.drawLadder(t);
     this.drawGrid(t);
     this.updateMoves(t);
     this.drawRipples(t);
     this.drawBranches(t);
     this.drawPieces(t);
-    this.drawTags(t);
     this.updateParticles(t);
   }
 
-  // Diez piezas muestran el nombre de un motor, en un rótulo con su color, a alturas alternas
-  private drawTags(t: number) {
+  // Escalera de motores: diez columnas de luz se alzan tras el tablero, de la más débil a la más fuerte,
+  // con la altura de su Elo real y su nombre encima
+  private drawLadder(t: number) {
     const { ctx } = this;
-    if (t < T.tags || t > T.play + 0.4) return;
+    const out = clamp((T.play + 0.5 - t) / 0.5);
+    if (t < T.tags || out <= 0) return;
+    const n = LADDER.length;
+    const top = LADDER[n - 1].elo;
     ctx.save();
-    ctx.font = `600 ${Math.max(11, Math.min(14, this.w / 95))}px 'Sora Variable', system-ui, sans-serif`;
-    ctx.textBaseline = 'middle';
-    ENGINE_CONTENT.slice(0, TAG_SQUARES.length).forEach((e, i) => {
-      const k = clamp((t - T.tags - i * 0.16) / 0.3) * clamp((T.play + 0.4 - t) / 0.4);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    const small = this.w < 700;
+    LADDER.forEach((e, i) => {
+      const k = easeOut(clamp((t - T.tags - i * 0.13) / 0.6));
       if (k <= 0) return;
-      const [f, r] = TAG_SQUARES[i];
-      const rows = this.w < 700 ? 3 : 2; // en móvil, tres alturas para que no se pisen
-      const lift = 1.25 + (i % rows) * (rows === 3 ? 0.8 : 0.55) + (1 - easeOut(k)) * 0.4;
-      const base = this.proj.project(world(f, r, 0.9));
-      const s = this.proj.project(world(f, r, lift));
-      if (!s || !base) return;
-      const accent = metaFor(e.id).accent;
-      const tw = ctx.measureText(e.name).width;
-      const pw = tw + 22;
-      const ph = 24;
-      ctx.globalAlpha = k;
-      // Hilo hasta la pieza
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 1;
+      const x = -4.2 + (8.4 * i) / (n - 1);
+      const z = -5.1;
+      const hgt = (0.3 + 2.4 * Math.max(0, e.elo) / top) * k * out;
+      const half = 0.17;
+      const b0 = this.proj.project([x - half, 0, z]);
+      const b1 = this.proj.project([x + half, 0, z]);
+      const t0 = this.proj.project([x - half, hgt, z]);
+      const t1 = this.proj.project([x + half, hgt, z]);
+      if (!b0 || !b1 || !t0 || !t1) return;
+      // Columna: degradado del color del motor, más intenso arriba
+      const g = ctx.createLinearGradient(0, b0[1], 0, t0[1]);
+      g.addColorStop(0, e.accent + '10');
+      g.addColorStop(1, e.accent + 'cc');
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.moveTo(base[0], base[1]);
-      ctx.lineTo(s[0], s[1] + ph / 2);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(8, 14, 30, 0.9)';
-      ctx.beginPath();
-      ctx.roundRect(s[0] - pw / 2, s[1] - ph / 2, pw, ph, 12);
+      ctx.moveTo(b0[0], b0[1]);
+      ctx.lineTo(b1[0], b1[1]);
+      ctx.lineTo(t1[0], t1[1]);
+      ctx.lineTo(t0[0], t0[1]);
+      ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = accent;
+      // Tapa brillante
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.shadowColor = e.accent;
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.moveTo(t0[0], t0[1]);
+      ctx.lineTo(t1[0], t1[1]);
       ctx.stroke();
-      ctx.fillStyle = '#e8eefb';
-      ctx.fillText(e.name, s[0] - tw / 2, s[1] + 1);
+      ctx.shadowBlur = 0;
+      // Nombre y Elo (que cuenta hacia arriba mientras sube)
+      ctx.globalCompositeOperation = 'source-over';
+      const lk = clamp((k - 0.5) / 0.5) * out;
+      if (lk <= 0) return;
+      ctx.globalAlpha = lk;
+      const cx = (t0[0] + t1[0]) / 2;
+      const cy = Math.min(t0[1], t1[1]);
+      ctx.fillStyle = '#ffffff';
+      if (small) {
+        // En móvil las columnas están juntas: cifra corta encima y el nombre en vertical
+        ctx.font = `700 9px 'JetBrains Mono Variable', ui-monospace, monospace`;
+        ctx.fillText(String(Math.round(e.elo * k)), cx, cy - 6);
+        ctx.save();
+        ctx.translate(cx + 3, cy - 18);
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = 'left';
+        ctx.font = `600 10px 'Sora Variable', system-ui, sans-serif`;
+        ctx.fillStyle = e.accent;
+        ctx.fillText(e.name, 0, 0);
+        ctx.restore();
+      } else {
+        ctx.font = `700 15px 'JetBrains Mono Variable', ui-monospace, monospace`;
+        ctx.fillText(String(Math.round(e.elo * k)), cx, cy - 10);
+        // Nombre en diagonal, como en una gráfica de barras con etiquetas inclinadas
+        ctx.save();
+        ctx.translate(cx - 4, cy - 32);
+        ctx.rotate(-1.05);
+        ctx.textAlign = 'left';
+        ctx.font = `600 13px 'Sora Variable', system-ui, sans-serif`;
+        ctx.fillStyle = e.accent;
+        ctx.fillText(e.name, 0, 0);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
     });
     ctx.restore();
   }
