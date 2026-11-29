@@ -219,7 +219,7 @@
 /* ============================================================ Responsive */
 @media (max-width: 1000px) {
   .engine-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .engine-code {
     position: static;
