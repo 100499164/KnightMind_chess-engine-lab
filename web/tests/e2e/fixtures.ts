@@ -38,9 +38,10 @@ export async function dragMove(page: Page, from: string, to: string) {
 
 /** Abre la vista de juego con las opciones por defecto y el diálogo de partida abierto. */
 export async function openSetup(page: Page, query = '') {
+  // Opciones por defecto: se borra lo guardado antes de que cargue la página (recargar después no
+  // sirve: la app limpia los parámetros de la URL en cuanto abre el diálogo)
+  await page.addInitScript(() => localStorage.clear());
   await page.goto(`#/jugar${query}`);
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await expect(page.locator('#setup[open]')).toBeVisible();
 }
 
