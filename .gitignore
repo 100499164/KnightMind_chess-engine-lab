@@ -5,6 +5,8 @@ build-*/
 # Web
 web/node_modules/
 web/dist/
+web/test-results/
+web/playwright-report/
 
 # Entrenamiento
 training/.venv/

@@ -1,0 +1,60 @@
+import { clickMove, expect, movesText, openSetup, startGame, test } from './fixtures';
+
+test('tournament options hide the aids, limit hints and block undo', async ({ page }) => {
+  await openSetup(page);
+  await page.locator('[data-engine="random"]').click();
+  await page.locator('[data-step="2"]').click();
+  await page.locator('[data-aid-preset="tournament"]').click();
+  await page.locator('#allow-undo').uncheck();
+  await page.locator('[data-hints="3"]').click();
+  await startGame(page);
+
+  await expect(page.locator('#evalbar')).toBeHidden();
+  await expect(page.locator('#analysis-panel')).toBeHidden();
+  await expect(page.locator('#btn-undo')).toBeHidden();
+  await expect(page.locator('#board')).toHaveClass(/no-legal/);
+
+  await page.locator('#btn-hint').click();
+  await expect(page.locator('#board line.arrow.hint')).toHaveCount(1, { timeout: 10_000 });
+  await expect(page.locator('#btn-hint')).toContainText('2');
+
+  await clickMove(page, 'e2', 'e4');
+  await expect(movesText(page)).toContainText('e4');
+});
+
+test('the engine answers and undo takes back the pair of moves', async ({ page }) => {
+  await openSetup(page);
+  await page.locator('[data-engine="greedy"]').click();
+  await startGame(page);
+  await clickMove(page, 'e2', 'e4');
+  await expect(page.locator('#moves .move')).toHaveCount(2, { timeout: 10_000 });
+  await page.locator('#btn-undo').click();
+  await expect(page.locator('#moves .move')).toHaveCount(0);
+});
+
+test('losing on time ends the game', async ({ page }) => {
+  await page.clock.install();
+  await openSetup(page);
+  await page.locator('[data-engine="random"]').click();
+  await page.locator('[data-step="1"]').click();
+  await page.locator('[data-clock="custom"]').click();
+  await page.locator('#clock-min').fill('0.5');
+  await page.locator('#clock-min').dispatchEvent('change');
+  await page.locator('#clock-inc').fill('0');
+  await page.locator('#clock-inc').dispatchEvent('change');
+  await startGame(page);
+  await expect(page.locator('.clock.running')).toBeVisible();
+  await page.clock.runFor(31_000);
+  await expect(page.locator('#gameover')).toHaveClass(/show/);
+  await expect(page.locator('#gameover')).toContainText(/tiempo/i);
+});
+
+test('training positions show their goal', async ({ page }) => {
+  await openSetup(page);
+  await page.locator('[data-step="3"]').click();
+  await page.locator('[data-start="training"]').click();
+  await page.locator('[data-training="mate3"]').click();
+  await startGame(page);
+  await expect(page.locator('#goal-panel')).toBeVisible();
+  await expect(page.locator('#goal-panel')).toContainText(/mate/i);
+});
