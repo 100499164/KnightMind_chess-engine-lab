@@ -6,6 +6,7 @@
 
 #include "core/movegen.h"
 #include "engines/engine.h"
+#include "engines/explain.h"
 #include "engines/nnue_engine.h"
 #include "engines/pns.h"
 
@@ -190,6 +191,48 @@ void testNnueIncremental() {
 
 }  // namespace
 
+void testExplainers() {
+    const char* fens[] = {
+        kStartFen.c_str(),
+        "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",  // mate en 1: Qxf7#
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+    };
+    for (const char* fen : fens) {
+        for (int depth = 1; depth <= 3; ++depth) {
+            for (bool good : {true, false}) {
+                Position pos;
+                pos.setFen(fen);
+                explain::AlphaBetaCounts c;
+                const std::string json = explain::alphaBeta(pos, depth, 3, good, &c);
+                check(c.rootValue == c.minimaxValue, std::string("alfa-beta = minimax en ") + fen);
+                check(c.alphaBetaNodes <= c.minimaxNodes, std::string("alfa-beta no visita más nodos en ") + fen);
+                check(pos.fen() == fen, "el explicador deja la posición intacta");
+                check(json.front() == '{' && json.back() == '}', "JSON de alfa-beta");
+            }
+        }
+    }
+    // En la posición con mate en 1 la raíz vale mate
+    {
+        Position pos;
+        pos.setFen(fens[1]);
+        explain::AlphaBetaCounts c;
+        explain::alphaBeta(pos, 1, 4, true, &c);
+        check(c.rootValue >= 29000, "alfa-beta ve el mate en 1");
+    }
+    // MCTS: las visitas crecen y caben en el JSON; NNUE y política responden
+    {
+        Position pos;
+        pos.setFen(kStartFen);
+        const std::string json = explain::mcts(pos, 300);
+        check(json.find("\"iteration\":300") != std::string::npos, "MCTS llega a la última iteración");
+        check(pos.fen() == kStartFen, "MCTS deja la posición intacta");
+        const std::string net = explain::nnue(pos);
+        check(net.find("\"pieces\":[") != std::string::npos, "NNUE devuelve las aportaciones");
+        const std::string pol = explain::policy(pos, 5);
+        check(pol.find("\"legal\":20") != std::string::npos, "política sobre las 20 jugadas iniciales");
+    }
+}
+
 int main() {
     initTables();
     std::cout << "Tests de motores\n";
@@ -198,6 +241,7 @@ int main() {
     testMates();
     testProofNumberSearch();
     testNnueIncremental();
+    testExplainers();
     if (failures) {
         std::cerr << failures << " fallo(s)\n";
         return EXIT_FAILURE;
