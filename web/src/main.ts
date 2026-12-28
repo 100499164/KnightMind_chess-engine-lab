@@ -171,4 +171,14 @@ function main() {
   });
 }
 
+
+// Service worker: permite instalar la web y jugar sin conexión (solo en la versión compilada)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      /* sin service worker la web funciona igual, solo que necesita conexión */
+    });
+  });
+}
+
 main();
