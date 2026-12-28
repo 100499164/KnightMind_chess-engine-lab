@@ -21,6 +21,7 @@
 #include "core/position.h"
 #ifndef CHESS_RULES_ONLY
 #include "engines/engine.h"
+#include "engines/explain.h"
 #endif
 
 using namespace chess;
@@ -254,6 +255,19 @@ std::string enginesJson() {
     }
     return out + "]";
 }
+
+// Explicadores didácticos (engines/explain.h). `kind`: alphabeta (a = profundidad, b = anchura, buen orden
+// si b > 0), alphabeta-bad (mismo árbol con el peor orden), mcts (a = iteraciones), nnue o policy (a = top).
+std::string explainJson(const std::string& kind, const std::string& fen, int a, int b) {
+    Position pos;
+    if (!pos.setFen(fen)) return "{\"error\":\"FEN no válido\"}";
+    if (kind == "alphabeta") return explain::alphaBeta(pos, a, b, true);
+    if (kind == "alphabeta-bad") return explain::alphaBeta(pos, a, b, false);
+    if (kind == "mcts") return explain::mcts(pos, a);
+    if (kind == "nnue") return explain::nnue(pos);
+    if (kind == "policy") return explain::policy(pos, a);
+    return "{\"error\":\"explicador desconocido\"}";
+}
 #endif  // CHESS_RULES_ONLY
 
 EMSCRIPTEN_BINDINGS(chess) {
@@ -282,5 +296,6 @@ EMSCRIPTEN_BINDINGS(chess) {
         .function("search", &Searcher::search);
 
     emscripten::function("enginesJson", &enginesJson);
+    emscripten::function("explainJson", &explainJson);
 #endif
 }

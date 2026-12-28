@@ -13,7 +13,7 @@ export interface SearchRequest {
 }
 
 interface Pending {
-  resolve: (r: SearchResult) => void;
+  resolve: (r: never) => void;
   reject: (e: Error) => void;
   onInfo?: (info: SearchInfo) => void;
 }
@@ -46,7 +46,7 @@ export class EngineClient {
         this.pending.delete(msg.id);
         const parsed = JSON.parse(msg.result);
         if (parsed.error) p.reject(new Error(parsed.error));
-        else p.resolve(parsed);
+        else p.resolve(parsed as never);
       }
     };
   }
@@ -58,7 +58,7 @@ export class EngineClient {
   search(req: SearchRequest): Promise<SearchResult> {
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject, onInfo: req.onInfo });
+      this.pending.set(id, { resolve: resolve as (r: never) => void, reject, onInfo: req.onInfo });
       this.post({
         type: 'search',
         id,
@@ -68,6 +68,15 @@ export class EngineClient {
         movetimeMs: req.movetimeMs,
         depth: req.depth ?? 0,
       });
+    });
+  }
+
+  /** Ejecuta uno de los explicadores didácticos del núcleo C++ (ver engines/explain.h). */
+  explain<T>(kind: string, fen: string, a = 0, b = 0): Promise<T> {
+    const id = this.nextId++;
+    return new Promise<T>((resolve, reject) => {
+      this.pending.set(id, { resolve: resolve as (r: never) => void, reject });
+      this.post({ type: 'explain', id, kind, fen, a, b });
     });
   }
 

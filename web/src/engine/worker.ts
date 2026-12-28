@@ -1,9 +1,10 @@
 // Web Worker que ejecuta los motores C++ (la búsqueda bloquea, así la interfaz sigue fluida).
-import createChessModule, { type WasmSearcher } from '../wasm/chess.js';
+import createChessModule, { type ChessModule, type WasmSearcher } from '../wasm/chess.js';
 
 export type WorkerRequest =
   | { type: 'search'; id: number; startFen: string; moves: string; engine: string; movetimeMs: number; depth: number }
-  | { type: 'newGame' };
+  | { type: 'newGame' }
+  | { type: 'explain'; id: number; kind: string; fen: string; a: number; b: number };
 
 export type WorkerResponse =
   | { type: 'ready' }
@@ -12,6 +13,7 @@ export type WorkerResponse =
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 let searcher: WasmSearcher | null = null;
+let wasm: ChessModule | null = null;
 const pending: WorkerRequest[] = [];
 
 function handle(msg: WorkerRequest) {
@@ -23,6 +25,11 @@ function handle(msg: WorkerRequest) {
     searcher.newGame();
     return;
   }
+  if (msg.type === 'explain') {
+    const result = wasm!.explainJson(msg.kind, msg.fen, msg.a, msg.b);
+    ctx.postMessage({ type: 'result', id: msg.id, result } satisfies WorkerResponse);
+    return;
+  }
   const result = searcher.search(msg.startFen, msg.moves, msg.engine, msg.movetimeMs, msg.depth, (info) =>
     ctx.postMessage({ type: 'info', id: msg.id, info } satisfies WorkerResponse),
   );
@@ -32,6 +39,7 @@ function handle(msg: WorkerRequest) {
 ctx.onmessage = (e: MessageEvent<WorkerRequest>) => handle(e.data);
 
 createChessModule().then((module) => {
+  wasm = module;
   searcher = new module.Searcher();
   ctx.postMessage({ type: 'ready' } satisfies WorkerResponse);
   for (const msg of pending.splice(0)) handle(msg);
