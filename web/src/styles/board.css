@@ -162,6 +162,41 @@
 .arrowhead.hint {
   fill: #6aa6ff;
 }
+.arrow.policy {
+  stroke: var(--engine-accent, var(--accent));
+}
+.arrowhead.policy {
+  fill: var(--engine-accent, var(--accent));
+}
+
+/* Mapas de calor de los explicadores: tinte bajo la pieza y rótulo en la esquina */
+.heat {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.heat::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: calc(0.15 + 0.7 * var(--heat));
+}
+.heat.pos::before {
+  background: radial-gradient(circle, rgb(58 208 160) 0%, rgb(58 208 160 / 0.6) 75%);
+}
+.heat.neg::before {
+  background: radial-gradient(circle, rgb(255 96 96) 0%, rgb(255 96 96 / 0.6) 75%);
+}
+.heat[data-label]::after {
+  content: attr(data-label);
+  position: absolute;
+  right: 4%;
+  top: 2%;
+  font-family: var(--mono);
+  font-size: 2.2cqi;
+  font-weight: 700;
+  color: #0b1220;
+}
 
 .promotion {
   position: absolute;

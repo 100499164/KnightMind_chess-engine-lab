@@ -39,12 +39,21 @@ export interface BoardOptions {
   onMove: (uci: string) => void;
 }
 
-export type ArrowKind = 'best' | 'pv' | 'hint';
+export type ArrowKind = 'best' | 'pv' | 'hint' | 'policy';
 
 interface Arrow {
   from: number;
   to: number;
   kind: ArrowKind;
+  /** 0–1: grosor y opacidad (las flechas de política dibujan así su probabilidad). */
+  weight?: number;
+}
+
+/** Casilla teñida: `value` en [-1, 1] (positivo frío, negativo cálido) y un rótulo corto opcional. */
+export interface HeatCell {
+  sq: number;
+  value: number;
+  label?: string;
 }
 
 let boardCount = 0;
@@ -64,6 +73,7 @@ export class Board {
   private lastMove: [number, number] | null = null;
   private checkSquare: number | null = null;
   private arrows: Arrow[] = [];
+  private heat: HeatCell[] = [];
   private promoEl: HTMLElement | null = null;
   private readonly uid = `b${++boardCount}`;  // ids de los marcadores SVG únicos por tablero
 
@@ -94,7 +104,7 @@ export class Board {
     this.arrowsEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.arrowsEl.classList.add('board-arrows');
     this.arrowsEl.setAttribute('viewBox', '0 0 8 8');
-    this.arrowsEl.innerHTML = `<defs>${(['best', 'pv', 'hint'] as const)
+    this.arrowsEl.innerHTML = `<defs>${(['best', 'pv', 'hint', 'policy'] as const)
       .map(
         (k) => `<marker id="${this.uid}-head-${k}" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto">
           <path d="M0,0 L4,2 L0,4 Z" class="arrowhead ${k}" /></marker>`,
@@ -205,11 +215,22 @@ export class Board {
     this.root.classList.toggle('no-coords', !opts.coords);
   }
 
-  setArrows(arrows: { uci: string; kind: ArrowKind }[]) {
+  setArrows(arrows: { uci: string; kind: ArrowKind; weight?: number }[]) {
     this.arrows = arrows
       .filter((a) => a.uci.length >= 4)
-      .map((a) => ({ from: squareIndex(a.uci.slice(0, 2)), to: squareIndex(a.uci.slice(2, 4)), kind: a.kind }));
+      .map((a) => ({
+        from: squareIndex(a.uci.slice(0, 2)),
+        to: squareIndex(a.uci.slice(2, 4)),
+        kind: a.kind,
+        weight: a.weight,
+      }));
     this.renderArrows();
+  }
+
+  /** Tiñe casillas (mapas de calor de los explicadores). Lista vacía para quitarlo. */
+  setHeat(cells: HeatCell[]) {
+    this.heat = cells;
+    this.renderHeat();
   }
 
   // ------------------------------------------------------------------ Geometría
@@ -233,6 +254,20 @@ export class Board {
       el.innerHTML = '';
       if (row === 7) el.insertAdjacentHTML('beforeend', `<span class="coord file">${FILES[sq & 7]}</span>`);
       if (col === 0) el.insertAdjacentHTML('beforeend', `<span class="coord rank">${(sq >> 3) + 1}</span>`);
+    }
+    this.renderHeat();
+  }
+
+  private renderHeat() {
+    for (const el of this.squareEls) el.querySelector('.heat')?.remove();
+    for (const c of this.heat) {
+      const span = document.createElement('span');
+      span.className = 'heat';
+      const v = Math.max(-1, Math.min(1, c.value));
+      span.style.setProperty('--heat', String(Math.abs(v)));
+      span.classList.add(v >= 0 ? 'pos' : 'neg');
+      if (c.label) span.dataset.label = c.label;
+      this.squareEls[c.sq].appendChild(span);
     }
   }
 
@@ -293,6 +328,11 @@ export class Board {
       line.setAttribute('x2', String(x2 + 0.5 - (dx / len) * shorten));
       line.setAttribute('y2', String(y2 + 0.5 - (dy / len) * shorten));
       line.setAttribute('class', `arrow ${a.kind}`);
+      if (a.weight !== undefined) {
+        const w = Math.max(0, Math.min(1, a.weight));
+        line.style.strokeWidth = String(0.05 + 0.22 * w);
+        line.style.opacity = String(0.3 + 0.65 * w);
+      }
       line.setAttribute('marker-end', `url(#${this.uid}-head-${a.kind})`);
       this.arrowsEl.appendChild(line);
     }
