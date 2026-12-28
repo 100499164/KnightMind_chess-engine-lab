@@ -107,6 +107,22 @@ if(EMSCRIPTEN)
     -sALLOW_MEMORY_GROWTH=1
     -sSTACK_SIZE=4MB
     -sFILESYSTEM=0)
+
+  # Módulo ligero solo con las reglas, para el hilo principal (sin motores ni redes)
+  add_executable(chess_rules_wasm bindings/wasm_api.cpp)
+  target_compile_definitions(chess_rules_wasm PRIVATE CHESS_RULES_ONLY)
+  target_link_libraries(chess_rules_wasm PRIVATE chesscore)
+  set_target_properties(chess_rules_wasm PROPERTIES
+    OUTPUT_NAME chess_rules
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/web/src/wasm)
+  target_link_options(chess_rules_wasm PRIVATE
+    -lembind
+    -sMODULARIZE=1
+    -sEXPORT_ES6=1
+    -sEXPORT_NAME=createRulesModule
+    -sENVIRONMENT=web
+    -sALLOW_MEMORY_GROWTH=1
+    -sFILESYSTEM=0)
 endif()
 
 if(NOT EMSCRIPTEN)

@@ -3,6 +3,10 @@
 //  - Game: reglas de la partida, se usa en el hilo principal (jugadas legales, SAN, fin de partida).
 //  - Searcher: motores, se usa dentro de un Web Worker porque la búsqueda bloquea.
 //
+// Se compila dos veces: el módulo completo (chess.wasm, para el worker) y, con CHESS_RULES_ONLY, un
+// módulo ligero solo con las reglas (chess_rules.wasm) para que el hilo principal no tenga que
+// descargar ni compilar los motores y sus redes.
+//
 // Los datos estructurados se devuelven como JSON para mantener la interfaz pequeña.
 #include <emscripten/bind.h>
 
@@ -15,7 +19,9 @@
 #include "core/game.h"
 #include "core/movegen.h"
 #include "core/position.h"
+#ifndef CHESS_RULES_ONLY
 #include "engines/engine.h"
+#endif
 
 using namespace chess;
 
@@ -54,6 +60,7 @@ const char* reasonCode(GameEndReason r) {
     }
 }
 
+#ifndef CHESS_RULES_ONLY
 // Reconstruye una posición a partir de la FEN inicial y la lista de jugadas UCI separadas por espacios.
 // Se reproduce la partida entera para que la detección de repeticiones funcione.
 bool replay(Position& pos, const std::string& startFen, const std::string& moves) {
@@ -67,6 +74,7 @@ bool replay(Position& pos, const std::string& startFen, const std::string& moves
     }
     return true;
 }
+#endif
 
 }  // namespace
 
@@ -169,6 +177,7 @@ private:
     std::vector<Move> moves_;
 };
 
+#ifndef CHESS_RULES_ONLY
 class Searcher {
 public:
     Searcher() { initTables(); }
@@ -245,6 +254,7 @@ std::string enginesJson() {
     }
     return out + "]";
 }
+#endif  // CHESS_RULES_ONLY
 
 EMSCRIPTEN_BINDINGS(chess) {
     emscripten::class_<Game>("Game")
@@ -265,10 +275,12 @@ EMSCRIPTEN_BINDINGS(chess) {
 
     emscripten::function("chess960Fen", &chess960Fen);
 
+#ifndef CHESS_RULES_ONLY
     emscripten::class_<Searcher>("Searcher")
         .constructor<>()
         .function("newGame", &Searcher::newGame)
         .function("search", &Searcher::search);
 
     emscripten::function("enginesJson", &enginesJson);
+#endif
 }

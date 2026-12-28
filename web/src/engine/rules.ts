@@ -1,21 +1,24 @@
-// Reglas del ajedrez en el hilo principal, delegadas al núcleo C++ (WASM).
-import createChessModule, { type ChessModule, type WasmGame } from '../wasm/chess.js';
+// Reglas del ajedrez en el hilo principal, delegadas al núcleo C++ (WASM). Se usa el módulo ligero
+// sin motores (≈170 KB frente a 1,7 MB): los motores viven en el worker con el módulo completo.
+import type { WasmGame } from '../wasm/chess.js';
+import createRulesModule, { type RulesModule } from '../wasm/chess_rules.js';
+import { ENGINE_CONTENT } from '../data/engines';
 import type { EngineDescriptor, GameStatus, LegalMove } from './types';
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-let modulePromise: Promise<ChessModule> | null = null;
+let modulePromise: Promise<RulesModule> | null = null;
 
-export function loadModule(): Promise<ChessModule> {
-  modulePromise ??= createChessModule();
+export function loadModule(): Promise<RulesModule> {
+  modulePromise ??= createRulesModule();
   return modulePromise;
 }
 
 export class Rules {
   private readonly game: WasmGame;
-  private readonly module: ChessModule;
+  private readonly module: RulesModule;
 
-  private constructor(module: ChessModule) {
+  private constructor(module: RulesModule) {
     this.module = module;
     this.game = new module.Game();
   }
@@ -24,8 +27,9 @@ export class Rules {
     return new Rules(await loadModule());
   }
 
+  /** Motores disponibles, de más débil a más fuerte (el mismo orden que el registro en C++). */
   engines(): EngineDescriptor[] {
-    return JSON.parse(this.module.enginesJson());
+    return ENGINE_CONTENT.map((e) => ({ id: e.id, name: e.name, description: e.tagline }));
   }
 
   /** FEN de la posición de Chess960 número `n` (0..959; 518 es la posición normal). */

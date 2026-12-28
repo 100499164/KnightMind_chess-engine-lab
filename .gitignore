@@ -23,3 +23,5 @@ Thumbs.db
 # Módulo WebAssembly generado por Emscripten
 web/src/wasm/chess.js
 web/src/wasm/chess.wasm
+web/src/wasm/chess_rules.js
+web/src/wasm/chess_rules.wasm
