@@ -1,167 +1,177 @@
-# ♞ KnightMind · laboratorio de motores de ajedrez
+# ♞ KnightMind · chess engine lab
 
 [![CI](https://github.com/100499164/ChessEngine/actions/workflows/ci.yml/badge.svg)](https://github.com/100499164/ChessEngine/actions/workflows/ci.yml)
 [![Deploy](https://github.com/100499164/ChessEngine/actions/workflows/deploy.yml/badge.svg)](https://github.com/100499164/ChessEngine/actions/workflows/deploy.yml)
 
-Juega al ajedrez en el navegador contra **diez motores escritos desde cero en C++**, cada uno con una
-técnica distinta: desde una jugada al azar hasta una búsqueda alfa-beta con red neuronal NNUE, un MCTS
-al estilo AlphaZero, una búsqueda que *demuestra* mates y una evaluación descubierta por un algoritmo
-genético. Los motores se compilan a **WebAssembly** y se ejecutan en un Web Worker, así que todo
-funciona en el navegador, sin servidor.
+**English** · [Español](README.es.md)
 
-**[▶ Jugar online](https://100499164.github.io/ChessEngine/)** · se puede instalar como app y funciona sin conexión
+Play chess in your browser against **ten engines written from scratch in C++**, each built on a different
+technique: from a random move to an alpha-beta search with an NNUE neural network, an AlphaZero-style
+MCTS, a search that *proves* mates and an evaluation discovered by a genetic algorithm. The engines are
+compiled to **WebAssembly** and run in a Web Worker, so everything happens in the browser, with no server.
 
-![La intro: unos láseres trazan el tablero, se alza la escalera Elo de los motores, se juegan unas jugadas y aparece KnightMind](docs/intro.webp)
+**[▶ Play online](https://100499164.github.io/ChessEngine/)** · installable as an app, works offline
 
-![Página de inicio con una partida en directo entre dos motores](docs/screenshot.png)
+![The intro: lasers trace the board, the engines' Elo ladder rises, a few moves are played and KnightMind appears](docs/intro.webp)
 
-## Características
+![Home page with a live game between two engines](docs/screenshot.png)
 
-- **Diez motores propios** con una interfaz común (`engines/engine.h`), ordenados por el Elo que sacan
-  en un **torneo todos contra todos** (`chess_cli tournament`).
-- **Redes neuronales entrenadas por mí** con PyTorch e **inferidas con código C++ propio** (sin ONNX ni
-  TensorFlow en tiempo de ejecución): una NNUE cuantizada en int16 con acumulador incremental y una red
-  residual convolucional de política y valor.
-- **Una evaluación evolucionada**: 45 pesos que un algoritmo genético en C++ (`chess_cli evolve`) ajusta
-  desde valores aleatorios hasta jugar a la par de la evaluación escrita a mano.
-- **Opciones de partida**: cada ayuda visual se activa por separado (barra de evaluación, flechas,
-  análisis, gráfica, jugadas legales, última jugada, coordenadas), deshacer permitido o no, pistas
-  limitadas, **reloj** con incremento Fischer y derrota por tiempo, posición inicial desde FEN,
-  **posiciones de entrenamiento** con objetivo y **Chess960**.
-- **Modo a ciegas**: sin tablero ni historial. El motor anuncia su jugada en texto y por voz (Web Speech)
-  y tú escribes la tuya en notación algebraica española o inglesa, con autocompletado, avisos de jugada
-  ilegal o ambigua y consulta de casillas como pista.
-- **KnightMind, la mascota**: un caballo robot dibujado en SVG con ocho expresiones. Presenta la web con una
-  intro animada, se apoya en el tablero de la portada (sus ojos siguen al ratón y habla si le haces clic), comenta en directo la partida entre motores
-  y te acompaña en la tuya: piensa cuando piensa el motor, avisa de los errores grandes, se le enciende la
-  bombilla con las pistas y celebra o se lamenta al final.
-- **Humano contra motor** o **motor contra motor**, con panel de análisis en directo: evaluación,
-  profundidad, nodos/s, línea principal, flechas de la mejor jugada y gráfica de la partida.
-- **Interfaz editorial**: página de inicio con una partida en directo entre dos motores, una ficha por
-  motor con su algoritmo y sus cifras, y la escalera Elo del torneo.
-- **Tablero hecho a mano**: arrastrar y soltar o clic-clic, animaciones, promoción, cuatro temas, sonidos
-  sintetizados con WebAudio, historial navegable, exportar PGN/FEN y diseño adaptable a móvil.
-- **Núcleo de reglas verificado con perft**, con bitboards y magic bitboards, también en Chess960.
-- **App instalable que funciona sin conexión** (PWA): un service worker escrito a mano guarda la web
-  entera, motores y redes incluidos, en la primera visita.
+## Features
 
-![Partida motor contra motor con el análisis en directo](docs/play.png)
+- **Ten home-made engines** behind a common interface (`engines/engine.h`), ranked by the Elo they earn
+  in a **round-robin tournament** (`chess_cli tournament`).
+- **Neural networks I trained** with PyTorch and **run with my own C++ inference code** (no ONNX or
+  TensorFlow at runtime): an int16-quantised NNUE with an incremental accumulator, and a convolutional
+  residual policy and value network.
+- **An evolved evaluation**: 45 weights that a genetic algorithm in C++ (`chess_cli evolve`) tunes from
+  random values until it plays on par with the hand-written evaluation.
+- **Game options**: every visual aid can be turned on separately (evaluation bar, arrows, analysis,
+  graph, legal moves, last move, coordinates); takebacks allowed or not; limited hints; a **clock**
+  with Fischer increment and loss on time; any starting position from FEN; **training positions** with a
+  goal; and **Chess960**.
+- **Blindfold mode**: no board and no move list. The engine announces its move as text and aloud (Web
+  Speech) and you type yours in Spanish or English algebraic notation, with autocompletion, warnings
+  for illegal or ambiguous moves, and square queries as a hint.
+- **Game review**: paste a PGN or review the game you just played. NNUE evaluates every position,
+  classifies every move (best, good, inaccuracy, mistake, blunder) by the winning chances it gives away,
+  computes each side's accuracy and exports an annotated PGN.
+- **Interactive explainers** on each engine's page, traced by separate C++ functions
+  (`engines/explain.cpp`): the alpha-beta tree step by step with its windows and cut-offs, the MCTS tree
+  growing iteration by iteration, what each piece is worth to the NNUE, and the ResNet's policy drawn as
+  arrows.
+- **In English and Spanish**: typed dictionaries whose shapes TypeScript checks against each other,
+  covering the engine pages and the blindfold voice and notation too.
+- **KnightMind, the mascot**: a robot knight drawn in SVG with eight expressions. It introduces the site
+  with an animated intro, leans on the home-page board (its eyes follow the mouse and it talks when you
+  click it), commentates the live engine game and keeps you company in yours: it thinks while the engine
+  thinks, flags big mistakes, lights up a bulb for hints and celebrates or sulks at the end.
+- **Human vs engine** or **engine vs engine**, with a live analysis panel: evaluation, depth, nodes per
+  second, principal variation, best-move arrows and a game graph.
+- **Editorial interface**: a home page with a live game between two engines, a page per engine with its
+  algorithm and its numbers, and the tournament's Elo ladder.
+- **Hand-made board**: drag and drop or click-click, animations, promotion, four themes, sounds
+  synthesised with WebAudio, a navigable move list, PGN/FEN export and a responsive layout.
+- **A rules core verified with perft**, built on bitboards and magic bitboards, Chess960 included.
+- **An installable app that works offline** (PWA): a hand-written service worker stores the whole site,
+  engines and networks included, on the first visit.
 
-## Los motores
+![Engine vs engine game with live analysis](docs/play.png)
 
-| Motor | Técnica | Cómo piensa |
+## The engines
+
+| Engine | Technique | How it thinks |
 |---|---|---|
-| **Aleatorio** | Azar | Elige cualquier jugada legal. |
-| **Greedy** | Heurística a 1 jugada | Da mate si puede y si no captura la pieza más valiosa, sin mirar la respuesta. |
-| **Intuición** | Red neuronal sin búsqueda | Juega la jugada favorita de la política de la ResNet de AlphaZero-lite, con una sola evaluación. Separa lo que sabe la red de lo que aporta la búsqueda. |
-| **Minimax** | Búsqueda exhaustiva | Minimax puro sin podas a profundidad fija: el árbol crece como b^d y sufre el efecto horizonte. |
-| **MCTS** | Monte Carlo Tree Search | UCT con cientos de miles de simulaciones cortas semialeatorias; árbol asimétrico. |
-| **AlphaZero-lite** | Red neuronal + MCTS | MCTS PUCT guiado por una ResNet de política y valor (6 bloques × 64 filtros) en lugar de simulaciones aleatorias. Evalúa cientos de posiciones por segundo en vez de millones. |
-| **Cazamates** | Proof-Number Search | Búsqueda best-first sobre un árbol Y-O que *demuestra* mates forzados (Allis, 1994); si no encuentra ninguno, juega con Alpha-Beta. |
-| **Evolutivo** | Algoritmo genético + Alpha-Beta | La búsqueda de Alpha-Beta con una evaluación de 45 pesos que no ha ajustado nadie: los ha encontrado la evolución partiendo de pesos aleatorios. |
-| **Alpha-Beta** | Búsqueda moderna | Negamax PVS, profundización iterativa, ventanas de aspiración, quiescencia, tabla de transposición, null move, LMR, poda de futilidad, killers e historial. |
-| **NNUE** | Red neuronal + Alpha-Beta | La búsqueda alfa-beta con una red NNUE 768→2×256→1 (SCReLU) en lugar de la evaluación clásica. |
+| **Random** | Chance | Picks any legal move. |
+| **Greedy** | One-ply heuristic | Mates if it can, otherwise captures the most valuable piece, without looking at the reply. |
+| **Intuition** | Neural network, no search | Plays the favourite move of AlphaZero-lite's ResNet policy after a single evaluation. It separates what the network knows from what the search adds. |
+| **Minimax** | Exhaustive search | Plain minimax with no pruning at a fixed depth: the tree grows as b^d and suffers from the horizon effect. |
+| **MCTS** | Monte Carlo Tree Search | UCT with hundreds of thousands of short semi-random simulations; an asymmetric tree. |
+| **AlphaZero-lite** | Neural network + MCTS | PUCT MCTS guided by a policy and value ResNet (6 blocks × 64 filters) instead of random simulations. It evaluates hundreds of positions per second instead of millions. |
+| **Mate Hunter** | Proof-Number Search | Best-first search over an AND-OR tree that *proves* forced mates (Allis, 1994); when it finds none, it plays with Alpha-Beta. |
+| **Evolved** | Genetic algorithm + Alpha-Beta | Alpha-Beta's search with a 45-weight evaluation nobody tuned: evolution found it, starting from random weights. |
+| **Alpha-Beta** | Modern search | PVS negamax, iterative deepening, aspiration windows, quiescence, transposition table, null move, LMR, futility pruning, killers and history. |
+| **NNUE** | Neural network + Alpha-Beta | The alpha-beta search with a 768→2×256→1 (SCReLU) NNUE in place of the classical evaluation. |
 
-### La escalera Elo
+### The Elo ladder
 
-Torneo todos contra todos con `chess_cli tournament`: 30 partidas por emparejamiento
-(1350 en total) a 1000 ms por jugada, desde aperturas aleatorias de 6 medias jugadas que se juegan con
-ambos colores. El Elo se estima por máxima verosimilitud (Bradley-Terry) y es relativo: el motor aleatorio
-vale 0, así que no es comparable con el Elo FIDE.
+Round robin with `chess_cli tournament`: 30 games per pairing (1350 in total) at 1000 ms per move, from
+random 6-ply openings played with both colours. Elo is estimated by maximum likelihood (Bradley-Terry)
+and is relative: the random engine is worth 0, so it cannot be compared with FIDE Elo.
 
-| # | Motor | Elo | Puntos | % |
+| # | Engine | Elo | Points | % |
 |---|---|---|---|---|
-| 1 | **NNUE** | 1730 | 262,5 / 270 | 97,2 % |
-| 2 | **Evolutivo** | 1422 | 218 / 270 | 80,7 % |
-| 3 | **Alpha-Beta** | 1388 | 212 / 270 | 78,5 % |
-| 4 | **Cazamates** | 1343 | 204 / 270 | 75,6 % |
-| 5 | **AlphaZero-lite** | 934 | 133 / 270 | 49,3 % |
-| 6 | **MCTS** | 894 | 126 / 270 | 46,7 % |
-| 7 | **Minimax** | 726 | 96,5 / 270 | 35,7 % |
-| 8 | **Intuición** | 511 | 62 / 270 | 23 % |
-| 9 | **Greedy** | 302 | 33,5 / 270 | 12,4 % |
-| 10 | **Aleatorio** | 0 | 2,5 / 270 | 0,9 % |
+| 1 | **NNUE** | 1730 | 262.5 / 270 | 97.2% |
+| 2 | **Evolved** | 1422 | 218 / 270 | 80.7% |
+| 3 | **Alpha-Beta** | 1388 | 212 / 270 | 78.5% |
+| 4 | **Mate Hunter** | 1343 | 204 / 270 | 75.6% |
+| 5 | **AlphaZero-lite** | 934 | 133 / 270 | 49.3% |
+| 6 | **MCTS** | 894 | 126 / 270 | 46.7% |
+| 7 | **Minimax** | 726 | 96.5 / 270 | 35.7% |
+| 8 | **Intuition** | 511 | 62 / 270 | 23% |
+| 9 | **Greedy** | 302 | 33.5 / 270 | 12.4% |
+| 10 | **Random** | 0 | 2.5 / 270 | 0.9% |
 
-Lo que dicen los enfrentamientos directos:
+What the head-to-head results say:
 
-- **La NNUE domina**: +27 =0 −3 contra el Alpha-Beta clásico con exactamente la misma búsqueda. Solo
-  cambia la evaluación, aprendida en tres rondas de autojuego.
-- **La evolución supera a la evaluación escrita a mano**: Evolutivo gana al Alpha-Beta clásico por
-  +14 =8 −8 partiendo de pesos aleatorios.
-- **La búsqueda es lo que hace fuerte a la red**: Intuición, la misma red de AlphaZero-lite sin árbol, pierde
-  +0 =0 −30 contra él.
-- **AlphaZero-lite gana al MCTS clásico** (+15 =4 −11), porque la red sustituye a las simulaciones,
-  pero cae contra la búsqueda alfa-beta (+0 =1 −29): en una CPU evalúa unas 500 posiciones por
-  segundo frente a los millones del alfa-beta. El AlphaZero original compensaba esa diferencia con TPUs.
-- **Cazamates** cede algo de fuerza frente a Alpha-Beta (+6 =12 −12) por dedicar la mitad del tiempo a
-  buscar mates, pero los que encuentra los juega con certeza: el mate en 3 de las posiciones de
-  entrenamiento lo demuestra con 192 nodos, donde Alpha-Beta necesita 23 285.
+- **NNUE dominates**: +27 =0 −3 against classical Alpha-Beta with exactly the same search. Only the
+  evaluation changes, learnt in three rounds of self-play.
+- **Evolution beats the hand-written evaluation**: Evolved beats classical Alpha-Beta +14 =8 −8,
+  starting from random weights.
+- **Search is what makes the network strong**: Intuition, the same AlphaZero-lite network without a
+  tree, loses +0 =0 −30 against it.
+- **AlphaZero-lite beats classical MCTS** (+15 =4 −11), because the network replaces the simulations,
+  but falls to alpha-beta search (+0 =1 −29): on a CPU it evaluates about 500 positions per second
+  against alpha-beta's millions. The original AlphaZero made up for that gap with TPUs.
+- **Mate Hunter** gives up some strength against Alpha-Beta (+6 =12 −12) by spending half its time
+  looking for mates, but the ones it finds it plays with certainty: it proves the training positions'
+  mate in 3 with 192 nodes, where Alpha-Beta needs 23,285.
 
-Un experimento que no llegó a publicarse: una **NNUE-XL** (cubos de rey, 2 × 512 neuronas y 8 cabezas de
-salida) predecía mejor los datos de entrenamiento, pero a profundidad fija empataba con la NNUE pequeña y,
-al ser más lenta por nodo (3 MB de pesos frente a 386 KB), perdía con un 31 % a igual tiempo, incluso
-entrenada con las 25,5 M posiciones. Lo más probable es que su menor error de validación saliera de
-memorizar posiciones de las mismas partidas, que caían a ambos lados de la división aleatoria.
+An experiment that never shipped: an **NNUE-XL** (king buckets, 2 × 512 neurons and 8 output heads)
+fitted the training data better, but at fixed depth it drew with the small NNUE and, being slower per
+node (3 MB of weights against 386 KB), lost with 31% at equal time, even when trained on all 25.5 M
+positions. Its lower validation error most likely came from memorising positions from the same games,
+which fell on both sides of the random split.
 
-![Selección de rival](docs/setup.png)
+![Choosing an opponent](docs/setup.png)
 
-## Arquitectura
+## Architecture
 
 ```
-                 ┌──────────────── navegador ────────────────┐
+                 ┌──────────────── browser ──────────────────┐
                  │                                           │
-  TypeScript     │  UI (tablero, paneles)  ◄──postMessage──► Web Worker
+  TypeScript     │  UI (board, panels)   ◄──postMessage──►  Web Worker
   (Vite)         │        │                                  │
-                 │   reglas (WASM)                      motores (WASM)
+                 │   rules (WASM)                       engines (WASM)
                  └────────┼──────────────────────────────────┼┘
                           │          embind (JSON)           │
   C++20          ┌────────▼──────────────────────────────────▼┐
-                 │ core/     bitboards, magics, movegen legal, FEN, Zobrist, SAN
+                 │ core/     bitboards, magics, legal movegen, FEN, Zobrist, SAN
                  │ engines/  random · greedy · policy · minimax · mcts · alphazero · pns ·
-                 │           evolved · alphabeta · nnue
-                 │ nn/       inferencia NNUE (int16) y ResNet (float, NHWC, SIMD)
+                 │           evolved · alphabeta · nnue · explainers
+                 │ nn/       NNUE (int16) and ResNet (float, NHWC, SIMD) inference
                  └────────────────────────────────────────────┘
-                          ▲ pesos embebidos en el binario
+                          ▲ weights embedded in the binary
   Python         ┌────────┴───────────────────────────────────┐
-  (PyTorch)      │ training/  nnue_train.py · az_train.py     │◄── chess_cli datagen (autojuego)
+  (PyTorch)      │ training/  nnue_train.py · az_train.py     │◄── chess_cli datagen (self-play)
                  └────────────────────────────────────────────┘
                  ┌────────────────────────────────────────────┐
-  C++            │ chess_cli evolve → nets/evolved.txt        │    algoritmo genético
+  C++            │ chess_cli evolve → nets/evolved.txt        │    genetic algorithm
                  └────────────────────────────────────────────┘
 ```
 
-- Las **reglas** se ejecutan en el hilo principal (jugadas legales, SAN, fin de partida) y los **motores**
-  en un Web Worker, porque la búsqueda bloquea. Cancelar una búsqueda es terminar el worker y crear otro.
-- Los mismos bindings se compilan **dos veces**: un módulo ligero solo con las reglas (171 KB, 68 KB con
-  gzip) para el hilo principal y el completo, con los motores y sus redes (1,7 MB), para el worker. Junto
-  con los números mágicos precalculados, la página de juego pasó de 46 a 87 en el rendimiento de
-  Lighthouse en móvil.
-- Las **redes** se convierten en arrays de bytes al compilar (`cmake/embed.cmake`), así que el `.wasm`
-  ya las lleva dentro. Con SIMD de 128 bits la inferencia en el navegador va casi a la velocidad nativa.
+- The **rules** run on the main thread (legal moves, SAN, game end) and the **engines** in a Web
+  Worker, because search blocks. Cancelling a search means terminating the worker and starting another.
+- The same bindings are compiled **twice**: a light rules-only module (171 KB, 68 KB gzipped) for the
+  main thread and the full one, with the engines and their networks (1.7 MB), for the worker. Together
+  with precomputed magic numbers, this took the play page from 46 to 87 in Lighthouse's mobile
+  performance score.
+- The **networks** are turned into byte arrays at build time (`cmake/embed.cmake`), so the `.wasm`
+  already carries them. With 128-bit SIMD, inference in the browser runs at close to native speed.
+- The **interface language** is chosen once per page load (saved choice, otherwise the browser's) and
+  every module reads its texts from a typed dictionary; switching language saves it and reloads.
 
-## Entrenamiento
+## Training
 
-Todo el pipeline es propio, sin datos externos:
+The whole pipeline is home-made, with no external data:
 
-1. **Generación de datos** (`chess_cli datagen`): el motor juega contra sí mismo en paralelo (24 hilos)
-   desde aperturas aleatorias y guarda posiciones con la puntuación de la búsqueda y el resultado final.
-2. **NNUE** (`training/nnue_train.py`): 768 entradas (pieza × casilla por perspectiva), capa de 256
-   neuronas por bando y salida SCReLU. Objetivo: mezcla de la evaluación y el resultado (WDL). Se exporta
-   cuantizada (int16) y la paridad entre PyTorch y C++ se comprueba con `--check-fen`.
-   - Ronda 1: 7,7 M posiciones del Alpha-Beta clásico → igualada con su maestro.
-   - Ronda 2: +7,8 M posiciones jugadas por la propia NNUE → ≈ +137 Elo sobre el Alpha-Beta clásico.
-   - Ronda 3: +10 M posiciones de la NNUE de la ronda 2 a 20 000 nodos por jugada → 71,5 % contra la
-     ronda 2 en 100 partidas a 400 ms (≈ +160 Elo).
-3. **AlphaZero-lite** (`training/az_train.py`): ResNet de 529 k parámetros entrenada de forma supervisada
-   con 8 M posiciones (política = jugada elegida por la búsqueda, valor = resultado + evaluación). La
-   política acierta la jugada del motor en el 41,7 % de las posiciones de validación.
-4. **Evolutivo** (`chess_cli evolve`): 48 genomas aleatorios de 45 pesos (material de medio juego y final,
-   escala de las tablas pieza-casilla, estructura de peones, torres, movilidad, seguridad del rey). En cada
-   una de las 200 generaciones, cada genoma juega partidas cortas a 2 500 nodos por jugada contra seis
-   rivales al azar de la población. Selección por torneo,
-   cruce uniforme, mutación gaussiana que se enfría y elitismo. Cada 10 generaciones el mejor genoma se
-   mide contra la evaluación clásica: empieza con un 28 % y termina en torno al 55 %, con valores de
-   pieza coherentes (P 134 · C 517 · A 565 · T 675 · D 1393) que nadie le ha dicho.
+1. **Data generation** (`chess_cli datagen`): the engine plays itself in parallel (24 threads) from
+   random openings and stores positions with the search score and the final result.
+2. **NNUE** (`training/nnue_train.py`): 768 inputs (piece × square per perspective), a 256-neuron layer
+   per side and an SCReLU output. Target: a blend of the evaluation and the result (WDL). It is exported
+   quantised (int16), and PyTorch/C++ parity is checked with `--check-fen`.
+   - Round 1: 7.7 M positions from classical Alpha-Beta → on par with its teacher.
+   - Round 2: +7.8 M positions played by the NNUE itself → ≈ +137 Elo over classical Alpha-Beta.
+   - Round 3: +10 M positions from the round-2 NNUE at 20,000 nodes per move → 71.5% against round 2
+     over 100 games at 400 ms (≈ +160 Elo).
+3. **AlphaZero-lite** (`training/az_train.py`): a 529 k-parameter ResNet trained with supervision on
+   8 M positions (policy = the move the search chose, value = result + evaluation). The policy matches
+   the engine's move in 41.7% of validation positions.
+4. **Evolved** (`chess_cli evolve`): 48 random genomes of 45 weights (middlegame and endgame material,
+   piece-square table scale, pawn structure, rooks, mobility, king safety). In each of 200 generations,
+   every genome plays short games at 2,500 nodes per move against six random opponents from the
+   population. Tournament selection, uniform crossover, cooling Gaussian mutation and elitism. Every 10
+   generations the best genome is measured against the classical evaluation: it starts at 28% and ends
+   around 55%, with sensible piece values (P 134 · N 517 · B 565 · R 675 · Q 1393) nobody told it.
 
 ```bash
 chess_cli datagen --out training/data/positions.bin --games 80000 --threads 23 --nodes 8000
@@ -171,18 +181,18 @@ python training/az_train.py --data training/data/policy.bin --out nets/default.a
 chess_cli evolve --pop 48 --gens 200 --games 6 --nodes 2500 --out nets/evolved.txt --log web/src/data/evolution.json
 ```
 
-## Compilar y ejecutar
+## Build and run
 
-Requisitos: CMake ≥ 3.20, un compilador C++20 (clang, GCC o MSVC), [Emscripten](https://emscripten.org)
-para la web, Node.js y, para entrenar, Python con PyTorch.
+Requirements: CMake ≥ 3.20, a C++20 compiler (clang, GCC or MSVC), [Emscripten](https://emscripten.org)
+for the web, Node.js and, for training, Python with PyTorch.
 
 ```bash
-# Herramientas nativas y tests
+# Native tools and tests
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build --output-on-failure
 
-# Módulo WebAssembly (se genera en web/src/wasm)
+# WebAssembly module (written to web/src/wasm)
 emcmake cmake -S . -B build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-wasm
 
@@ -190,57 +200,59 @@ cmake --build build-wasm
 cd web && npm install && npm run dev
 ```
 
-### Herramienta de línea de comandos
+### Command-line tool
 
 ```bash
-chess_cli perft 6                                   # 119 060 324 nodos
-chess_cli search nnue --movetime 2000 --fen "..."   # análisis con cualquier motor
+chess_cli perft 6                                   # 119,060,324 nodes
+chess_cli search nnue --movetime 2000 --fen "..."   # analysis with any engine
 chess_cli match nnue alphabeta --games 40 --movetime 100
-chess_cli eval "r3k2r/p1ppqpb1/..."                 # evaluación clásica, NNUE y evolutiva
-chess_cli chess960 518                              # FEN de la posición Chess960 nº 518
-chess_cli tournament --games 30 --movetime 1000     # escalera Elo → web/src/data/results.json
+chess_cli eval "r3k2r/p1ppqpb1/..."                 # classical, NNUE and evolved evaluation
+chess_cli chess960 518                              # FEN of Chess960 position no. 518
+chess_cli tournament --games 30 --movetime 1000     # Elo ladder → web/src/data/results.json
 ```
 
 ## Tests
 
-- **Perft** sobre las seis posiciones de referencia de chessprogramming.org (enroques, al paso,
-  promociones, clavadas) y cinco posiciones de Chess960, coherencia del hash Zobrist incremental, FEN
-  (X-FEN y Shredder-FEN), SAN y fin de partida.
-- **Motores**: todos devuelven jugadas legales sin alterar la posición y encuentran mates conocidos;
-  Cazamates demuestra mates en 1, 3 y 5 medias jugadas con su longitud exacta y no "demuestra" nada
-  en la posición inicial.
-- **NNUE**: el acumulador incremental coincide exactamente con el recálculo completo en miles de
-  posiciones aleatorias.
-- **Web, tests unitarios (Vitest)**: notación española e inglesa del modo a ciegas, reloj con
-  temporizadores simulados, persistencia de las opciones y resultados del torneo.
-- **Web, extremo a extremo (Playwright)**: intro, navegación, opciones de partida, pistas, deshacer,
-  derrota por tiempo con reloj simulado, modo a ciegas con voz simulada, enroque de Chess960 arrastrando,
-  desbordamiento en móvil de cada página y partida **sin conexión**. Cualquier error de consola hace
-  fallar la prueba.
-- **CI** con GitHub Actions: tests nativos; compilación WebAssembly, tests unitarios y de extremo a
-  extremo de la web; auditoría **Lighthouse** (accesibilidad ≥ 95) y despliegue automático en GitHub Pages.
+- **Perft** on chessprogramming.org's six reference positions (castling, en passant, promotions, pins)
+  and five Chess960 positions, incremental Zobrist hash consistency, FEN (X-FEN and Shredder-FEN), SAN
+  and game end.
+- **Engines**: all return legal moves without altering the position and find known mates; Mate Hunter
+  proves mates in 1, 3 and 5 plies with their exact length and "proves" nothing in the starting position.
+- **NNUE**: the incremental accumulator matches a full recomputation exactly over thousands of random
+  positions.
+- **Explainers**: the alpha-beta tree gives the same value as minimax, move ordering changes the nodes
+  visited, and the MCTS snapshots and NNUE contributions are consistent.
+- **Web unit tests (Vitest)**: blindfold Spanish and English notation, the clock with fake timers,
+  option persistence, tournament results, PGN parsing, move classification and dictionaries with the
+  same shape in both languages.
+- **Web end-to-end tests (Playwright)**: intro, navigation, game options, hints, takebacks, loss on time
+  with a fake clock, blindfold mode with fake speech, Chess960 castling by dragging, game review,
+  explainers, mobile overflow on every page, an **offline** game, and not a single Spanish word with an
+  English browser. Any console error fails the test.
+- **CI** with GitHub Actions: native tests; WebAssembly build, web unit and end-to-end tests; a
+  **Lighthouse** audit (accessibility ≥ 95); and automatic deployment to GitHub Pages.
 
 ```bash
 cd web
-npm test            # tests unitarios
-npm run build       # requiere el módulo WebAssembly compilado
-npm run test:e2e    # Playwright contra la versión compilada
+npm test            # unit tests
+npm run build       # needs the compiled WebAssembly module
+npm run test:e2e    # Playwright against the built site
 ```
 
-## Estructura
+## Layout
 
 ```
-core/       reglas: bitboards, ataques (magic bitboards), posición, generador legal, fin de partida
-engines/    los diez motores, evaluación clásica y evolutiva, tabla de transposición
-nn/         inferencia NNUE y ResNet
-bindings/   interfaz embind para WebAssembly
+core/       rules: bitboards, attacks (magic bitboards), position, legal generator, game end
+engines/    the ten engines, classical and evolved evaluation, transposition table, explainers
+nn/         NNUE and ResNet inference
+bindings/   embind interface for WebAssembly
 cli/        chess_cli: perft, search, match, eval, datagen, evolve, tournament, chess960
-tests/      tests del núcleo y de los motores (C++)
-training/   scripts de entrenamiento en PyTorch
-nets/       redes entrenadas (embebidas en el binario al compilar)
-web/        interfaz en TypeScript + Vite; web/tests con los tests unitarios y de extremo a extremo
+tests/      core and engine tests (C++)
+training/   PyTorch training scripts
+nets/       trained networks (embedded in the binary at build time)
+web/        TypeScript + Vite interface; web/tests holds the unit and end-to-end tests
 ```
 
-## Créditos
+## Credits
 
-Piezas «cburnett» de Colin M. L. Burnett (GPLv2+ / CC BY-SA 3.0), vía lichess.
+"cburnett" pieces by Colin M. L. Burnett (GPLv2+ / CC BY-SA 3.0), via lichess.
