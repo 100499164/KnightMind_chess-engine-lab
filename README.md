@@ -1,12 +1,17 @@
 # ♞ KnightMind · laboratorio de motores de ajedrez
 
+[![CI](https://github.com/100499164/ChessEngine/actions/workflows/ci.yml/badge.svg)](https://github.com/100499164/ChessEngine/actions/workflows/ci.yml)
+[![Deploy](https://github.com/100499164/ChessEngine/actions/workflows/deploy.yml/badge.svg)](https://github.com/100499164/ChessEngine/actions/workflows/deploy.yml)
+
 Juega al ajedrez en el navegador contra **diez motores escritos desde cero en C++**, cada uno con una
 técnica distinta: desde una jugada al azar hasta una búsqueda alfa-beta con red neuronal NNUE, un MCTS
 al estilo AlphaZero, una búsqueda que *demuestra* mates y una evaluación descubierta por un algoritmo
 genético. Los motores se compilan a **WebAssembly** y se ejecutan en un Web Worker, así que todo
 funciona en el navegador, sin servidor.
 
-**[▶ Jugar online](https://100499164.github.io/ChessEngine/)**
+**[▶ Jugar online](https://100499164.github.io/ChessEngine/)** · se puede instalar como app y funciona sin conexión
+
+![La intro: unos láseres trazan el tablero, se alza la escalera Elo de los motores, se juegan unas jugadas y aparece KnightMind](docs/intro.webp)
 
 ![Página de inicio con una partida en directo entre dos motores](docs/screenshot.png)
 
@@ -37,6 +42,8 @@ funciona en el navegador, sin servidor.
 - **Tablero hecho a mano**: arrastrar y soltar o clic-clic, animaciones, promoción, cuatro temas, sonidos
   sintetizados con WebAudio, historial navegable, exportar PGN/FEN y diseño adaptable a móvil.
 - **Núcleo de reglas verificado con perft**, con bitboards y magic bitboards, también en Chess960.
+- **App instalable que funciona sin conexión** (PWA): un service worker escrito a mano guarda la web
+  entera, motores y redes incluidos, en la primera visita.
 
 ![Partida motor contra motor con el análisis en directo](docs/play.png)
 
@@ -125,6 +132,10 @@ memorizar posiciones de las mismas partidas, que caían a ambos lados de la divi
 
 - Las **reglas** se ejecutan en el hilo principal (jugadas legales, SAN, fin de partida) y los **motores**
   en un Web Worker, porque la búsqueda bloquea. Cancelar una búsqueda es terminar el worker y crear otro.
+- Los mismos bindings se compilan **dos veces**: un módulo ligero solo con las reglas (171 KB, 68 KB con
+  gzip) para el hilo principal y el completo, con los motores y sus redes (1,7 MB), para el worker. Junto
+  con los números mágicos precalculados, la página de juego pasó de 46 a 87 en el rendimiento de
+  Lighthouse en móvil.
 - Las **redes** se convierten en arrays de bytes al compilar (`cmake/embed.cmake`), así que el `.wasm`
   ya las lleva dentro. Con SIMD de 128 bits la inferencia en el navegador va casi a la velocidad nativa.
 
@@ -200,7 +211,21 @@ chess_cli tournament --games 30 --movetime 1000     # escalera Elo → web/src/d
   en la posición inicial.
 - **NNUE**: el acumulador incremental coincide exactamente con el recálculo completo en miles de
   posiciones aleatorias.
-- **CI** con GitHub Actions: tests nativos en cada push y despliegue automático en GitHub Pages.
+- **Web, tests unitarios (Vitest)**: notación española e inglesa del modo a ciegas, reloj con
+  temporizadores simulados, persistencia de las opciones y resultados del torneo.
+- **Web, extremo a extremo (Playwright)**: intro, navegación, opciones de partida, pistas, deshacer,
+  derrota por tiempo con reloj simulado, modo a ciegas con voz simulada, enroque de Chess960 arrastrando,
+  desbordamiento en móvil de cada página y partida **sin conexión**. Cualquier error de consola hace
+  fallar la prueba.
+- **CI** con GitHub Actions: tests nativos; compilación WebAssembly, tests unitarios y de extremo a
+  extremo de la web; auditoría **Lighthouse** (accesibilidad ≥ 95) y despliegue automático en GitHub Pages.
+
+```bash
+cd web
+npm test            # tests unitarios
+npm run build       # requiere el módulo WebAssembly compilado
+npm run test:e2e    # Playwright contra la versión compilada
+```
 
 ## Estructura
 
@@ -210,10 +235,10 @@ engines/    los diez motores, evaluación clásica y evolutiva, tabla de transpo
 nn/         inferencia NNUE y ResNet
 bindings/   interfaz embind para WebAssembly
 cli/        chess_cli: perft, search, match, eval, datagen, evolve, tournament, chess960
-tests/      tests del núcleo y de los motores
+tests/      tests del núcleo y de los motores (C++)
 training/   scripts de entrenamiento en PyTorch
 nets/       redes entrenadas (embebidas en el binario al compilar)
-web/        interfaz en TypeScript + Vite
+web/        interfaz en TypeScript + Vite; web/tests con los tests unitarios y de extremo a extremo
 ```
 
 ## Créditos
