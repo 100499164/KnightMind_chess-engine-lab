@@ -27,6 +27,10 @@ export interface WasmSearcher {
     depth: number,
     onInfo: (json: string) => void,
   ): string;
+  /** Mejor y segunda mejor jugada con NNUE (engines/analysis.h); devuelve JSON. */
+  analyze(startFen: string, moves: string, firstMs: number, secondMs: number): string;
+  /** Hechos objetivos de una jugada; las líneas son UCI separadas por espacios. Devuelve JSON. */
+  facts(startFen: string, moves: string, played: string, bestPv: string, replyPv: string): string;
   delete(): void;
 }
 

@@ -4,7 +4,9 @@ import createChessModule, { type ChessModule, type WasmSearcher } from '../wasm/
 export type WorkerRequest =
   | { type: 'search'; id: number; startFen: string; moves: string; engine: string; movetimeMs: number; depth: number }
   | { type: 'newGame' }
-  | { type: 'explain'; id: number; kind: string; fen: string; a: number; b: number };
+  | { type: 'explain'; id: number; kind: string; fen: string; a: number; b: number }
+  | { type: 'analyze'; id: number; startFen: string; moves: string; firstMs: number; secondMs: number }
+  | { type: 'facts'; id: number; startFen: string; moves: string; played: string; bestPv: string; replyPv: string };
 
 export type WorkerResponse =
   | { type: 'ready' }
@@ -25,8 +27,13 @@ function handle(msg: WorkerRequest) {
     searcher.newGame();
     return;
   }
-  if (msg.type === 'explain') {
-    const result = wasm!.explainJson(msg.kind, msg.fen, msg.a, msg.b);
+  if (msg.type === 'explain' || msg.type === 'analyze' || msg.type === 'facts') {
+    const result =
+      msg.type === 'explain'
+        ? wasm!.explainJson(msg.kind, msg.fen, msg.a, msg.b)
+        : msg.type === 'analyze'
+          ? searcher.analyze(msg.startFen, msg.moves, msg.firstMs, msg.secondMs)
+          : searcher.facts(msg.startFen, msg.moves, msg.played, msg.bestPv, msg.replyPv);
     ctx.postMessage({ type: 'result', id: msg.id, result } satisfies WorkerResponse);
     return;
   }

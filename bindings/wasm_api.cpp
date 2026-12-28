@@ -21,6 +21,7 @@
 #include "core/position.h"
 #ifndef CHESS_RULES_ONLY
 #include "engines/engine.h"
+#include "engines/analysis.h"
 #include "engines/explain.h"
 #endif
 
@@ -232,6 +233,27 @@ public:
         return "{\"best\":" + jsonString(pos.toUci(best)) + ",\"san\":" + jsonString(pos.toSan(best)) + "}";
     }
 
+    // Mejor y segunda mejor jugada con NNUE (engines/analysis.h), para revisar partidas
+    std::string analyze(const std::string& startFen, const std::string& moves, int firstMs, int secondMs) {
+        Position pos;
+        if (!replay(pos, startFen, moves)) return "{\"error\":\"invalid position\"}";
+        return analysis::analyzePosition(*get("nnue"), pos, firstMs, secondMs);
+    }
+
+    // Hechos de jugar `played` en la posición; `bestPv` y `replyPv` son listas UCI separadas por espacios
+    std::string facts(const std::string& startFen, const std::string& moves, const std::string& played,
+                      const std::string& bestPv, const std::string& replyPv) {
+        Position pos;
+        if (!replay(pos, startFen, moves)) return "{\"error\":\"invalid position\"}";
+        const Move m = pos.parseUci(played);
+        if (!m) return "{\"error\":\"illegal move\"}";
+        const std::vector<Move> best = analysis::parseLine(pos, bestPv);
+        pos.makeMove(m);
+        const std::vector<Move> reply = analysis::parseLine(pos, replyPv);
+        pos.unmakeMove(m);
+        return analysis::moveFacts(pos, m, best, reply);
+    }
+
 private:
     // Cada motor se crea una vez y se reutiliza (conserva su tabla de transposición entre jugadas)
     Engine* get(const std::string& id) {
@@ -293,7 +315,9 @@ EMSCRIPTEN_BINDINGS(chess) {
     emscripten::class_<Searcher>("Searcher")
         .constructor<>()
         .function("newGame", &Searcher::newGame)
-        .function("search", &Searcher::search);
+        .function("search", &Searcher::search)
+        .function("analyze", &Searcher::analyze)
+        .function("facts", &Searcher::facts);
 
     emscripten::function("enginesJson", &enginesJson);
     emscripten::function("explainJson", &explainJson);
