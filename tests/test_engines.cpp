@@ -5,6 +5,7 @@
 #include <string>
 
 #include "core/movegen.h"
+#include "engines/analysis.h"
 #include "engines/engine.h"
 #include "engines/explain.h"
 #include "engines/nnue_engine.h"
@@ -233,6 +234,65 @@ void testExplainers() {
     }
 }
 
+void testExcludedRootMoves() {
+    NnueEngine engine;
+    Position pos;
+    SearchLimits limits;
+    limits.depth = 6;
+    const Move best = engine.search(pos, limits, nullptr);
+    limits.excluded = {best};
+    const Move second = engine.search(pos, limits, nullptr);
+    check(second && second != best && isLegal(pos, second), "excluir la mejor jugada da otra jugada legal");
+    // Si se excluyen todas menos una, es la que se juega
+    MoveList moves;
+    generateLegal(pos, moves);
+    limits.excluded.assign(moves.begin() + 1, moves.end());
+    check(engine.search(pos, limits, nullptr) == moves[0], "solo queda la jugada no excluida");
+    limits.excluded.assign(moves.begin(), moves.end());
+    check(!engine.search(pos, limits, nullptr), "todas excluidas: no hay jugada");
+    check(pos.fen() == kStartFen, "la búsqueda con exclusiones deja la posición intacta");
+}
+
+void testMoveFacts() {
+    auto facts = [](const std::string& fen, const std::string& uci, const std::string& bestPv = "") {
+        Position pos(fen);
+        const Move m = pos.parseUci(uci);
+        const std::string json = analysis::moveFacts(pos, m, analysis::parseLine(pos, bestPv), {});
+        check(pos.fen() == fen, "los hechos dejan la posición intacta: " + fen);
+        return json;
+    };
+    auto seeOf = [](const std::string& fen, const std::string& uci) {
+        Position pos(fen);
+        return analysis::see(pos, pos.parseUci(uci));
+    };
+    check(seeOf("4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1", "e4d5") == 100, "SEE: peón sin defensa");
+    check(seeOf("4k3/2p5/3p4/8/4N3/8/8/4K3 w - - 0 1", "e4d6") == -200, "SEE: caballo por peón defendido");
+    check(seeOf("4k3/8/3r4/8/3R4/8/3R4/4K3 w - - 0 1", "d4d6") == 500, "SEE: torre sin defensa");
+    check(seeOf("3rk3/8/3r4/8/3R4/8/3R4/4K3 w - - 0 1", "d4d6") == 500, "SEE: torres dobladas por los dos lados");
+
+    const std::string queen = facts("4k3/8/4p3/8/8/8/8/3QK3 w - - 0 1", "d1d5");
+    check(queen.find(R"("hangs":[{"piece":"q","square":"d5")") != std::string::npos, "la dama queda colgando");
+    const std::string fork = facts("r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1", "b5c7");
+    check(fork.find(R"("fork":[{)") != std::string::npos && fork.find(R"("check":true)") != std::string::npos,
+          "horquilla de caballo al rey y la torre");
+    check(fork.find(R"("hangs":[])") != std::string::npos, "el caballo de la horquilla no cuelga");
+    const std::string greek = facts("rnbq1rk1/pppn1ppp/4p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 1", "d3h7");
+    check(greek.find(R"("sacrifice":{"piece":"b")") != std::string::npos, "el regalo griego es un sacrificio");
+    const std::string trade = facts("4k3/8/3n4/8/4N3/8/8/4K3 w - - 0 1", "e4d6");
+    check(trade.find(R"("sacrifice":null)") != std::string::npos && trade.find(R"("hangs":[])") != std::string::npos,
+          "capturar una pieza sin defensa no es sacrificio ni la deja colgando");
+    const std::string missed = facts("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4", "d2d3", "h5f7");
+    check(missed.find(R"("bestGain":100)") != std::string::npos, "la mejor línea gana el peón de f7");
+
+    // Mejor y segunda mejor jugada
+    NnueEngine engine;
+    Position pos("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4");
+    const std::string json = analysis::analyzePosition(engine, pos, 300, 150);
+    check(json.find(R"("uci":"h5f7","san":"Qxf7#")") != std::string::npos, "la mejor es Qxf7#");
+    check(json.find(R"("mate":1)") != std::string::npos, "mate en 1");
+    check(json.find(R"("second":{"uci":)") != std::string::npos, "hay segunda mejor jugada");
+}
+
 int main() {
     initTables();
     std::cout << "Tests de motores\n";
@@ -242,6 +302,8 @@ int main() {
     testProofNumberSearch();
     testNnueIncremental();
     testExplainers();
+    testExcludedRootMoves();
+    testMoveFacts();
     if (failures) {
         std::cerr << failures << " fallo(s)\n";
         return EXIT_FAILURE;
