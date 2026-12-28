@@ -10,6 +10,7 @@ import './styles/pages.css';
 import './styles/mascot.css';
 import './styles/intro.css';
 import './styles/review.css';
+import './styles/explainers.css';
 
 import { App } from './app';
 import { mascotSvg, type Mood } from './brand/mascot';
@@ -18,6 +19,7 @@ import { Rules, START_FEN } from './engine/rules';
 import { loadSettings } from './game/settings';
 import { LandingPage } from './pages/landing';
 import { renderEnginePage, renderEnginesIndex } from './pages/engines';
+import { Explainer } from './pages/explainers';
 import { REVIEW_HANDOFF_KEY, ReviewPage } from './pages/review';
 import { SetupDialog, type SetupOptions } from './pages/setup';
 import { navigate, onRouteChange, type Route } from './router';
@@ -129,6 +131,7 @@ function main() {
   setupTheme();
   const landing = new LandingPage($('#view-home'));
   const reviewPage = new ReviewPage($('#view-review'), () => Rules.create());
+  let explainer: Explainer | null = null;
   let firstPlay = true;
   let firstRoute = true;
   // La presentación sale al entrar por la portada, una vez por sesión, y se puede repetir desde el pie
@@ -143,6 +146,8 @@ function main() {
     document.querySelectorAll<HTMLElement>('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === navKey));
     if (route.view !== 'home') landing.leave();
     if (route.view !== 'review') reviewPage.leave();
+    explainer?.dispose();
+    explainer = null;
     const wasFirst = firstRoute;
     firstRoute = false;
 
@@ -154,10 +159,16 @@ function main() {
         renderEnginesIndex($('#view-engines'));
         window.scrollTo({ top: 0 });
         break;
-      case 'engine':
-        if (!renderEnginePage($('#view-engine'), route.id)) navigate('#/motores');
+      case 'engine': {
+        if (!renderEnginePage($('#view-engine'), route.id)) {
+          navigate('#/motores');
+          break;
+        }
+        const section = document.querySelector<HTMLElement>('#explainer');
+        if (section) explainer = new Explainer(section, route.id, () => Rules.create());
         window.scrollTo({ top: 0 });
         break;
+      }
       case 'review':
         window.scrollTo({ top: 0 });
         void reviewPage.enter();

@@ -1,5 +1,6 @@
 // Índice de motores (#/motores) y ficha de cada uno (#/motores/:id).
 import { ENGINE_CONTENT, contentFor, type EngineContent } from '../data/engines';
+import { explainerSection } from './explainers';
 import evolution from '../data/evolution.json';
 import { MAX_ELO, RESULTS, resultFor } from '../data/results';
 import { metaFor } from '../engine/meta';
@@ -78,6 +79,8 @@ export function renderEnginePage(root: HTMLElement, id: string): boolean {
           <pre><code>${escape(e.pseudo)}</code></pre>
         </aside>
       </section>
+
+      ${explainerSection(id)}
 
       <nav class="container engine-pager">
         ${prev ? pagerLink(prev, 'Anterior', 'prev') : '<span></span>'}
