@@ -1,4 +1,5 @@
 // Diálogo de nueva partida en cuatro pasos: modo y rival, tiempo, ayudas y posición inicial.
+import { fmt, t } from '../i18n';
 import { mascotSvg } from '../brand/mascot';
 import { contentFor } from '../data/engines';
 import { TRAINING_POSITIONS, type TrainingPosition } from '../data/positions';
@@ -28,7 +29,7 @@ export interface SetupOptions {
   white?: string;
 }
 
-const STEPS = ['Modo y rival', 'Tiempo', 'Ayudas', 'Posición'] as const;
+const STEPS = t.setup.steps;
 
 export class SetupDialog {
   private readonly dialog: HTMLDialogElement;
@@ -81,7 +82,7 @@ export class SetupDialog {
             <span class="engine-family">${m.family}</span>
             <span class="engine-name">${e.name}</span>
             <span class="engine-desc">${contentFor(e.id)?.tagline ?? e.description}</span>
-            <span class="strength" title="Elo relativo en el torneo (aleatorio = 0)">
+            <span class="strength" title="${t.setup.strengthTitle}">
               <span class="strength-bar"><i style="width:${elo > 0 ? Math.max(3, (elo / MAX_ELO) * 100) : 3}%"></i></span>
               <span class="num">${elo >= 0 ? `${elo} Elo` : '—'}</span>
             </span>
@@ -97,7 +98,7 @@ export class SetupDialog {
       .join('');
     const groups = [...new Set(TRAINING_POSITIONS.map((p) => p.group))]
       .map(
-        (g) => `<div class="training-group"><span class="panel-title">${g}</span>${TRAINING_POSITIONS.filter((p) => p.group === g)
+        (g) => `<div class="training-group"><span class="panel-title">${t.positions.groups[g]}</span>${TRAINING_POSITIONS.filter((p) => p.group === g)
           .map((p) => `<button type="button" class="training-item" data-training="${p.id}"><b>${p.title}</b><span>${p.goal}</span></button>`)
           .join('')}</div>`,
       )
@@ -106,7 +107,7 @@ export class SetupDialog {
     return `
       <form method="dialog" class="setup-form">
         <aside class="setup-aside">
-          <h2><span class="setup-mascot">${mascotSvg({ mood: 'focus' })}</span>Nueva partida</h2>
+          <h2><span class="setup-mascot">${mascotSvg({ mood: 'focus' })}</span>${t.setup.title}</h2>
           <ol class="steps">${STEPS.map((s, i) => `<li><button type="button" data-step="${i}"><span class="num">${i + 1}</span>${s}</button></li>`).join('')}</ol>
           <div class="setup-summary" id="setup-summary"></div>
         </aside>
@@ -114,105 +115,105 @@ export class SetupDialog {
         <div class="setup-main">
           <section class="setup-step" data-panel-step="0">
             <div class="segmented">
-              <button type="button" class="seg" data-mode="hve">Contra un motor</button>
-              <button type="button" class="seg" data-mode="blind">A ciegas</button>
-              <button type="button" class="seg" data-mode="eve">Motor contra motor</button>
+              <button type="button" class="seg" data-mode="hve">${t.setup.modeHve}</button>
+              <button type="button" class="seg" data-mode="blind">${t.setup.modeBlind}</button>
+              <button type="button" class="seg" data-mode="eve">${t.setup.modeEve}</button>
             </div>
             <div data-mode-panel="blind">
-              <p class="setup-note">Sin tablero ni lista de jugadas: el motor te dice su jugada y tú escribes la tuya. El tablero aparece al terminar.</p>
-              <h3>Notación</h3>
+              <p class="setup-note">${t.setup.blindNote}</p>
+              <h3>${t.setup.notation}</h3>
               <div class="segmented">
-                <button type="button" class="seg" data-notation="es">Española · C A T D R</button>
-                <button type="button" class="seg" data-notation="en">Inglesa · N B R Q K</button>
+                <button type="button" class="seg" data-notation="es">${t.setup.notationEs}</button>
+                <button type="button" class="seg" data-notation="en">${t.setup.notationEn}</button>
               </div>
               <div class="switch-grid blind-switches">
-                <label class="switch"><span>Leer las jugadas en voz alta</span><input type="checkbox" id="blind-voice" /></label>
-                <label class="switch"><span>Autocompletar jugadas legales</span><input type="checkbox" id="blind-autocomplete" /></label>
+                <label class="switch"><span>${t.setup.voice}</span><input type="checkbox" id="blind-voice" /></label>
+                <label class="switch"><span>${t.setup.autocomplete}</span><input type="checkbox" id="blind-autocomplete" /></label>
               </div>
             </div>
             <div data-mode-panel="hve blind">
-              <h3>Elige rival</h3>
+              <h3>${t.setup.chooseRival}</h3>
               <div class="engine-cards">${cards}</div>
-              <h3>Juegas con</h3>
+              <h3>${t.setup.playAs}</h3>
               <div class="segmented" id="color-choice">
-                <button type="button" class="seg" data-color="white">Blancas</button>
-                <button type="button" class="seg" data-color="random">Al azar</button>
-                <button type="button" class="seg" data-color="black">Negras</button>
+                <button type="button" class="seg" data-color="white">${t.common.white}</button>
+                <button type="button" class="seg" data-color="random">${t.setup.random}</button>
+                <button type="button" class="seg" data-color="black">${t.common.black}</button>
               </div>
             </div>
             <div data-mode-panel="eve">
               <div class="eve-grid">
-                <label>Blancas<select id="eve-white">${options}</select></label>
-                <span class="vs">contra</span>
-                <label>Negras<select id="eve-black">${options}</select></label>
+                <label>${t.common.white}<select id="eve-white">${options}</select></label>
+                <span class="vs">${t.common.vs}</span>
+                <label>${t.common.black}<select id="eve-black">${options}</select></label>
               </div>
             </div>
           </section>
 
           <section class="setup-step" data-panel-step="1">
-            <h3>Control de tiempo</h3>
+            <h3>${t.setup.clock}</h3>
             <div class="choices">${clocks}</div>
             <div class="custom-clock" id="custom-clock">
-              <label>Minutos<input type="number" id="clock-min" min="0.5" max="180" step="0.5" /></label>
-              <label>Incremento (s)<input type="number" id="clock-inc" min="0" max="60" step="1" /></label>
+              <label>${t.setup.minutes}<input type="number" id="clock-min" min="0.5" max="180" step="0.5" /></label>
+              <label>${t.setup.increment}<input type="number" id="clock-inc" min="0" max="60" step="1" /></label>
             </div>
             <div id="movetime-box">
-              <h3>Tiempo por jugada del motor <span id="movetime-label" class="num"></span></h3>
+              <h3>${t.setup.movetime} <span id="movetime-label" class="num"></span></h3>
               <input type="range" id="movetime" min="100" max="5000" step="100" />
             </div>
             <p class="setup-note" id="clock-note"></p>
           </section>
 
           <section class="setup-step" data-panel-step="2">
-            <h3>Perfil</h3>
+            <h3>${t.setup.profile}</h3>
             <div class="segmented">
-              <button type="button" class="seg" data-aid-preset="training">Entrenamiento</button>
-              <button type="button" class="seg" data-aid-preset="tournament">Torneo</button>
+              <button type="button" class="seg" data-aid-preset="training">${t.setup.training}</button>
+              <button type="button" class="seg" data-aid-preset="tournament">${t.setup.tournament}</button>
             </div>
             <div id="aids-visual">
-              <h3>Ayudas visuales</h3>
+              <h3>${t.setup.visualAids}</h3>
               <div class="switch-grid">${aids}</div>
             </div>
-            <h3>Durante la partida</h3>
+            <h3>${t.setup.duringGame}</h3>
             <div class="switch-grid">
-              <label class="switch"><span>Permitir deshacer</span><input type="checkbox" id="allow-undo" /></label>
+              <label class="switch"><span>${t.setup.allowUndo}</span><input type="checkbox" id="allow-undo" /></label>
             </div>
-            <h3>Pistas por partida</h3>
+            <h3>${t.setup.hintsPerGame}</h3>
             <div class="segmented" id="hints-choice">
-              <button type="button" class="seg" data-hints="0">Ninguna</button>
-              <button type="button" class="seg" data-hints="3">Tres</button>
-              <button type="button" class="seg" data-hints="-1">Ilimitadas</button>
+              <button type="button" class="seg" data-hints="0">${t.setup.hintsNone}</button>
+              <button type="button" class="seg" data-hints="3">${t.setup.hintsThree}</button>
+              <button type="button" class="seg" data-hints="-1">${t.setup.hintsUnlimited}</button>
             </div>
           </section>
 
           <section class="setup-step" data-panel-step="3">
             <div class="segmented">
-              <button type="button" class="seg" data-start="initial">Posición inicial</button>
+              <button type="button" class="seg" data-start="initial">${t.setup.startInitial}</button>
               <button type="button" class="seg" data-start="chess960">Chess960</button>
-              <button type="button" class="seg" data-start="training">Entrenamiento</button>
+              <button type="button" class="seg" data-start="training">${t.setup.training}</button>
               <button type="button" class="seg" data-start="fen">FEN</button>
             </div>
             <div data-start-panel="chess960">
-              <p class="setup-note">Las piezas de la primera fila se colocan al azar (alfiles en colores opuestos y el rey entre las torres): 960 posiciones posibles y nada de teoría de aperturas. Para enrocar, lleva el rey sobre la torre.</p>
+              <p class="setup-note">${t.setup.c960Note}</p>
               <div class="c960">
-                <label>Posición nº<input type="number" id="n960" min="0" max="959" step="1" /></label>
-                <button type="button" class="btn" id="n960-random">Otra al azar</button>
+                <label>${t.setup.c960Number}<input type="number" id="n960" min="0" max="959" step="1" /></label>
+                <button type="button" class="btn" id="n960-random">${t.setup.c960Random}</button>
               </div>
-              <div class="c960-rank" id="c960-rank" aria-label="Primera fila"></div>
+              <div class="c960-rank" id="c960-rank" aria-label="${t.setup.c960Rank}"></div>
             </div>
             <div data-start-panel="training" class="training-list">${groups}</div>
             <div data-start-panel="fen">
-              <h3>Posición en notación FEN</h3>
+              <h3>${t.setup.fenTitle}</h3>
               <input type="text" id="start-fen" placeholder="${START_FEN}" spellcheck="false" />
             </div>
           </section>
 
           <footer class="setup-actions">
-            <button type="button" class="btn ghost" id="setup-cancel">Cancelar</button>
+            <button type="button" class="btn ghost" id="setup-cancel">${t.setup.cancel}</button>
             <span class="spacer"></span>
-            <button type="button" class="btn" id="setup-back">Atrás</button>
-            <button type="button" class="btn" id="setup-next">Siguiente</button>
-            <button type="submit" class="btn primary">Empezar partida</button>
+            <button type="button" class="btn" id="setup-back">${t.setup.back}</button>
+            <button type="button" class="btn" id="setup-next">${t.setup.next}</button>
+            <button type="submit" class="btn primary">${t.setup.start}</button>
           </footer>
         </div>
       </form>`;
@@ -261,7 +262,7 @@ export class SetupDialog {
         this.renderRank();
       }
       this.renderSummary();
-      this.q('#movetime-label').textContent = `${(this.settings.movetimeMs / 1000).toFixed(1)} s`;
+      this.q('#movetime-label').textContent = `${fmt(this.settings.movetimeMs / 1000, 1)} s`;
     });
     this.q('#setup-cancel').addEventListener('click', () => d.close());
     this.q('#setup-back').addEventListener('click', () => this.go(-1));
@@ -313,10 +314,10 @@ export class SetupDialog {
     this.q<HTMLInputElement>('#clock-inc').value = String(s.customClock.incMs / 1000);
     this.q('#movetime-box').hidden = clockOf(s) !== null;
     this.q<HTMLInputElement>('#movetime').value = String(s.movetimeMs);
-    this.q('#movetime-label').textContent = `${(s.movetimeMs / 1000).toFixed(1)} s`;
+    this.q('#movetime-label').textContent = `${fmt(s.movetimeMs / 1000, 1)} s`;
     this.q('#clock-note').textContent = clockOf(s)
-      ? 'Con reloj, los motores reparten su tiempo: unas 1/30 partes de lo que les queda más el incremento.'
-      : 'Sin reloj nadie pierde por tiempo; el motor piensa siempre lo mismo.';
+      ? t.setup.clockNoteOn
+      : t.setup.clockNoteOff;
 
     const preset = (Object.keys(AID_PRESETS) as ('training' | 'tournament')[]).find((k) =>
       (Object.keys(s.aids) as (keyof Aids)[]).every((a) => s.aids[a] === AID_PRESETS[k][a]),
@@ -351,21 +352,21 @@ export class SetupDialog {
     const name = (id: string) => this.engines.find((e) => e.id === id)?.name ?? id;
     const clock = CLOCK_PRESETS.find((p) => p.id === s.clockPreset)!;
     const clockText = s.clockPreset === 'custom'
-      ? `${(s.customClock.baseMs / 60_000).toLocaleString('es-ES')} + ${s.customClock.incMs / 1000}`
-      : clock.clock ? `${clock.label} · ${clock.detail}` : `${(s.movetimeMs / 1000).toFixed(1)} s por jugada`;
+      ? `${fmt(s.customClock.baseMs / 60_000, s.customClock.baseMs % 60_000 ? 1 : 0)} + ${s.customClock.incMs / 1000}`
+      : clock.clock ? `${clock.label} · ${clock.detail}` : t.setup.perMove(fmt(s.movetimeMs / 1000, 1));
     const who = this.mode === 'eve'
-      ? `${name(this.eveWhite)} contra ${name(this.eveBlack)}`
-      : `Tú contra ${name(this.rival)}${this.mode === 'blind' ? ', a ciegas' : ''}`;
+      ? `${name(this.eveWhite)} ${t.common.vs} ${name(this.eveBlack)}`
+      : t.setup.youVs(name(this.rival), this.mode === 'blind');
     const onAids = Object.values(s.aids).filter(Boolean).length;
     const start = this.start === 'training'
       ? TRAINING_POSITIONS.find((p) => p.id === this.training)?.title
-      : this.start === 'fen' ? 'FEN personalizada' : this.start === 'chess960' ? `Chess960 nº ${this.n960}` : 'Posición inicial';
+      : this.start === 'fen' ? t.setup.customFen : this.start === 'chess960' ? t.setup.c960Label(this.n960) : t.setup.startInitial;
     this.q('#setup-summary').innerHTML = `
       <dl>
-        <div><dt>Partida</dt><dd>${who}</dd></div>
-        <div><dt>Tiempo</dt><dd>${clockText}</dd></div>
-        <div><dt>Ayudas</dt><dd>${this.mode === 'blind' ? `notación ${s.blind.notation === 'es' ? 'española' : 'inglesa'}${s.blind.voice ? ' · voz' : ''}` : `${onAids} de 7`} · ${s.allowUndo ? 'con' : 'sin'} deshacer · ${s.hints === -1 ? 'pistas ilimitadas' : s.hints === 0 ? 'sin pistas' : `${s.hints} pistas`}</dd></div>
-        <div><dt>Posición</dt><dd>${start}</dd></div>
+        <div><dt>${t.setup.sumGame}</dt><dd>${who}</dd></div>
+        <div><dt>${t.setup.sumTime}</dt><dd>${clockText}</dd></div>
+        <div><dt>${t.setup.sumAids}</dt><dd>${this.mode === 'blind' ? t.setup.sumBlind(s.blind.notation === 'es', s.blind.voice) : t.setup.sumAidsOn(onAids)} · ${t.setup.sumUndo(s.allowUndo)} · ${t.setup.sumHints(s.hints)}</dd></div>
+        <div><dt>${t.setup.sumStart}</dt><dd>${start}</dd></div>
       </dl>`;
   }
 
@@ -378,7 +379,7 @@ export class SetupDialog {
     if (this.start === 'fen' && this.fen.trim()) startFen = this.fen.trim();
     if (this.start === 'chess960') {
       startFen = this.chess960Fen(this.n960);
-      goal = { title: `Chess960 · nº ${this.n960}`, text: 'Mismas reglas, otra primera fila. Para enrocar, lleva el rey sobre la torre.' };
+      goal = { title: t.setup.c960GoalTitle(this.n960), text: t.setup.c960Goal };
     }
     if (this.start === 'training') {
       const p = TRAINING_POSITIONS.find((x) => x.id === this.training)!;

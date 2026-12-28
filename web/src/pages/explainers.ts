@@ -1,6 +1,7 @@
 // Explicadores interactivos de las fichas de motor: muestran por dentro lo que hace cada familia de
 // motores sobre una posición que se puede cambiar jugando en el tablero. Los datos salen del núcleo C++
 // (engines/explain.cpp) a través del worker; aquí solo se dibujan.
+import { fmt, t } from '../i18n';
 import { Board } from '../board/board';
 import { EngineClient } from '../engine/client';
 import { START_FEN, type Rules } from '../engine/rules';
@@ -16,38 +17,6 @@ const KIND_BY_ENGINE: Record<string, ExplainerKind> = {
   alphazero: 'policy',
 };
 
-interface Copy {
-  title: string;
-  lead: string;
-}
-
-const COPY: Record<string, Copy> = {
-  minimax: {
-    title: 'Míralo buscar: minimax frente a alfa-beta',
-    lead: 'Minimax mira todas las respuestas a todas las jugadas. Aquí recorre el árbol con poda alfa-beta, la mejora que usan todos los motores serios: las ramas que se apagan son las que minimax miraría y alfa-beta se ahorra sin cambiar el resultado.',
-  },
-  alphabeta: {
-    title: 'La poda, paso a paso',
-    lead: 'Cada nodo recibe una ventana (α, β): lo que la raíz ya tiene asegurado y lo máximo que el rival le dejará. Cuando una respuesta demuestra que una línea es peor que otra ya vista, sus hermanas se podan. Invierte el orden de las jugadas y verás cómo la poda casi desaparece: por eso los motores ordenan tan bien.',
-  },
-  mcts: {
-    title: 'El árbol que crece por donde merece la pena',
-    lead: 'Cada iteración baja por el árbol eligiendo con UCB (buen resultado + poco explorado), añade un nodo, simula dos jugadas al azar y sube el resultado. Con las iteraciones, las visitas se inclinan hacia las jugadas que mejor resultado dan, sin dejar de probar las demás de vez en cuando.',
-  },
-  nnue: {
-    title: 'Lo que ve la red',
-    lead: 'La NNUE no suma valores fijos de piezas: cada pieza vale según dónde está y qué la rodea. El tinte de cada casilla es cuánto cambia la evaluación si esa pieza desaparece; debajo, las 256 neuronas de cada perspectiva tras la activación.',
-  },
-  policy: {
-    title: 'La intuición de la red',
-    lead: 'La red mira la posición una sola vez, sin calcular nada, y reparte la probabilidad entre las jugadas legales. Intuición juega directamente la flecha más gruesa.',
-  },
-  alphazero: {
-    title: 'La intuición que guía la búsqueda',
-    lead: 'La misma ResNet da dos cosas: una política (qué jugadas merecen atención) y un valor (quién va mejor). AlphaZero-lite usa la política para decidir qué ramas explorar en su MCTS y el valor en lugar de simular partidas.',
-  },
-};
-
 interface Preset {
   label: string;
   fen?: string;
@@ -55,11 +24,11 @@ interface Preset {
 }
 
 const PRESETS: Preset[] = [
-  { label: 'Inicio', fen: START_FEN },
-  { label: 'Italiana', moves: 'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5' },
-  { label: 'Mate de pasillo', fen: '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1' },
-  { label: 'Najdorf', moves: 'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6' },
-  { label: 'Regalo griego', fen: 'rnbq1rk1/pppn1ppp/4p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 1' },
+  { label: t.explain.presets[0], fen: START_FEN },
+  { label: t.explain.presets[1], moves: 'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5' },
+  { label: t.explain.presets[2], fen: '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1' },
+  { label: t.explain.presets[3], moves: 'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6' },
+  { label: t.explain.presets[4], fen: 'rnbq1rk1/pppn1ppp/4p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 1' },
 ];
 
 export function explainerFor(engineId: string): ExplainerKind | null {
@@ -68,13 +37,13 @@ export function explainerFor(engineId: string): ExplainerKind | null {
 
 /** Marcador de la sección; `Explainer` la rellena cuando entra en pantalla. */
 export function explainerSection(engineId: string): string {
-  const copy = COPY[engineId];
+  const copy = t.explain.copy[engineId];
   if (!copy) return '';
   return `<section class="container explainer" id="explainer" aria-labelledby="explainer-title">
       <header class="explainer-head">
-        <span class="eyebrow">Míralo pensar</span>
-        <h2 class="display" id="explainer-title">${copy.title}</h2>
-        <p class="section-lead">${copy.lead}</p>
+        <span class="eyebrow">${t.explain.eyebrow}</span>
+        <h2 class="display" id="explainer-title">${copy[0]}</h2>
+        <p class="section-lead">${copy[1]}</p>
       </header>
       <div class="explainer-body" data-kind="${explainerFor(engineId)}"></div>
     </section>`;
@@ -159,7 +128,7 @@ function bound(v: number): string {
   return pawns(v);
 }
 
-const PIECE_NAMES: Record<string, string> = { p: 'Peón', n: 'Caballo', b: 'Alfil', r: 'Torre', q: 'Dama', k: 'Rey' };
+const PIECE_NAMES = t.explain.pieces;
 const CLASSIC: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 
 function pieceAt(fen: string, sq: number): string {
@@ -259,10 +228,10 @@ export class Explainer {
       <div class="explainer-stage">
         <div class="explainer-position">
           <div class="board-frame"><div class="explainer-board"></div></div>
-          <div class="explainer-presets" role="group" aria-label="Posiciones de ejemplo">${presets}
-            <button type="button" class="btn small ghost" data-undo>↶ Deshacer</button>
+          <div class="explainer-presets" role="group" aria-label="${t.explain.presetsLabel}">${presets}
+            <button type="button" class="btn small ghost" data-undo>${t.explain.undo}</button>
           </div>
-          <p class="explainer-hint">Haz una jugada en el tablero para analizar otra posición.</p>
+          <p class="explainer-hint">${t.explain.hint}</p>
         </div>
         <div class="explainer-view panel">${this.viewLayout()}</div>
       </div>`;
@@ -273,51 +242,50 @@ export class Explainer {
       case 'tree':
         return `
           <div class="xp-toolbar">
-            <div class="segmented" role="radiogroup" aria-label="Profundidad">
-              ${[2, 3].map((d) => `<button type="button" class="seg${d === this.depth ? ' active' : ''}" role="radio" aria-checked="${d === this.depth}" data-depth="${d}">${d} plies</button>`).join('')}
+            <div class="segmented" role="radiogroup" aria-label="${t.explain.depth}">
+              ${[2, 3].map((d) => `<button type="button" class="seg${d === this.depth ? ' active' : ''}" role="radio" aria-checked="${d === this.depth}" data-depth="${d}">${t.explain.plies(d)}</button>`).join('')}
             </div>
-            <div class="segmented" role="radiogroup" aria-label="Orden de las jugadas">
-              <button type="button" class="seg active" role="radio" aria-checked="true" data-order="good">Mejores primero</button>
-              <button type="button" class="seg" role="radio" aria-checked="false" data-order="bad">Peores primero</button>
+            <div class="segmented" role="radiogroup" aria-label="${t.explain.order}">
+              <button type="button" class="seg active" role="radio" aria-checked="true" data-order="good">${t.explain.bestFirst}</button>
+              <button type="button" class="seg" role="radio" aria-checked="false" data-order="bad">${t.explain.worstFirst}</button>
             </div>
           </div>
-          <div class="xp-tree-scroll"><svg class="xp-tree" role="img" aria-label="Árbol de búsqueda"></svg></div>
+          <div class="xp-tree-scroll"><svg class="xp-tree" role="img" aria-label="${t.explain.tree}"></svg></div>
           <div class="xp-player">
-            <button type="button" class="btn icon" data-act="reset" aria-label="Al principio">⏮</button>
-            <button type="button" class="btn icon" data-act="back" aria-label="Paso atrás">◀</button>
-            <button type="button" class="btn icon" data-act="play" aria-label="Reproducir">▶</button>
-            <button type="button" class="btn icon" data-act="next" aria-label="Paso adelante">▶|</button>
-            <button type="button" class="btn icon" data-act="end" aria-label="Al final">⏭</button>
+            <button type="button" class="btn icon" data-act="reset" aria-label="${t.explain.toStart}">⏮</button>
+            <button type="button" class="btn icon" data-act="back" aria-label="${t.explain.stepBack}">◀</button>
+            <button type="button" class="btn icon" data-act="play" aria-label="${t.explain.play}">▶</button>
+            <button type="button" class="btn icon" data-act="next" aria-label="${t.explain.stepForward}">▶|</button>
+            <button type="button" class="btn icon" data-act="end" aria-label="${t.explain.toEnd}">⏭</button>
             <p class="xp-event" aria-live="polite"></p>
           </div>
           <div class="xp-counters"></div>
-          <p class="xp-legend"><span class="lg-max"></span> te toca a ti (maximiza) · <span class="lg-min"></span> le toca al rival (minimiza) ·
-            <span class="lg-pruned"></span> podado · valores en peones desde el bando que mueve.</p>
-          <p class="xp-note">Árbol didáctico: en cada nodo solo las 3 jugadas que mejor pinta tienen a simple vista y evaluación estática en las hojas. El motor real ordena mejor y mira mucho más hondo.</p>`;
+          <p class="xp-legend">${t.explain.legend('<span class="lg-max"></span>', '<span class="lg-min"></span>', '<span class="lg-pruned"></span>')}</p>
+          <p class="xp-note">${t.explain.treeNote}</p>`;
       case 'mcts':
         return `
           <div class="xp-toolbar">
             <span class="xp-iter" aria-live="polite"></span>
-            <input type="range" class="xp-slider" min="0" max="0" value="0" aria-label="Iteración" />
-            <button type="button" class="btn icon" data-act="play" aria-label="Reproducir">▶</button>
+            <input type="range" class="xp-slider" min="0" max="0" value="0" aria-label="${t.explain.iteration}" />
+            <button type="button" class="btn icon" data-act="play" aria-label="${t.explain.play}">▶</button>
           </div>
-          <svg class="xp-mcts" role="img" aria-label="Árbol de MCTS"></svg>
+          <svg class="xp-mcts" role="img" aria-label="${t.explain.mctsTree}"></svg>
           <ol class="xp-phases"></ol>
-          <p class="xp-note">Grosor = visitas. Entre paréntesis, la probabilidad media de ganar para quien juega esa jugada. Simulaciones de dos jugadas como las del motor MCTS.</p>`;
+          <p class="xp-note">${t.explain.mctsNote}</p>`;
       case 'nnue':
         return `
           <div class="xp-eval"></div>
           <ol class="xp-pieces"></ol>
           <div class="xp-neurons">
-            <figure><figcaption>Acumulador de las blancas</figcaption><div class="xp-grid" data-side="white"></div></figure>
-            <figure><figcaption>Acumulador de las negras</figcaption><div class="xp-grid" data-side="black"></div></figure>
+            <figure><figcaption>${t.explain.whiteAcc}</figcaption><div class="xp-grid" data-side="white"></div></figure>
+            <figure><figcaption>${t.explain.blackAcc}</figcaption><div class="xp-grid" data-side="black"></div></figure>
           </div>
-          <p class="xp-note">Aportación = evaluación con la pieza menos evaluación sin ella, en peones, a favor del bando de la pieza. Por eso no suman la evaluación: la red no es una suma de piezas. Los reyes no se pueden quitar.</p>`;
+          <p class="xp-note">${t.explain.nnueNote}</p>`;
       case 'policy':
         return `
           <div class="xp-value"></div>
           <ol class="xp-policy"></ol>
-          <p class="xp-note">Probabilidades de la política (softmax sobre las jugadas legales). Valor de la cabeza de valor convertido en probabilidad de ganar para las blancas.</p>`;
+          <p class="xp-note">${t.explain.policyNote}</p>`;
     }
   }
 
@@ -448,7 +416,7 @@ export class Explainer {
     this.timer = 0;
     this.body.querySelectorAll<HTMLElement>('[data-act="play"]').forEach((b) => {
       b.textContent = '▶';
-      b.setAttribute('aria-label', 'Reproducir');
+      b.setAttribute('aria-label', t.explain.play);
     });
   }
 
@@ -456,7 +424,7 @@ export class Explainer {
     this.stopPlaying();
     const btn = this.q('[data-act="play"]');
     btn.textContent = '❚❚';
-    btn.setAttribute('aria-label', 'Pausa');
+    btn.setAttribute('aria-label', t.explain.pause);
     this.timer = window.setInterval(() => {
       if (!tick()) this.stopPlaying();
     }, ms);
@@ -486,9 +454,9 @@ export class Explainer {
   }
 
   private treeAction(act: string) {
-    const t = this.tree;
-    if (!t) return;
-    const last = t.steps - 1;
+    const tree = this.tree;
+    if (!tree) return;
+    const last = tree.steps - 1;
     if (act === 'play') {
       if (this.timer) return this.stopPlaying();
       if (this.step >= last) this.step = 0;
@@ -508,8 +476,8 @@ export class Explainer {
   }
 
   private renderTree() {
-    const t = this.tree!;
-    const nodes = t.nodes;
+    const tree = this.tree!;
+    const nodes = tree.nodes;
     const children: number[][] = nodes.map(() => []);
     for (const n of nodes) if (n.parent >= 0) children[n.parent].push(n.id);
 
@@ -528,13 +496,13 @@ export class Explainer {
     const gap = 34;
     const rowH = 92;
     const width = Math.max(leafX, 4) * gap;
-    const height = t.depth * rowH + 64;
+    const height = tree.depth * rowH + 64;
     const X = (id: number) => gap / 2 + x[id] * gap + (width - leafX * gap) / 2;
     const Y = (id: number) => 26 + nodes[id].depth * rowH;
 
     const s = this.step;
     const ev = this.events[s];
-    const finished = s >= t.steps - 1;
+    const finished = s >= tree.steps - 1;
     // Variante principal (al terminar): seguir el mejor hijo desde la raíz
     const pv = new Set<number>();
     if (finished) {
@@ -594,34 +562,29 @@ export class Explainer {
 
     // Texto del paso actual
     let text = '';
-    if (s === 0) text = `Empieza en la raíz con la ventana (α, β) = (−∞, +∞).`;
+    if (s === 0) text = t.explain.rootStart;
     else if (ev?.kind === 'prune') {
       const parent = nodes[nodes[ev.nodes[0]].parent];
       const names = ev.nodes.map((id) => nodes[id].san).join(', ');
-      text =
-        parent.depth % 2 === 0
-          ? `Poda: ya hay una jugada que garantiza más de lo que el rival permitiría (α ≥ β). ${names} no se miran.`
-          : `Poda: esta respuesta ya deja la línea peor que otra alternativa de la raíz (α ≥ β). ${names} no se miran.`;
+      text = parent.depth % 2 === 0 ? t.explain.pruneMax(names) : t.explain.pruneMin(names);
     } else if (current >= 0) {
       const n = nodes[current];
       const line = [...path].reverse().slice(1).map((id) => nodes[id].san).join(' ');
-      text = n.leaf
-        ? `${line}: hoja, evaluación estática ${pawns(n.value, true)}.`
-        : `${line}: entra con la ventana (${bound(n.alpha)}, ${bound(n.beta)}).`;
+      text = n.leaf ? t.explain.leaf(line, pawns(n.value, true)) : t.explain.enter(line, bound(n.alpha), bound(n.beta));
     }
     if (finished) {
       const line = [...pv].slice(1).map((id) => nodes[id].san).join(' ');
-      text = `Terminado. Valor de la raíz ${pawns(t.value, true)}; variante principal: ${line}.`;
+      text = t.explain.finished(pawns(tree.value, true), line);
     }
     this.q('.xp-event').textContent = text;
 
     const visited = nodes.filter((n) => !n.pruned && n.visit >= 0 && n.visit <= s).length;
-    const saved = Math.round((1 - t.alphaBetaNodes / t.minimaxNodes) * 100);
+    const saved = Math.round((1 - tree.alphaBetaNodes / tree.minimaxNodes) * 100);
     this.q('.xp-counters').innerHTML = `
-      <div><span>Visitados</span><b>${visited}<small> / ${t.alphaBetaNodes}</small></b></div>
-      <div><span>Minimax sin poda</span><b>${t.minimaxNodes}</b></div>
-      <div><span>Ahorro de la poda</span><b>${saved}%</b></div>
-      <div><span>${this.goodOrder ? 'Con el peor orden' : 'Con el mejor orden'}</span><b>${t.otherOrderNodes}</b></div>`;
+      <div><span>${t.explain.visited}</span><b>${visited}<small> / ${tree.alphaBetaNodes}</small></b></div>
+      <div><span>${t.explain.minimaxNodes}</span><b>${tree.minimaxNodes}</b></div>
+      <div><span>${t.explain.saving}</span><b>${saved}%</b></div>
+      <div><span>${this.goodOrder ? t.explain.withWorst : t.explain.withBest}</span><b>${tree.otherOrderNodes}</b></div>`;
 
     // En el tablero: la primera jugada de la línea que se está mirando, o la mejor al terminar
     const rootMove = (id: number) => {
@@ -657,7 +620,7 @@ export class Explainer {
     const svg = this.q<SVGSVGElement & HTMLElement>('.xp-mcts');
     const narrow = svg.clientWidth > 0 && svg.clientWidth < 520;
     const kids = snap.children.filter((c) => c.visits > 0).slice(0, narrow ? 4 : 8);
-    this.q('.xp-iter').innerHTML = `<b>${snap.iteration.toLocaleString('es')}</b> ${snap.iteration === 1 ? 'iteración' : 'iteraciones'} · ${snap.nodes.toLocaleString('es')} nodos`;
+    this.q('.xp-iter').innerHTML = `<b>${fmt(snap.iteration)}</b> ${t.explain.iterations(snap.iteration)} · ${fmt(snap.nodes)} ${t.explain.nodes}`;
 
     const W = narrow ? 380 : 640;
     const H = 290;
@@ -692,10 +655,10 @@ export class Explainer {
     const last = snap.last;
     const result = Math.round(last.result * 100);
     this.q('.xp-phases').innerHTML = `
-      <li><b>1 · Selección</b><span>${last.path.length ? last.path.join(' → ') : 'raíz (aún no hay hijos)'}</span></li>
-      <li><b>2 · Expansión</b><span>${last.expanded ? `añade ${last.expanded}` : 'posición terminal'}</span></li>
-      <li><b>3 · Simulación</b><span>${last.rollout.length ? last.rollout.join(' ') : '—'} → ${result}% para quien movió</span></li>
-      <li><b>4 · Retropropagación</b><span>suma el resultado en toda la ruta, alternando el punto de vista</span></li>`;
+      <li><b>1 · ${t.explain.selection}</b><span>${last.path.length ? last.path.join(' → ') : t.explain.rootOnly}</span></li>
+      <li><b>2 · ${t.explain.expansion}</b><span>${last.expanded ? t.explain.adds(last.expanded) : t.explain.terminal}</span></li>
+      <li><b>3 · ${t.explain.simulation}</b><span>${last.rollout.length ? last.rollout.join(' ') : '—'} → ${t.explain.forMover(result)}</span></li>
+      <li><b>4 · ${t.explain.backprop}</b><span>${t.explain.backpropText}</span></li>`;
 
     const maxV = kids[0]?.visits ?? 1;
     this.board!.setArrows(kids.slice(0, 4).map((c) => ({ uci: c.uci, kind: 'policy' as const, weight: c.visits / maxV })));
@@ -713,8 +676,8 @@ export class Explainer {
     this.board!.setHeat(own.map((p) => ({ sq: p.sq, value: p.value / max, label: (p.value / 100).toFixed(1) })));
 
     const e = data.eval;
-    const side = Math.abs(e) < 30 ? 'igualada' : e > 0 ? 'mejor para las blancas' : 'mejor para las negras';
-    this.q('.xp-eval').innerHTML = `<span>Evaluación de la red</span><b>${pawns(e, true)}</b><small>${side}</small>`;
+    const side = Math.abs(e) < 30 ? t.explain.level : e > 0 ? t.explain.betterWhite : t.explain.betterBlack;
+    this.q('.xp-eval').innerHTML = `<span>${t.explain.netEval}</span><b>${pawns(e, true)}</b><small>${side}</small>`;
 
     const sorted = [...own].sort((a, b) => b.value - a.value);
     const rows = sorted.slice(0, 5);
@@ -724,7 +687,7 @@ export class Explainer {
       .map((p) => {
         const classic = CLASSIC[p.piece];
         return `<li><span class="xp-piece ${p.white ? 'w' : 'b'}">${PIECE_NAMES[p.piece]} ${squareName(p.sq)}</span>
-          <b>${(p.value / 100).toFixed(1)}</b><small>clásico ${classic}</small></li>`;
+          <b>${fmt(p.value / 100, 1)}</b><small>${t.explain.classic(classic)}</small></li>`;
       })
       .join('');
 
@@ -740,11 +703,11 @@ export class Explainer {
     const maxP = data.moves[0]?.p ?? 1;
     this.board!.setArrows(data.moves.slice(0, 5).map((m) => ({ uci: m.uci, kind: 'policy' as const, weight: m.p / maxP })));
     const win = Math.round(((data.value + 1) / 2) * 100);
-    this.q('.xp-value').innerHTML = `<span>Valor</span><div class="xp-meter" style="--w:${win}%"><i></i></div>
-      <small>${win}% de ganar para las blancas · ${data.legal} jugadas legales</small>`;
+    this.q('.xp-value').innerHTML = `<span>${t.explain.value}</span><div class="xp-meter" style="--w:${win}%"><i></i></div>
+      <small>${t.explain.winWhite(win, data.legal)}</small>`;
     this.q('.xp-policy').innerHTML = data.moves
       .map(
-        (m) => `<li><b>${m.san}</b><span class="xp-bar" style="--p:${(m.p / maxP) * 100}%"></span><small>${(m.p * 100).toFixed(1)}%</small></li>`,
+        (m) => `<li><b>${m.san}</b><span class="xp-bar" style="--p:${(m.p / maxP) * 100}%"></span><small>${fmt(m.p * 100, 1)}%</small></li>`,
       )
       .join('');
   }

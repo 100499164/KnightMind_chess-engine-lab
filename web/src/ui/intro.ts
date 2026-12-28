@@ -3,6 +3,7 @@
 // la escalera Elo de los diez motores, se juegan unas jugadas con estelas (los modos de juego), sale un «árbol de
 // búsqueda» de luz (el análisis en directo) y la cámara se lanza contra el caballo, de cuyo destello sale
 // KnightMind. Cada momento lleva un rótulo. Se puede saltar y solo sale una vez por sesión.
+import { t } from '../i18n';
 import { mascotSvg } from '../brand/mascot';
 import { ENGINE_CONTENT } from '../data/engines';
 import { metaFor } from '../engine/meta';
@@ -26,12 +27,13 @@ const T = {
 };
 
 // Rótulos: cada uno explica lo que se está viendo
-const CAPTIONS: { from: number; to: number; kicker: string; text: string }[] = [
-  { from: 0.5, to: 2.9, kicker: '01 · El núcleo', text: 'Reglas de ajedrez escritas desde cero en <em>C++</em>, compiladas para tu navegador.' },
-  { from: 3.2, to: 5.7, kicker: '02 · Los motores', text: '<em>Diez motores</em>, del que juega al azar a redes neuronales.' },
-  { from: 5.9, to: 7.7, kicker: '03 · Juega', text: 'Desafíalos, ponlos a competir <em>o juega a ciegas</em>.' },
-  { from: 7.9, to: 9.6, kicker: '04 · Entiende', text: 'Mira en directo <em>lo que calculan</em>.' },
+const CAPTION_TIMES: [number, number][] = [
+  [0.5, 2.9],
+  [3.2, 5.7],
+  [5.9, 7.7],
+  [7.9, 9.6],
 ];
+const CAPTIONS = CAPTION_TIMES.map(([from, to], i) => ({ from, to, kicker: t.intro.captions[i][0], text: t.intro.captions[i][1] }));
 
 // Escalera: los motores ordenados por su Elo medido
 const LADDER = ENGINE_CONTENT.map((e) => ({ name: e.name, elo: eloOf(e.id), accent: metaFor(e.id).accent })).sort(
@@ -631,21 +633,21 @@ export function playIntro(): Promise<void> {
   root.className = 'intro';
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
-  root.setAttribute('aria-label', 'Presentación de KnightMind');
+  root.setAttribute('aria-label', t.intro.label);
   root.innerHTML = `
     <canvas class="intro-canvas" aria-hidden="true"></canvas>
     <div class="intro-flash" aria-hidden="true"></div>
     <div class="intro-hero">
       <div class="intro-mascot">${mascotSvg({ mood: 'focus', className: 'alive' })}<span class="intro-eye" aria-hidden="true"></span></div>
       <h2 class="intro-word" aria-label="KnightMind">${[...'Knight'].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}${[...'Mind'].map((c, i) => `<span class="m" style="--i:${i + 6}">${c}</span>`).join('')}</h2>
-      <p class="intro-tag"><span>Soy tu guía en el laboratorio</span></p>
+      <p class="intro-tag"><span>${t.intro.tag}</span></p>
     </div>
     <div class="intro-captions" aria-live="polite">
       ${CAPTIONS.map((c) => `<p class="intro-caption"><span class="intro-kicker">${c.kicker}</span><span class="intro-line">${c.text}</span></p>`).join('')}
     </div>
     <div class="intro-vignette" aria-hidden="true"></div>
     <div class="intro-bar" aria-hidden="true"><i></i></div>
-    <button type="button" class="intro-skip">Saltar <span aria-hidden="true">→</span></button>`;
+    <button type="button" class="intro-skip">${t.intro.skip} <span aria-hidden="true">→</span></button>`;
   document.body.appendChild(root);
   document.body.classList.add('intro-on');
   const skip = root.querySelector<HTMLButtonElement>('.intro-skip')!;

@@ -1,5 +1,6 @@
 // Notación algebraica para el modo a ciegas: interpretar lo que escribe el jugador (en notación
 // española o inglesa) y describir jugadas en lenguaje natural para leerlas en voz alta.
+import { t, type Dict } from '../i18n';
 import type { LegalMove } from '../engine/types';
 
 export type Notation = 'es' | 'en';
@@ -7,9 +8,9 @@ export type Notation = 'es' | 'en';
 // Letras de pieza: inglés (como las genera el motor) → español
 const EN_TO_ES: Record<string, string> = { K: 'R', Q: 'D', R: 'T', B: 'A', N: 'C' };
 const ES_TO_EN: Record<string, string> = { R: 'K', D: 'Q', T: 'R', A: 'B', C: 'N', P: '' };
-const PIECE_NAME: Record<string, string> = { K: 'Rey', Q: 'Dama', R: 'Torre', B: 'Alfil', N: 'Caballo' };
-const PROMO_NAME: Record<string, string> = { Q: 'dama', R: 'torre', B: 'alfil', N: 'caballo' };
-const COLOR_PIECE: Record<string, string> = { k: 'rey', q: 'dama', r: 'torre', b: 'alfil', n: 'caballo', p: 'peón' };
+
+/** Palabras para describir jugadas y posiciones, en el idioma de la interfaz salvo que se pidan otras. */
+type Words = Dict['notation'];
 
 /** SAN del motor (inglés) en la notación elegida. */
 export function localSan(san: string, notation: Notation): string {
@@ -80,28 +81,28 @@ export function suggestions(input: string, legal: LegalMove[], notation: Notatio
   return all.filter((s) => norm(s).startsWith(want)).slice(0, max);
 }
 
-/** "Nxe5+" → "Caballo toma en e5, jaque". */
-export function speakMove(san: string): string {
-  const check = san.endsWith('#') ? ', jaque mate' : san.endsWith('+') ? ', jaque' : '';
+/** "Nxe5+" → "Caballo toma en e5, jaque" (o "Knight takes on e5, check"). */
+export function speakMove(san: string, w: Words = t.notation): string {
+  const check = san.endsWith('#') ? w.mate : san.endsWith('+') ? w.check : '';
   const s = san.replace(/[+#]/g, '');
-  if (s === 'O-O') return `Enroque corto${check}`;
-  if (s === 'O-O-O') return `Enroque largo${check}`;
+  if (s === 'O-O') return w.shortCastle + check;
+  if (s === 'O-O-O') return w.longCastle + check;
   const m = s.match(/^([KQRBN])?([a-h])?([1-8])?(x)?([a-h][1-8])(?:=([QRBN]))?$/);
   if (!m) return san;
   const [, piece, fromFile, fromRank, capture, to, promo] = m;
   let text: string;
   if (piece) {
     const from = (fromFile ?? '') + (fromRank ?? '');
-    text = `${PIECE_NAME[piece]}${from ? ` de ${from}` : ''} ${capture ? 'toma en' : 'a'} ${to}`;
+    text = `${w.pieces[piece]}${from ? w.from(from) : ''} ${capture ? w.takes : w.to} ${to}`;
   } else {
-    text = capture ? `Peón de ${fromFile} toma en ${to}` : `Peón a ${to}`;
+    text = capture ? w.pawnTakes(fromFile!, to) : w.pawnTo(to);
   }
-  if (promo) text += ` y corona ${PROMO_NAME[promo]}`;
+  if (promo) text += w.promotes(w.promo[promo]);
   return text + check;
 }
 
 /** Qué hay en una casilla de una FEN: "un caballo negro" o null si está vacía. */
-export function pieceAt(fen: string, square: string): string | null {
+export function pieceAt(fen: string, square: string, w: Words = t.notation): string | null {
   const file = 'abcdefgh'.indexOf(square[0]);
   const rank = Number(square[1]);
   if (file < 0 || !(rank >= 1 && rank <= 8)) return null;
@@ -113,11 +114,7 @@ export function pieceAt(fen: string, square: string): string | null {
       continue;
     }
     if (f === file) {
-      const white = ch === ch.toUpperCase();
-      const name = COLOR_PIECE[ch.toLowerCase()];
-      const article = name === 'dama' || name === 'torre' ? 'una' : 'un';
-      const color = white ? (article === 'una' ? 'blanca' : 'blanco') : article === 'una' ? 'negra' : 'negro';
-      return `${article} ${name} ${color}`;
+      return w.pieceAt(ch.toLowerCase(), ch === ch.toUpperCase());
     }
     f++;
   }
@@ -125,7 +122,7 @@ export function pieceAt(fen: string, square: string): string | null {
 }
 
 /** Describe una posición pieza a pieza: "Blancas: Rg1, Tf1, peones f2 g2 h2. Negras: …". */
-export function describePosition(fen: string, notation: Notation): string {
+export function describePosition(fen: string, notation: Notation, w: Words = t.notation): string {
   const [board, turn] = fen.split(' ');
   const order = 'kqrbnp';
   const sides: Record<'w' | 'b', { piece: string; sq: string }[]> = { w: [], b: [] };
@@ -145,8 +142,8 @@ export function describePosition(fen: string, notation: Notation): string {
     list.sort((a, b) => order.indexOf(a.piece) - order.indexOf(b.piece));
     const pieces = list.filter((x) => x.piece !== 'p').map((x) => letter(x.piece) + x.sq);
     const pawns = list.filter((x) => x.piece === 'p').map((x) => x.sq);
-    if (pawns.length) pieces.push(`${pawns.length === 1 ? 'peón' : 'peones'} ${pawns.join(' ')}`);
+    if (pawns.length) pieces.push(`${w.pawns(pawns.length)} ${pawns.join(' ')}`);
     return pieces.join(', ');
   };
-  return `Blancas: ${side(sides.w)}. Negras: ${side(sides.b)}. Juegan las ${turn === 'b' ? 'negras' : 'blancas'}.`;
+  return w.describe(side(sides.w), side(sides.b), turn === 'b');
 }

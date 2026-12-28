@@ -1,4 +1,5 @@
 // Controlador de la partida: turnos humano/motor, reloj, pistas, historial y paneles.
+import { t } from './i18n';
 import { Board } from './board/board';
 import { CancelledError, EngineClient } from './engine/client';
 import { metaFor } from './engine/meta';
@@ -46,14 +47,7 @@ const other = (c: Color): Color => (c === 'white' ? 'black' : 'white');
 const HINT_ENGINE = 'nnue';
 const HINT_MOVETIME_MS = 800;
 
-const REASON_TEXT: Record<string, string> = {
-  checkmate: 'por jaque mate',
-  stalemate: 'por rey ahogado',
-  repetition: 'por triple repetición',
-  fifty: 'por la regla de los 50 movimientos',
-  material: 'por material insuficiente',
-  timeout: 'por tiempo',
-};
+const REASON_TEXT = t.play.reasons;
 
 /** ¿Puede este bando dar mate con lo que le queda? (rey solo o rey y una pieza menor: no). */
 function canMate(fen: string, color: Color): boolean {
@@ -346,7 +340,7 @@ export class App {
         movetimeMs: HINT_MOVETIME_MS,
       });
       if (token !== this.searchToken || !this.humanToMove) return;
-      if (this.blindView) this.blindView.note(`Pista: ${localSan(res.san, this.settings.blind.notation)}`);
+      if (this.blindView) this.blindView.note(`${t.play.hint}: ${localSan(res.san, this.settings.blind.notation)}`);
       else this.hint = res.best;
       this.coach.hint(this.blindView ? null : res.san);
       this.renderAnalysis();
@@ -384,7 +378,7 @@ export class App {
     if (this.hintsLeft > 0) this.hintsLeft--;
     const piece = pieceAt(this.rules.fen(), sq);
     this.renderAll(false);
-    return piece ? `En ${sq} hay ${piece}.` : `La casilla ${sq} está vacía.`;
+    return piece ? t.play.squareHas(sq, piece) : t.play.squareEmpty(sq);
   }
 
   private renderBlind() {
@@ -402,7 +396,7 @@ export class App {
             san: last.san,
             mover,
             human: moverPlayer.kind === 'human',
-            who: moverPlayer.kind === 'human' ? 'Tú' : this.engineName(moverPlayer.engine),
+            who: moverPlayer.kind === 'human' ? t.common.you : this.engineName(moverPlayer.engine),
           }
         : null,
       moveNumber: fullmove + Math.floor((n - 1 + (blackFirst ? 1 : 0)) / 2),
@@ -462,7 +456,7 @@ export class App {
             <span class="engine-family">${m.family}</span>
             <b>${e?.name ?? id}</b>
             <p>${e?.description ?? ''}</p>
-            <a href="#/motores/${id}">Leer la ficha →</a>
+            <a href="#/motores/${id}">${t.common.readMore} →</a>
           </div>`;
       })
       .join('');
@@ -484,8 +478,8 @@ export class App {
     for (const [slot, color] of [['bottom', bottom], ['top', other(bottom)]] as const) {
       const el = $(`#player-${slot}`);
       const p = this.player(color);
-      const name = p.kind === 'human' ? 'Tú' : this.engineName(p.engine);
-      const family = p.kind === 'human' ? 'Humano' : metaFor(p.engine).family;
+      const name = p.kind === 'human' ? t.common.you : this.engineName(p.engine);
+      const family = p.kind === 'human' ? t.common.human : metaFor(p.engine).family;
       const accent = p.kind === 'human' ? 'var(--accent)' : metaFor(p.engine).accent;
       const turn = this.status?.result === 'ongoing' && this.status.turn === color;
       el.style.setProperty('--player-accent', accent);
@@ -496,7 +490,7 @@ export class App {
         <span class="player-family">${family}</span>
         <span class="player-material">${this.materialText(color)}</span>
         <span class="player-right">
-          ${this.thinking === color ? '<span class="thinking" aria-label="Pensando"><i></i><i></i><i></i></span>' : ''}
+          ${this.thinking === color ? `<span class="thinking" aria-label="${t.play.thinking}"><i></i><i></i><i></i></span>` : ''}
           ${this.clock ? `<span class="clock num" data-clock="${color}"></span>` : ''}
         </span>`;
     }
@@ -545,7 +539,7 @@ export class App {
         i + 1 < this.history.length ? this.moveCell(i + 1) : '<span class="move empty"></span>'
       }</div>`;
     }
-    list.innerHTML = html || '<p class="analysis-empty">Aún no hay jugadas.</p>';
+    list.innerHTML = html || `<p class="analysis-empty">${t.play.noMoves}</p>`;
     list.querySelector('.move.current')?.scrollIntoView({ block: 'nearest' });
   }
 
@@ -576,7 +570,7 @@ export class App {
 
     const panel = $('#analysis');
     if (!li) {
-      panel.innerHTML = `<p class="analysis-empty">El análisis del motor aparecerá aquí cuando piense.</p>`;
+      panel.innerHTML = `<p class="analysis-empty">${t.play.analysisEmpty}</p>`;
       this.board.setArrows(arrows);
       return;
     }
@@ -588,16 +582,16 @@ export class App {
       <div class="analysis-head">
         <span class="analysis-score ${ev.mate !== null && evaluates ? 'mate' : ''}">${evaluates ? formatEval(ev) : '—'}</span>
         <span class="analysis-engine" style="--engine-accent:${metaFor(engine).accent}">
-          ${this.engineName(engine)} · ${color === 'white' ? 'blancas' : 'negras'}
+          ${this.engineName(engine)} · ${color === 'white' ? t.common.whiteLower : t.common.blackLower}
         </span>
       </div>
       <div class="stats">
-        <div title="Profundidad / profundidad selectiva"><span>Prof.</span><b>${info.depth}${info.seldepth > info.depth ? `/${info.seldepth}` : ''}</b></div>
-        <div><span>Nodos</span><b>${formatNumber(info.nodes)}</b></div>
-        <div><span>Nodos/s</span><b>${nps ? formatNumber(nps) : '—'}</b></div>
-        <div><span>Tiempo</span><b>${(info.timeMs / 1000).toFixed(2)} s</b></div>
+        <div title="${t.play.depthTitle}"><span>${t.play.depth}</span><b>${info.depth}${info.seldepth > info.depth ? `/${info.seldepth}` : ''}</b></div>
+        <div><span>${t.play.nodes}</span><b>${formatNumber(info.nodes)}</b></div>
+        <div><span>${t.play.nps}</span><b>${nps ? formatNumber(nps) : '—'}</b></div>
+        <div><span>${t.play.time}</span><b>${(info.timeMs / 1000).toFixed(2)} s</b></div>
       </div>
-      <div class="pv"><span class="pv-label">Línea principal</span><span class="pv-moves">${pv || '—'}</span></div>`;
+      <div class="pv"><span class="pv-label">${t.play.pv}</span><span class="pv-moves">${pv || '—'}</span></div>`;
 
     if (aids.arrows && viewingLive && this.thinking !== null && info.pv.length > 0) {
       arrows.push({ uci: info.pv[0], kind: 'best' });
@@ -612,7 +606,7 @@ export class App {
     const pauseBtn = $<HTMLButtonElement>('#btn-pause');
     pauseBtn.hidden = !eve;
     pauseBtn.disabled = !ongoing;
-    pauseBtn.textContent = this.paused ? 'Reanudar' : 'Pausa';
+    pauseBtn.textContent = this.paused ? t.play.resume : t.play.pause;
 
     const undo = $<HTMLButtonElement>('#btn-undo');
     undo.hidden = !this.settings.allowUndo;
@@ -621,7 +615,7 @@ export class App {
     const hint = $<HTMLButtonElement>('#btn-hint');
     hint.hidden = eve || this.settings.hints === 0;
     hint.disabled = !this.humanToMove || !this.live || this.hintPending || this.hintsLeft === 0;
-    hint.textContent = this.hintsLeft < 0 ? 'Pista' : `Pista · ${this.hintsLeft}`;
+    hint.textContent = this.hintsLeft < 0 ? t.play.hint : t.play.hintsLeft(this.hintsLeft);
 
     $<HTMLButtonElement>('#nav-first').disabled = this.viewPly === 0;
     $<HTMLButtonElement>('#nav-prev').disabled = this.viewPly === 0;
@@ -632,15 +626,15 @@ export class App {
   private showGameOver(status: EndStatus) {
     const el = $('#gameover');
     const title =
-      status.result === 'draw' ? 'Tablas' : status.result === 'white' ? 'Ganan las blancas' : 'Ganan las negras';
+      status.result === 'draw' ? t.play.draw : status.result === 'white' ? t.play.whiteWins : t.play.blackWins;
     el.querySelector('.gameover-title')!.textContent = title;
     let reason =
       status.reason === 'timeout' && status.result === 'draw'
-        ? 'por tiempo, sin material para dar mate'
+        ? t.play.timeoutNoMaterial
         : REASON_TEXT[status.reason] ?? '';
     if (this.blindView) {
       const k = this.blindView.illegalAttempts;
-      reason += ` · a ciegas, ${k === 0 ? 'sin jugadas ilegales' : k === 1 ? '1 jugada ilegal intentada' : `${k} jugadas ilegales intentadas`}`;
+      reason += t.play.blindTally(k);
     }
     el.querySelector('.gameover-reason')!.textContent = reason;
     // La mascota celebra, se lamenta o se encoge de hombros según el resultado para el humano
@@ -657,10 +651,10 @@ export class App {
   pgn(): string {
     const resultMap = { white: '1-0', black: '0-1', draw: '1/2-1/2', ongoing: '*' } as const;
     const result = resultMap[this.status?.result ?? 'ongoing'];
-    const name = (p: PlayerConfig) => (p.kind === 'human' ? 'Humano' : this.engineName(p.engine));
+    const name = (p: PlayerConfig) => (p.kind === 'human' ? t.common.human : this.engineName(p.engine));
     const date = new Date().toISOString().slice(0, 10).replace(/-/g, '.');
     const headers = [
-      `[Event "Laboratorio de motores"]`,
+      `[Event "${t.play.pgnEvent}"]`,
       `[Date "${date}"]`,
       `[White "${name(this.config.white)}"]`,
       `[Black "${name(this.config.black)}"]`,

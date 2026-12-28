@@ -1,6 +1,7 @@
 // Gráficas de las páginas editoriales: la escalera Elo del torneo y la curva de la evolución.
 // SVG a mano, una sola serie por gráfica (color de acento), etiquetas directas, tooltip al pasar el
 // ratón o al enfocar con el teclado, y una tabla con los mismos datos para quien no vea la gráfica.
+import { fmt, t } from '../i18n';
 import { metaFor } from '../engine/meta';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -45,22 +46,22 @@ function table(caption: string, head: string[], rows: string[][]): HTMLDetailsEl
   const d = document.createElement('details');
   d.className = 'chart-table';
   const s = document.createElement('summary');
-  s.textContent = 'Ver los datos';
-  const t = document.createElement('table');
+  s.textContent = t.common.seeData;
+  const tbl = document.createElement('table');
   const c = document.createElement('caption');
   c.textContent = caption;
-  t.appendChild(c);
-  const tr = t.insertRow();
+  tbl.appendChild(c);
+  const tr = tbl.insertRow();
   for (const h of head) {
     const th = document.createElement('th');
     th.textContent = h;
     tr.appendChild(th);
   }
   for (const r of rows) {
-    const row = t.insertRow();
+    const row = tbl.insertRow();
     for (const v of r) row.insertCell().textContent = v;
   }
-  d.append(s, t);
+  d.append(s, tbl);
   return d;
 }
 
@@ -107,10 +108,10 @@ export function renderLadder(host: HTMLElement, entries: LadderEntry[]) {
     const show = () => {
       const r = li.getBoundingClientRect();
       const h = host.getBoundingClientRect();
-      const pct = e.games ? ((e.points / e.games) * 100).toFixed(1).replace('.', ',') : '0';
+      const pct = e.games ? fmt((e.points / e.games) * 100, 1) : '0';
       tip.show(r.left - h.left + r.width * 0.62, r.top - h.top, [
         [`${e.elo} Elo`, e.name],
-        [`${String(e.points).replace('.', ',')} / ${e.games}`, `puntos · ${pct} %`],
+        [`${fmt(e.points, e.points % 1 ? 1 : 0)} / ${e.games}`, t.charts.points(pct)],
       ]);
     };
     li.addEventListener('pointerenter', show);
@@ -122,9 +123,9 @@ export function renderLadder(host: HTMLElement, entries: LadderEntry[]) {
   host.appendChild(list);
   host.appendChild(
     table(
-      'Elo relativo de cada motor en el torneo',
-      ['Motor', 'Elo', 'Puntos', 'Partidas'],
-      sorted.map((e) => [e.name, String(e.elo), String(e.points).replace('.', ','), String(e.games)]),
+      t.charts.ladderCaption,
+      [t.common.engine, 'Elo', t.common.points, t.common.games],
+      sorted.map((e) => [e.name, String(e.elo), fmt(e.points, e.points % 1 ? 1 : 0), String(e.games)]),
     ),
   );
 }
@@ -137,7 +138,7 @@ export interface EvolutionPoint {
   material: number[];   // P N B R Q (medio juego)
 }
 
-const PIECES = ['P', 'C', 'A', 'T', 'D'];
+const PIECES = t.charts.pieces;
 
 /** Puntuación del mejor genoma de cada generación contra la evaluación escrita a mano. */
 export function renderEvolution(host: HTMLElement, points: EvolutionPoint[]) {
@@ -152,20 +153,20 @@ export function renderEvolution(host: HTMLElement, points: EvolutionPoint[]) {
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', class: 'evo-svg' });
   const title = el('title', {}, svg);
   const last = points[points.length - 1];
-  title.textContent = `Puntuación contra la evaluación clásica por generación: de ${Math.round(points[0].anchorScore * 100)} % a ${Math.round(last.anchorScore * 100)} %`;
+  title.textContent = t.charts.evoTitle(Math.round(points[0].anchorScore * 100), Math.round(last.anchorScore * 100));
 
   for (const s of [0, 0.25, 0.5, 0.75, 1]) {
     el('line', { x1: L, x2: W - R, y1: y(s), y2: y(s), class: s === 0.5 ? 'evo-ref' : 'evo-grid' }, svg);
     el('text', { x: L - 8, y: y(s) + 4, class: 'evo-axis', 'text-anchor': 'end' }, svg).textContent = `${s * 100} %`;
   }
   // A la izquierda, encima de la referencia: a la derecha está la etiqueta del último punto
-  el('text', { x: L + 6, y: y(0.5) - 6, class: 'evo-ref-label' }, svg).textContent = 'evaluación clásica (50 %)';
+  el('text', { x: L + 6, y: y(0.5) - 6, class: 'evo-ref-label' }, svg).textContent = t.charts.evoRef;
   const ticks = Math.min(narrow ? 4 : 5, maxGen);
   for (let i = 0; i <= ticks; i++) {
     const g = Math.round((maxGen * i) / ticks);
     el('text', { x: x(g), y: H - B + 20, class: 'evo-axis', 'text-anchor': 'middle' }, svg).textContent = String(g);
   }
-  el('text', { x: W - R, y: H - 4, class: 'evo-axis', 'text-anchor': 'end' }, svg).textContent = 'generación';
+  el('text', { x: W - R, y: H - 4, class: 'evo-axis', 'text-anchor': 'end' }, svg).textContent = t.charts.generation;
 
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.gen).toFixed(1)},${y(p.anchorScore).toFixed(1)}`).join('');
   el('path', { d, class: 'evo-line' }, svg);
@@ -193,8 +194,8 @@ export function renderEvolution(host: HTMLElement, points: EvolutionPoint[]) {
     dot.setAttribute('visibility', 'visible');
     const scale = host.clientWidth / W;
     tip.show(x(p.gen) * scale, y(p.anchorScore) * scale, [
-      [`${(p.anchorScore * 100).toFixed(1).replace('.', ',')} %`, `generación ${p.gen}`],
-      [p.material.map((v, k) => `${PIECES[k]} ${v}`).join(' · '), 'material del mejor genoma'],
+      [`${fmt(p.anchorScore * 100, 1)} %`, t.charts.generationN(p.gen)],
+      [p.material.map((v, k) => `${PIECES[k]} ${v}`).join(' · '), t.charts.bestMaterial],
     ]);
   };
   const hide = () => {
@@ -221,9 +222,9 @@ export function renderEvolution(host: HTMLElement, points: EvolutionPoint[]) {
 
   host.appendChild(
     table(
-      'Mejor genoma de cada generación medido contra la evaluación clásica',
-      ['Generación', 'Puntuación', ...PIECES],
-      points.map((p) => [String(p.gen), `${(p.anchorScore * 100).toFixed(1).replace('.', ',')} %`, ...p.material.map(String)]),
+      t.charts.evoCaption,
+      [t.charts.generationHead, t.charts.scoreHead, ...PIECES],
+      points.map((p) => [String(p.gen), `${fmt(p.anchorScore * 100, 1)} %`, ...p.material.map(String)]),
     ),
   );
 }

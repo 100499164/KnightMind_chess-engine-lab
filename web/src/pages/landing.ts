@@ -1,5 +1,6 @@
 // Página de inicio: KnightMind apoyado en un tablero donde dos motores juegan en directo mientras él lo
 // comenta, seguido de la galería de motores, cómo está hecho y la escalera Elo.
+import { fmt, t } from '../i18n';
 import { Board } from '../board/board';
 import { mascotSvg, setMood, type Mood } from '../brand/mascot';
 import { ENGINE_CONTENT } from '../data/engines';
@@ -35,13 +36,8 @@ const MOVETIME_MS = 700;
 const MAX_PLIES = 140;
 
 // Lo que dice la mascota al hacer clic en ella en la portada
-const GREETINGS: [Mood, string][] = [
-  ['happy', '¡Hola! Soy KnightMind. Aquí viven diez motores de ajedrez.'],
-  ['idea', 'Todos están escritos desde cero en C++ y piensan dentro de tu navegador.'],
-  ['smug', 'El más fuerte es la red NNUE. ¿Te atreves con ella?'],
-  ['think', 'Si prefieres algo tranquilo, el Aleatorio no muerde.'],
-  ['focus', 'Pulsa «Jugar ahora» y elige rival.'],
-];
+const GREETING_MOODS: Mood[] = ['happy', 'idea', 'smug', 'think', 'focus'];
+const GREETINGS: [Mood, string][] = t.landing.greetings.map((text, i) => [GREETING_MOODS[i % GREETING_MOODS.length], text]);
 
 type Score = { cp: number; mate: number | null };
 
@@ -66,7 +62,7 @@ export class LandingPage {
   private lastEval = 0;
   /** Mientras la mascota saluda no se pisan sus frases con comentarios de la partida. */
   private greetUntil = 0;
-  private lastComment: [Mood, string] = ['think', 'Preparando el tablero…'];
+  private lastComment: [Mood, string] = ['think', t.landing.preparing];
 
   constructor(private readonly root: HTMLElement) {
     root.innerHTML = this.template();
@@ -177,15 +173,15 @@ export class LandingPage {
     this.setPlayers(white, black);
     this.setMoves(sans);
     this.setEval({ cp: 0, mate: null });
-    this.comment('idle', `Partida nueva: ${name(white)} con blancas contra ${name(black)}.`);
+    this.comment('idle', t.landing.newGame(name(white), name(black)));
 
     while (this.running === token && played.length < MAX_PLIES) {
       const status = rules.status();
       if (status.result !== 'ongoing') {
         const draw = status.result === 'draw';
-        const text = draw ? 'Tablas' : `Gana ${name(status.result === 'white' ? white : black)}`;
+        const text = draw ? t.landing.draw : t.landing.wins(name(status.result === 'white' ? white : black));
         this.setResult(text);
-        this.comment(draw ? 'smug' : 'happy', draw ? '¡Tablas! Ninguno cede.' : `¡${text}! Buena partida.`);
+        this.comment(draw ? 'smug' : 'happy', draw ? t.landing.drawComment : t.landing.winComment(text));
         return;
       }
       const engine = status.turn === 'white' ? white : black;
@@ -221,8 +217,8 @@ export class LandingPage {
         return;
       }
     }
-    this.setResult('Tablas por longitud');
-    this.comment('smug', 'Demasiado larga: la dejamos en tablas.');
+    this.setResult(t.landing.tooLong);
+    this.comment('smug', t.landing.tooLongComment);
   }
 
   /** La mascota comenta la jugada que se acaba de hacer. */
@@ -231,13 +227,13 @@ export class LandingPage {
     const cp = score ? (score.mate !== null ? Math.sign(score.mate) * 10000 : score.cp) : this.lastEval;
     const swing = Math.abs(cp - this.lastEval);
     this.lastEval = cp;
-    if (san.includes('#')) this.comment('happy', `¡${san}! Jaque mate de ${who}.`);
-    else if (score?.mate != null) this.comment('smug', `${who} ya ve un mate en ${Math.abs(score.mate)}.`);
-    else if (san.includes('+')) this.comment('wow', `¡Jaque! ${who} juega ${san}.`);
-    else if (swing > 150) this.comment('wow', `¡Uy! Con ${san} la evaluación da un salto.`);
-    else if (san.includes('x')) this.comment('focus', `${who} captura: ${san}.`);
-    else if (san.startsWith('O-O')) this.comment('idle', `${who} enroca.`);
-    else this.comment('idle', `${who} juega ${san}.`);
+    if (san.includes('#')) this.comment('happy', t.landing.mate(san, who));
+    else if (score?.mate != null) this.comment('smug', t.landing.seesMate(who, Math.abs(score.mate)));
+    else if (san.includes('+')) this.comment('wow', t.landing.check(who, san));
+    else if (swing > 150) this.comment('wow', t.landing.swing(san));
+    else if (san.includes('x')) this.comment('focus', t.landing.captures(who, san));
+    else if (san.startsWith('O-O')) this.comment('idle', t.landing.castles(who));
+    else this.comment('idle', t.landing.plays(who, san));
   }
 
   private comment(mood: Mood, text: string) {
@@ -322,25 +318,22 @@ export class LandingPage {
         <div class="hero-bg" aria-hidden="true"><div class="hero-floor"></div></div>
         <div class="hero-inner container">
           <div class="hero-copy">
-            <span class="pill reveal"><i></i>Chess engine lab · ${N} motores · C++ → WebAssembly</span>
-            <h1 class="hero-title display reveal" style="--d:80ms">${cap(countWord(N))} mentes artificiales. <em>Un tablero.</em></h1>
-            <p class="hero-lead reveal" style="--d:160ms">
-              KnightMind es un laboratorio de motores de ajedrez: desde una jugada al azar hasta redes neuronales
-              entrenadas jugando contra sí mismas. Todos escritos desde cero en C++ y ejecutándose en tu navegador.
-            </p>
+            <span class="pill reveal"><i></i>${t.landing.pill(N)}</span>
+            <h1 class="hero-title display reveal" style="--d:80ms">${t.landing.heroTitle(cap(countWord(N)))}</h1>
+            <p class="hero-lead reveal" style="--d:160ms">${t.landing.heroLead}</p>
             <div class="hero-actions reveal" style="--d:240ms">
-              <a class="btn primary large" href="#/jugar">Jugar ahora <span class="arrow-right">→</span></a>
-              <a class="btn large" href="#/motores">Conoce los motores</a>
+              <a class="btn primary large" href="#/jugar">${t.landing.playNow} <span class="arrow-right">→</span></a>
+              <a class="btn large" href="#/motores">${t.landing.meetEngines}</a>
             </div>
             <ul class="hero-badges reveal" style="--d:320ms">
-              <li><b>0</b> servidores</li><li><b>0</b> librerías de ajedrez</li><li><b>100 %</b> código propio</li>
+              ${t.landing.badges.map((b) => `<li>${b}</li>`).join('')}
             </ul>
           </div>
 
           <figure class="hero-stage reveal" style="--d:120ms">
             <div class="stage-head">
-              <span class="live-badge"><i></i>En directo</span>
-              <span id="live-score" class="num live-score" title="Evaluación del último motor que ha jugado">0.00</span>
+              <span class="live-badge"><i></i>${t.landing.live}</span>
+              <span id="live-score" class="num live-score" title="${t.landing.liveScore}">0.00</span>
             </div>
             <div id="live-players" class="live-players"></div>
             <div class="stage-board">
@@ -348,68 +341,57 @@ export class LandingPage {
               <div class="board-frame live-frame"><div id="live-board"></div></div>
             </div>
             <div class="stage-mascot">
-              <button class="hero-mascot-btn" type="button" aria-label="Saludar a KnightMind">${mascotSvg({ className: 'alive', mood: 'think' })}</button>
-              <p id="live-comment" class="bubble stage-bubble" aria-live="polite">Preparando el tablero…</p>
+              <button class="hero-mascot-btn" type="button" aria-label="${t.landing.greet}">${mascotSvg({ className: 'alive', mood: 'think' })}</button>
+              <p id="live-comment" class="bubble stage-bubble" aria-live="polite">${t.landing.preparing}</p>
             </div>
             <div id="live-moves" class="live-moves num"></div>
           </figure>
         </div>
-        <a class="scroll-cue" href="#motores" aria-label="Bajar a los motores"><span></span></a>
+        <a class="scroll-cue" href="#motores" aria-label="${t.landing.scrollCue}"><span></span></a>
       </section>
 
       <div class="ticker" aria-hidden="true"><div class="ticker-track">${ticker}${ticker}</div></div>
 
       <section class="section container stats">
-        <div class="stat reveal"><b class="num" data-count="${N}">${N}</b><span>motores propios, del azar a redes neuronales</span></div>
-        <div class="stat reveal" style="--d:80ms"><b class="num" data-count="2" data-suffix=" M">2 M</b><span>nodos por segundo en tu navegador</span></div>
-        <div class="stat reveal" style="--d:160ms"><b class="num" data-count="25.5" data-decimals="1" data-suffix=" M">25,5 M</b><span>posiciones de autojuego para entrenar</span></div>
-        <div class="stat reveal" style="--d:240ms"><b class="num" data-count="${TOTAL_GAMES}">${TOTAL_GAMES}</b><span>partidas en el torneo que los ordena</span></div>
+        <div class="stat reveal"><b class="num" data-count="${N}">${N}</b><span>${t.landing.stats[0]}</span></div>
+        <div class="stat reveal" style="--d:80ms"><b class="num" data-count="2" data-suffix=" M">2 M</b><span>${t.landing.stats[1]}</span></div>
+        <div class="stat reveal" style="--d:160ms"><b class="num" data-count="25.5" data-decimals="1" data-suffix=" M">${fmt(25.5, 1)} M</b><span>${t.landing.stats[2]}</span></div>
+        <div class="stat reveal" style="--d:240ms"><b class="num" data-count="${TOTAL_GAMES}">${TOTAL_GAMES}</b><span>${t.landing.stats[3]}</span></div>
       </section>
 
       <section class="section container" id="motores">
         <header class="section-head reveal">
-          <span class="eyebrow">Los motores</span>
-          <h2 class="section-title display">De lanzar una moneda a una <em>red neuronal</em>.</h2>
-          <p class="section-lead">Cada motor es una idea distinta de la inteligencia artificial aplicada a los juegos.
-            Ordenados de más débil a más fuerte según un torneo entre todos ellos.</p>
+          <span class="eyebrow">${t.landing.enginesEyebrow}</span>
+          <h2 class="section-title display">${t.landing.enginesTitle}</h2>
+          <p class="section-lead">${t.landing.enginesLead}</p>
         </header>
         <div class="engine-cards">${cards}</div>
       </section>
 
       <section class="section container">
         <header class="section-head reveal">
-          <span class="eyebrow">Cómo está hecho</span>
-          <h2 class="section-title display">Sin librerías de ajedrez. Sin <em>servidores</em>.</h2>
+          <span class="eyebrow">${t.landing.howEyebrow}</span>
+          <h2 class="section-title display">${t.landing.howTitle}</h2>
         </header>
         <div class="method">
-          <article class="reveal">
-            <span class="method-icon" aria-hidden="true">${ICONS.chip}</span>
-            <h3 class="display">Reglas en C++</h3>
-            <p>Bitboards de 64 bits y <i>magic bitboards</i> para los ataques de las piezas deslizantes. El generador
-              de jugadas se valida con <i>perft</i>: 119 060 324 posiciones a profundidad 6 desde la inicial,
-              exactamente las que tiene que haber.</p>
-          </article>
-          <article class="reveal" style="--d:100ms">
-            <span class="method-icon" aria-hidden="true">${ICONS.browser}</span>
-            <h3 class="display">Del C++ al navegador</h3>
-            <p>Emscripten compila el núcleo y los motores a WebAssembly con SIMD de 128 bits. Las reglas viven en el
-              hilo principal y los motores piensan en un Web Worker: la página nunca se congela.</p>
-          </article>
-          <article class="reveal" style="--d:200ms">
-            <span class="method-icon" aria-hidden="true">${ICONS.net}</span>
-            <h3 class="display">Redes entrenadas en casa</h3>
-            <p>Los motores juegan millones de posiciones contra sí mismos, PyTorch entrena las redes en una GPU y los
-              pesos se cuantizan y se incrustan en el binario. La inferencia es código C++ propio.</p>
-          </article>
+          ${[ICONS.chip, ICONS.browser, ICONS.net]
+            .map(
+              (icon, i) => `<article class="reveal" style="--d:${i * 100}ms">
+            <span class="method-icon" aria-hidden="true">${icon}</span>
+            <h3 class="display">${t.landing.method[i][0]}</h3>
+            <p>${t.landing.method[i][1]}</p>
+          </article>`,
+            )
+            .join('')}
         </div>
         ${architectureSvg()}
       </section>
 
       <section class="section container">
         <header class="section-head reveal">
-          <span class="eyebrow">La escalera</span>
-          <h2 class="section-title display">Medido, no <em>supuesto</em>.</h2>
-          <p class="section-lead">Elo relativo de cada motor en un torneo de ${TOTAL_GAMES} partidas entre todos ellos.</p>
+          <span class="eyebrow">${t.landing.ladderEyebrow}</span>
+          <h2 class="section-title display">${t.landing.ladderTitle}</h2>
+          <p class="section-lead">${t.landing.ladderLead(TOTAL_GAMES)}</p>
         </header>
         <div id="ladder" class="reveal"></div>
         <p class="ladder-note">${TOURNAMENT_NOTE()}</p>
@@ -417,46 +399,44 @@ export class LandingPage {
 
       <section class="section container">
         <header class="section-head reveal">
-          <span class="eyebrow">Modos de juego</span>
-          <h2 class="section-title display">Elige cómo <em>jugar</em>.</h2>
+          <span class="eyebrow">${t.landing.modesEyebrow}</span>
+          <h2 class="section-title display">${t.landing.modesTitle}</h2>
         </header>
         <div class="modes">
-          <a class="mode-card reveal" href="#/jugar">
-            ${mascotSvg({ mood: 'focus', className: 'mode-mascot' })}
-            <h3 class="display">Contra un motor</h3>
-            <p>Elige rival, reloj y ayudas: barra de evaluación, flechas, pistas y deshacer, cada una a tu gusto.</p>
-            <span class="mode-go">Jugar <span class="arrow-right">→</span></span>
-          </a>
-          <a class="mode-card reveal" href="#/jugar?modo=eve" style="--d:100ms">
-            ${mascotSvg({ mood: 'think', className: 'mode-mascot' })}
-            <h3 class="display">Motor contra motor</h3>
-            <p>Enfrenta dos motores y mira su análisis en directo: profundidad, nodos y línea principal.</p>
-            <span class="mode-go">Enfrentar <span class="arrow-right">→</span></span>
-          </a>
-          <a class="mode-card reveal" href="#/jugar?modo=ciegas" style="--d:200ms">
-            ${mascotSvg({ mood: 'smug', className: 'mode-mascot' })}
-            <h3 class="display">A ciegas</h3>
-            <p>Sin tablero ni historial: el motor te dice su jugada, en texto o en voz alta, y tú escribes la tuya.</p>
-            <span class="mode-go">Atreverse <span class="arrow-right">→</span></span>
-          </a>
+          ${(
+            [
+              ['#/jugar', 'focus'],
+              ['#/jugar?modo=eve', 'think'],
+              ['#/jugar?modo=ciegas', 'smug'],
+            ] as [string, Mood][]
+          )
+            .map(
+              ([href, mood], i) => `<a class="mode-card reveal" href="${href}" style="--d:${i * 100}ms">
+            ${mascotSvg({ mood, className: 'mode-mascot' })}
+            <h3 class="display">${t.landing.modes[i][0]}</h3>
+            <p>${t.landing.modes[i][1]}</p>
+            <span class="mode-go">${t.landing.modes[i][2]} <span class="arrow-right">→</span></span>
+          </a>`,
+            )
+            .join('')}
         </div>
       </section>
 
       <section class="closing container reveal">
         <div class="closing-glow" aria-hidden="true"></div>
         ${mascotSvg({ mood: 'happy', className: 'closing-mascot' })}
-        <h2 class="display">¿Quién gana? <em>Compruébalo tú.</em></h2>
-        <p>${cap(countWord(N))} rivales te esperan, del que juega al azar a la red que entrenó con 25 millones de posiciones.</p>
+        <h2 class="display">${t.landing.closingTitle}</h2>
+        <p>${t.landing.closingText(cap(countWord(N)))}</p>
         <div class="hero-actions">
-          <a class="btn primary large" href="#/jugar">Empezar una partida <span class="arrow-right">→</span></a>
-          <a class="btn large" href="#/motores">Ver los motores</a>
+          <a class="btn primary large" href="#/jugar">${t.landing.closingPlay} <span class="arrow-right">→</span></a>
+          <a class="btn large" href="#/motores">${t.landing.closingEngines}</a>
         </div>
       </section>
 
       <footer class="site-footer container">
-        <button type="button" class="footer-intro" id="replay-intro">Ver la presentación otra vez</button>
-        <span class="footer-brand">${mascotSvg({ compact: true })}<span><span class="wordmark">Knight<b>Mind</b></span><small>Laboratorio de motores de ajedrez en C++, WebAssembly y PyTorch.</small></span></span>
-        <span>Piezas «cburnett» de Colin M. L. Burnett (GPLv2+ / CC BY-SA 3.0).</span>
+        <button type="button" class="footer-intro" id="replay-intro">${t.landing.replayIntro}</button>
+        <span class="footer-brand">${mascotSvg({ compact: true })}<span><span class="wordmark">Knight<b>Mind</b></span><small>${t.landing.footerTag}</small></span></span>
+        <span>${t.landing.footerPieces}</span>
       </footer>`;
   }
 }
@@ -468,9 +448,10 @@ const ICONS = {
 };
 
 function architectureSvg(): string {
+  const a = t.landing.arch;
   return `
     <figure class="arch reveal">
-      <svg viewBox="0 0 960 300" role="img" aria-label="Arquitectura: la interfaz en TypeScript usa las reglas en WebAssembly y envía las búsquedas a un Web Worker; ambos ejecutan el núcleo C++, al que se incrustan las redes entrenadas con PyTorch.">
+      <svg viewBox="0 0 960 300" role="img" aria-label="${a.label}">
         <defs>
           <marker id="arch-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
             <path d="M0,0 L8,4 L0,8 Z" class="arch-head" />
@@ -478,31 +459,31 @@ function architectureSvg(): string {
         </defs>
         <g class="arch-box"><rect x="20" y="30" width="250" height="96" rx="10" />
           <text x="40" y="62" class="arch-k">TypeScript · Vite</text>
-          <text x="40" y="90" class="arch-t">Interfaz</text>
-          <text x="40" y="112" class="arch-s">tablero, paneles, reglas</text></g>
+          <text x="40" y="90" class="arch-t">${a.ui[0]}</text>
+          <text x="40" y="112" class="arch-s">${a.ui[1]}</text></g>
         <g class="arch-box"><rect x="355" y="30" width="250" height="96" rx="10" />
           <text x="375" y="62" class="arch-k">Web Worker</text>
-          <text x="375" y="90" class="arch-t">Motores</text>
-          <text x="375" y="112" class="arch-s">la búsqueda no bloquea la UI</text></g>
+          <text x="375" y="90" class="arch-t">${a.worker[0]}</text>
+          <text x="375" y="112" class="arch-s">${a.worker[1]}</text></g>
         <g class="arch-box accent"><rect x="20" y="180" width="585" height="96" rx="10" />
           <text x="40" y="212" class="arch-k">C++20 → WebAssembly (SIMD)</text>
-          <text x="40" y="240" class="arch-t">Núcleo y motores</text>
-          <text x="40" y="262" class="arch-s">bitboards · alfa-beta · MCTS · inferencia NNUE y ResNet</text></g>
+          <text x="40" y="240" class="arch-t">${a.core[0]}</text>
+          <text x="40" y="262" class="arch-s">${a.core[1]}</text></g>
         <g class="arch-box"><rect x="690" y="180" width="250" height="96" rx="10" />
           <text x="710" y="212" class="arch-k">Python · PyTorch</text>
-          <text x="710" y="240" class="arch-t">Entrenamiento</text>
-          <text x="710" y="262" class="arch-s">autojuego → redes cuantizadas</text></g>
+          <text x="710" y="240" class="arch-t">${a.training[0]}</text>
+          <text x="710" y="262" class="arch-s">${a.training[1]}</text></g>
         <g class="arch-box"><rect x="690" y="30" width="250" height="96" rx="10" />
           <text x="710" y="62" class="arch-k">chess_cli</text>
-          <text x="710" y="90" class="arch-t">Autojuego</text>
-          <text x="710" y="112" class="arch-s">datos, torneos, perft</text></g>
+          <text x="710" y="90" class="arch-t">${a.selfplay[0]}</text>
+          <text x="710" y="112" class="arch-s">${a.selfplay[1]}</text></g>
         <path d="M270 78 H352" class="arch-line" marker-end="url(#arch-arrow)" />
-        <text x="311" y="66" class="arch-s arch-mid">mensajes</text>
+        <text x="311" y="66" class="arch-s arch-mid">${a.messages}</text>
         <path d="M145 126 V177" class="arch-line" marker-end="url(#arch-arrow)" />
         <path d="M480 126 V177" class="arch-line" marker-end="url(#arch-arrow)" />
         <path d="M815 126 V177" class="arch-line" marker-end="url(#arch-arrow)" />
         <path d="M690 228 H608" class="arch-line" marker-end="url(#arch-arrow)" />
-        <text x="649" y="218" class="arch-s arch-mid">pesos</text>
+        <text x="649" y="218" class="arch-s arch-mid">${a.weights}</text>
       </svg>
     </figure>`;
 }

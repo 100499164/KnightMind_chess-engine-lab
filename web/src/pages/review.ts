@@ -1,5 +1,6 @@
 // Análisis de partidas (#/analisis): se pega un PGN o llega la partida recién jugada, NNUE evalúa cada
 // posición y se clasifica cada jugada. Todo ocurre en el navegador con los motores propios.
+import { fmt, t } from '../i18n';
 import { Board } from '../board/board';
 import { mascotSvg, setMood, type Mood } from '../brand/mascot';
 import { CancelledError, EngineClient } from '../engine/client';
@@ -24,16 +25,16 @@ export const REVIEW_HANDOFF_KEY = 'review-pgn';
 
 const ENGINE = 'nnue';
 const DEPTHS = [
-  { id: 'fast', label: 'Rápido', detail: '0,3 s por jugada', ms: 300 },
-  { id: 'deep', label: 'Profundo', detail: '1 s por jugada', ms: 1000 },
+  { id: 'fast', label: t.review.depths[0][0], detail: t.review.depths[0][1], ms: 300 },
+  { id: 'deep', label: t.review.depths[1][0], detail: t.review.depths[1][1], ms: 1000 },
 ];
 
 // La «partida de la ópera» (Morphy, París 1858): corta, brillante y con errores claros del bando negro
-const SAMPLE = `[Event "Partida de la ópera"]
-[Site "París"]
+const SAMPLE = `[Event "${t.review.sampleEvent}"]
+[Site "${t.review.sampleSite}"]
 [Date "1858.11.02"]
 [White "Paul Morphy"]
-[Black "Duque de Brunswick y conde Isouard"]
+[Black "${t.review.sampleBlack}"]
 [Result "1-0"]
 
 1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7
@@ -109,28 +110,26 @@ export class ReviewPage {
     this.host.innerHTML = `
       <div class="review">
         <header class="page-head container review-head">
-          <span class="eyebrow">Análisis de partidas</span>
-          <h1 class="page-title display">¿Dónde se decidió la <em>partida</em>?</h1>
-          <p class="section-lead">Pega una partida en PGN o analiza la que acabas de jugar. NNUE, el motor más fuerte
-            del laboratorio, evalúa cada posición y clasifica cada jugada. Todo ocurre en tu navegador.</p>
+          <span class="eyebrow">${t.review.eyebrow}</span>
+          <h1 class="page-title display">${t.review.title}</h1>
+          <p class="section-lead">${t.review.lead}</p>
         </header>
 
-        <section class="panel review-input container" aria-label="Partida a analizar">
-          <label class="review-label" for="review-pgn">PGN o lista de jugadas</label>
+        <section class="panel review-input container" aria-label="${t.review.inputLabel}">
+          <label class="review-label" for="review-pgn">${t.review.pgnLabel}</label>
           <textarea id="review-pgn" rows="5" spellcheck="false" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 …"></textarea>
           <div class="review-actions">
-            <div class="segmented" role="radiogroup" aria-label="Profundidad">
+            <div class="segmented" role="radiogroup" aria-label="${t.review.depth}">
               ${DEPTHS.map(
                 (d, i) => `<button type="button" class="seg${i === 0 ? ' active' : ''}" data-depth="${d.ms}" role="radio" aria-checked="${i === 0}">
                   ${d.label} <small>${d.detail}</small></button>`,
               ).join('')}
             </div>
-            <button type="button" class="btn ghost" id="review-sample">Cargar un ejemplo</button>
-            <button type="button" class="btn primary" id="review-run">Analizar</button>
+            <button type="button" class="btn ghost" id="review-sample">${t.review.sample}</button>
+            <button type="button" class="btn primary" id="review-run">${t.review.run}</button>
           </div>
           <p class="review-error" id="review-error" role="alert" hidden></p>
-          <p class="review-note">Lo analiza un motor propio (NNUE, ≈${eloOf(ENGINE)} Elo relativo en el torneo del laboratorio):
-            fiable para detectar errores tácticos claros, no para matices de nivel maestro.</p>
+          <p class="review-note">${t.review.note(eloOf(ENGINE))}</p>
         </section>
 
         <div class="play-layout review-layout" id="review-layout" hidden>
@@ -143,13 +142,13 @@ export class ReviewPage {
             <div class="player" id="review-bottom"></div>
             <div class="board-controls">
               <div class="moves-nav">
-                <button class="btn small icon" data-nav-review="first" title="Inicio" aria-label="Inicio">⏮</button>
-                <button class="btn small icon" data-nav-review="prev" title="Anterior (←)" aria-label="Anterior">◀</button>
-                <button class="btn small icon" data-nav-review="next" title="Siguiente (→)" aria-label="Siguiente">▶</button>
-                <button class="btn small icon" data-nav-review="last" title="Final" aria-label="Final">⏭</button>
+                <button class="btn small icon" data-nav-review="first" title="${t.common.first}" aria-label="${t.common.first}">⏮</button>
+                <button class="btn small icon" data-nav-review="prev" title="${t.common.prevKey}" aria-label="${t.common.prev}">◀</button>
+                <button class="btn small icon" data-nav-review="next" title="${t.common.nextKey}" aria-label="${t.common.next}">▶</button>
+                <button class="btn small icon" data-nav-review="last" title="${t.common.last}" aria-label="${t.common.last}">⏭</button>
               </div>
-              <button class="btn small" id="review-flip">Girar</button>
-              <button class="btn small" id="review-export" disabled>Copiar PGN anotado</button>
+              <button class="btn small" id="review-flip">${t.common.flip}</button>
+              <button class="btn small" id="review-export" disabled>${t.review.exportPgn}</button>
             </div>
           </div>
 
@@ -163,21 +162,21 @@ export class ReviewPage {
             </section>
             <section class="panel review-progress" id="review-progress" hidden>
               <div class="panel-body">
-                <div class="progress-row"><span id="review-progress-text">Analizando…</span>
-                  <button class="btn small ghost" id="review-cancel">Detener</button></div>
+                <div class="progress-row"><span id="review-progress-text">${t.review.analysing}</span>
+                  <button class="btn small ghost" id="review-cancel">${t.review.stop}</button></div>
                 <div class="progress"><i id="review-progress-bar"></i></div>
               </div>
             </section>
             <section class="panel">
-              <div class="panel-head"><span class="panel-title">Resumen</span></div>
+              <div class="panel-head"><span class="panel-title">${t.review.summary}</span></div>
               <div class="panel-body review-summary" id="review-summary"></div>
             </section>
             <section class="panel">
-              <div class="panel-head"><span class="panel-title">Evaluación</span></div>
+              <div class="panel-head"><span class="panel-title">${t.review.evaluation}</span></div>
               <div class="panel-body"><div id="review-graph"></div></div>
             </section>
             <section class="panel">
-              <div class="panel-head"><span class="panel-title">Jugadas</span></div>
+              <div class="panel-head"><span class="panel-title">${t.review.moves}</span></div>
               <div class="panel-body"><div class="moves review-moves" id="review-moves"></div></div>
             </section>
           </aside>
@@ -235,13 +234,13 @@ export class ReviewPage {
     // Al menos algo con forma de jugada (e4, Nf3, exd5, O-O, e8=Q…) para no confundir texto cualquiera
     const looksLikeMove = /^([KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=?[QRBN])?|[O0]-[O0](-[O0])?)[+#]?$/;
     if (!game.sans.some((s) => looksLikeMove.test(s))) {
-      this.showError('No encuentro ninguna jugada. Pega una partida en PGN o una lista como «1. e4 e5 2. Nf3».');
+      this.showError(t.review.noMoves);
       return;
     }
     const rules = await this.getRules();
     const startFen = game.headers.FEN ?? START_FEN;
     if (!rules.load(startFen)) {
-      this.showError('La posición inicial (cabecera FEN) no es válida.');
+      this.showError(t.review.badFen);
       return;
     }
     // Resolver cada SAN contra las jugadas legales y guardar las posiciones
@@ -268,7 +267,7 @@ export class ReviewPage {
     if (!resolved.ok) {
       const n = Math.floor(resolved.ply / 2) + 1;
       this.showError(
-        `La jugada ${n}${resolved.ply % 2 ? '…' : '.'} ${resolved.san} ${resolved.reason === 'ambiguous' ? 'es ambigua' : 'no es legal en esa posición'}.`,
+        t.review.badMove(`${n}${resolved.ply % 2 ? '…' : '.'}`, resolved.san, resolved.reason === 'ambiguous'),
       );
       return;
     }
@@ -365,7 +364,7 @@ export class ReviewPage {
   }
 
   private progress(done: number, total: number) {
-    this.q('#review-progress-text').textContent = done < total ? `Analizando posición ${done + 1} de ${total}…` : 'Análisis terminado';
+    this.q('#review-progress-text').textContent = done < total ? t.review.progress(done + 1, total) : t.review.done;
     this.q('#review-progress-bar').style.transform = `scaleX(${done / total})`;
   }
 
@@ -405,7 +404,7 @@ export class ReviewPage {
   }
 
   private renderPlayers() {
-    const name = (c: Color) => esc(this.headers[c === 'white' ? 'White' : 'Black'] ?? (c === 'white' ? 'Blancas' : 'Negras'));
+    const name = (c: Color) => esc(this.headers[c === 'white' ? 'White' : 'Black'] ?? (c === 'white' ? t.common.white : t.common.black));
     const row = (c: Color) => `<span class="player-dot ${c}"></span><span class="player-name">${name(c)}</span>`;
     const top: Color = this.orientation === 'white' ? 'black' : 'white';
     this.q('#review-top').innerHTML = row(top);
@@ -449,12 +448,12 @@ export class ReviewPage {
     this.q('#review-summary').innerHTML = `
       <div class="summary-grid">
         <span></span>
-        ${sides.map((c) => `<span class="summary-side"><span class="player-dot ${c}"></span>${c === 'white' ? 'Blancas' : 'Negras'}</span>`).join('')}
-        <span class="summary-label">Precisión</span>
+        ${sides.map((c) => `<span class="summary-side"><span class="player-dot ${c}"></span>${c === 'white' ? t.common.white : t.common.black}</span>`).join('')}
+        <span class="summary-label">${t.review.accuracy}</span>
         ${sides
           .map((c) => {
             const s = summarize(of(c));
-            return `<b class="summary-acc num">${s.moves ? s.accuracy.toFixed(1) : '–'}</b>`;
+            return `<b class="summary-acc num">${s.moves ? fmt(s.accuracy, 1) : '–'}</b>`;
           })
           .join('')}
         ${CLASS_ORDER.map(
@@ -471,20 +470,20 @@ export class ReviewPage {
     let title = '';
     let text = '';
     if (k === 0) {
-      title = this.analyzing ? 'Analizando…' : 'Posición inicial';
+      title = this.analyzing ? t.review.analysing : t.review.start;
       text = this.analyzing
-        ? 'Estoy evaluando cada posición. Puedes ir recorriendo la partida mientras tanto.'
-        : 'Recorre la partida con las flechas ← → o haz clic en una jugada o en la gráfica.';
+        ? t.review.walking
+        : t.review.howTo;
       mood = this.analyzing ? 'think' : 'idle';
     } else {
       const ply = this.plies[k - 1];
       const r = this.reviews[k - 1];
       const best = this.bests[k - 1];
       const after = this.whiteEval(k);
-      const evalText = after ? ` La evaluación queda en ${formatEval(after)}.` : '';
+      const evalText = after ? t.review.evalAfter(formatEval(after)) : '';
       if (!r) {
         title = ply.move.san;
-        text = this.analyzing ? 'Aún no he llegado hasta aquí.' : 'Sin evaluar.';
+        text = this.analyzing ? t.review.notYet : t.review.unevaluated;
         mood = 'think';
       } else {
         const info = CLASS_INFO[r.cls];
@@ -492,25 +491,25 @@ export class ReviewPage {
         const bestSan = best?.san ?? '';
         switch (r.cls) {
           case 'best':
-            text = `Es la jugada que habría elegido yo.${evalText}`;
+            text = t.review.say.best + evalText;
             mood = 'happy';
             break;
           case 'good':
-            text = `Buena jugada. Mi favorita era ${bestSan}, pero la diferencia es pequeña.${evalText}`;
+            text = t.review.say.good(bestSan) + evalText;
             mood = 'smug';
             break;
           case 'inaccuracy':
-            text = `Había algo mejor: ${bestSan}.${evalText}`;
+            text = t.review.say.inaccuracy(bestSan) + evalText;
             mood = 'think';
             break;
           case 'mistake':
             text = r.missedMate
-              ? `Se escapó un mate: ${bestSan} ganaba por la fuerza.${evalText}`
-              : `Esto cuesta caro. Con ${bestSan} la posición seguía mucho mejor.${evalText}`;
+              ? t.review.say.missedMate(bestSan) + evalText
+              : t.review.say.mistake(bestSan) + evalText;
             mood = 'wow';
             break;
           case 'blunder':
-            text = `Tras esta jugada la partida cambia de dueño. Había que jugar ${bestSan}.${evalText}`;
+            text = t.review.say.blunder(bestSan) + evalText;
             mood = 'sad';
             break;
         }
@@ -536,7 +535,7 @@ export class ReviewPage {
       const ev = this.whiteEval(i + 1);
       return {
         suffix: CLASS_INFO[r.cls].suffix,
-        comment: `${CLASS_INFO[r.cls].label}${ev ? ` (${formatEval(ev)})` : ''}.${best ? ` Mejor era ${best}.` : ''}`,
+        comment: `${CLASS_INFO[r.cls].label}${ev ? ` (${formatEval(ev)})` : ''}.${best ? t.review.betterWas(best) : ''}`,
       };
     });
     return writePgn({ headers, startFen: this.startFen, sans: this.plies.map((p) => p.move.san), result: this.result, notes });
@@ -547,10 +546,10 @@ export class ReviewPage {
     const button = this.q<HTMLButtonElement>('#review-export');
     try {
       await navigator.clipboard.writeText(text);
-      button.textContent = '¡Copiado!';
+      button.textContent = t.review.copied;
     } catch {
-      button.textContent = 'No se pudo copiar';
+      button.textContent = t.review.copyFailed;
     }
-    setTimeout(() => (button.textContent = 'Copiar PGN anotado'), 1600);
+    setTimeout(() => (button.textContent = t.review.exportPgn), 1600);
   }
 }

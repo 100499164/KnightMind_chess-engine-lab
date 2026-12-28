@@ -1,5 +1,6 @@
 // Pequeñas utilidades de animación para las páginas editoriales: aparición al hacer scroll, contadores
 // y foco que sigue al puntero. Todo respeta prefers-reduced-motion.
+import { fmt } from '../i18n';
 
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -28,7 +29,7 @@ export function observeCounters(root: ParentNode) {
   const items = [...root.querySelectorAll<HTMLElement>('[data-count]')];
   const render = (el: HTMLElement, v: number) => {
     const decimals = Number(el.dataset.decimals ?? 0);
-    el.textContent = v.toFixed(decimals).replace('.', ',') + (el.dataset.suffix ?? '');
+    el.textContent = fmt(v, decimals) + (el.dataset.suffix ?? '');
   };
   if (reducedMotion() || !('IntersectionObserver' in window)) {
     items.forEach((el) => render(el, Number(el.dataset.count)));

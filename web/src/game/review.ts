@@ -2,6 +2,7 @@
 // cuánto empeoró la jugada (en probabilidad de ganar), la clasifica y saca la precisión de cada bando.
 // Las fórmulas son las habituales en los servidores de ajedrez (probabilidad de victoria logística y
 // precisión exponencial sobre la pérdida).
+import { t } from '../i18n';
 
 /** Evaluación desde el punto de vista del bando que mueve en esa posición. */
 export interface SideEval {
@@ -21,11 +22,11 @@ export type MoveClass = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
 export const CLASS_ORDER: MoveClass[] = ['best', 'good', 'inaccuracy', 'mistake', 'blunder'];
 
 export const CLASS_INFO: Record<MoveClass, { label: string; symbol: string; suffix: string }> = {
-  best: { label: 'Mejor', symbol: '★', suffix: '' },
-  good: { label: 'Buena', symbol: '✓', suffix: '' },
-  inaccuracy: { label: 'Imprecisión', symbol: '?!', suffix: '?!' },
-  mistake: { label: 'Error', symbol: '?', suffix: '?' },
-  blunder: { label: 'Error grave', symbol: '??', suffix: '??' },
+  best: { label: t.review.classes.best, symbol: '★', suffix: '' },
+  good: { label: t.review.classes.good, symbol: '✓', suffix: '' },
+  inaccuracy: { label: t.review.classes.inaccuracy, symbol: '?!', suffix: '?!' },
+  mistake: { label: t.review.classes.mistake, symbol: '?', suffix: '?' },
+  blunder: { label: t.review.classes.blunder, symbol: '??', suffix: '??' },
 };
 
 // Umbrales de pérdida en puntos de probabilidad de victoria (0–100)

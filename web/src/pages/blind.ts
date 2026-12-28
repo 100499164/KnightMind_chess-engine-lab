@@ -1,5 +1,6 @@
 // Modo a ciegas: sin tablero ni historial. Se anuncia la última jugada (texto y, si se quiere, voz)
 // y el jugador escribe la suya en notación algebraica.
+import { lang, locale, t } from '../i18n';
 import type { Color, LegalMove } from '../engine/types';
 import { localSan, matchMove, speakMove, suggestions } from '../game/notation';
 import type { BlindSettings } from '../game/settings';
@@ -20,16 +21,16 @@ export interface BlindHandlers {
   onQuery(square: string): string | null;
 }
 
-const COLOR_TEXT: Record<Color, string> = { white: 'blancas', black: 'negras' };
+const COLOR_TEXT: Record<Color, string> = { white: t.common.whiteLower, black: t.common.blackLower };
 
-/** Lee un texto en voz alta con una voz española si la hay. */
+/** Lee un texto en voz alta con una voz del idioma de la interfaz, si la hay. */
 export function speak(text: string) {
   if (!('speechSynthesis' in window)) return;
   const synth = window.speechSynthesis;
   synth.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'es-ES';
-  const voice = synth.getVoices().find((v) => v.lang.startsWith('es'));
+  u.lang = locale;
+  const voice = synth.getVoices().find((v) => v.lang.startsWith(lang));
   if (voice) u.voice = voice;
   u.rate = 0.95;
   synth.speak(u);
@@ -48,25 +49,25 @@ export class BlindView {
     root.innerHTML = `
       <div class="blind-intro" id="blind-intro" hidden></div>
       <div class="blind-last">
-        <span class="eyebrow" id="blind-who">Partida a ciegas</span>
+        <span class="eyebrow" id="blind-who">${t.blind.title}</span>
         <div class="blind-san display" id="blind-san" aria-live="polite">—</div>
-        <p class="blind-spoken" id="blind-spoken">Imagina el tablero. Cuando te toque, escribe tu jugada.</p>
-        <button type="button" class="btn small" id="blind-repeat" title="Repetir (↑)">Repetir</button>
+        <p class="blind-spoken" id="blind-spoken">${t.blind.idle}</p>
+        <button type="button" class="btn small" id="blind-repeat" title="${t.blind.repeatTitle}">${t.blind.repeat}</button>
       </div>
       <form class="blind-form" id="blind-form" autocomplete="off">
-        <label for="blind-input" class="blind-label" id="blind-label">Tu jugada</label>
+        <label for="blind-input" class="blind-label" id="blind-label">${t.blind.yourMove}</label>
         <div class="blind-input-row">
           <input id="blind-input" class="blind-input num" spellcheck="false" autocapitalize="off"
-            placeholder="${opts.notation === 'es' ? 'Cf3, exd5, 0-0, e8=D…' : 'Nf3, exd5, O-O, e8=Q…'}" />
-          <button type="submit" class="btn primary">Jugar</button>
+            placeholder="${opts.notation === 'es' ? t.blind.placeholderEs : t.blind.placeholderEn}" />
+          <button type="submit" class="btn primary">${t.blind.play}</button>
         </div>
         <div class="blind-suggest" id="blind-suggest"></div>
         <p class="blind-feedback" id="blind-feedback" role="status"></p>
       </form>
       <form class="blind-query" id="blind-query" autocomplete="off">
-        <label for="blind-square">¿Qué hay en…?</label>
+        <label for="blind-square">${t.blind.query}</label>
         <input id="blind-square" class="num" maxlength="2" placeholder="e4" spellcheck="false" />
-        <button type="submit" class="btn small">Consultar</button>
+        <button type="submit" class="btn small">${t.blind.ask}</button>
         <span class="blind-query-cost" id="blind-query-cost"></span>
         <p class="blind-query-answer" id="blind-query-answer"></p>
       </form>`;
@@ -100,13 +101,13 @@ export class BlindView {
 
     if (last) {
       const num = `${state.moveNumber}${last.mover === 'white' ? '.' : '…'}`;
-      this.$('#blind-who').textContent = `${num} ${last.human ? 'Tu jugada' : `${last.who} · ${COLOR_TEXT[last.mover]}`}`;
+      this.$('#blind-who').textContent = `${num} ${last.human ? t.blind.yourMove : `${last.who} · ${COLOR_TEXT[last.mover]}`}`;
       this.$('#blind-san').textContent = localSan(last.san, this.opts.notation);
       this.$('#blind-spoken').textContent = speakMove(last.san);
     } else {
-      this.$('#blind-who').textContent = 'Partida a ciegas';
+      this.$('#blind-who').textContent = t.blind.title;
       this.$('#blind-san').textContent = '—';
-      this.$('#blind-spoken').textContent = 'Imagina el tablero. Cuando te toque, escribe tu jugada.';
+      this.$('#blind-spoken').textContent = t.blind.idle;
     }
     this.$<HTMLButtonElement>('#blind-repeat').disabled = !last;
 
@@ -114,17 +115,17 @@ export class BlindView {
     form.classList.toggle('waiting', !state.humanToMove);
     this.input.disabled = !state.humanToMove;
     this.$('#blind-label').textContent = state.humanToMove
-      ? 'Tu jugada'
+      ? t.blind.yourMove
       : state.thinking
-        ? `${state.thinking} está pensando…`
-        : 'Esperando';
+        ? t.blind.thinking(state.thinking)
+        : t.blind.waiting;
     if (state.humanToMove && document.activeElement !== this.$('#blind-square')) this.input.focus();
     if (!state.humanToMove) this.$('#blind-suggest').innerHTML = '';
 
     const cost = this.$('#blind-query-cost');
     const query = this.$<HTMLButtonElement>('#blind-query button');
     query.disabled = state.hintsLeft === 0;
-    cost.textContent = state.hintsLeft < 0 ? 'Sin límite' : `Gasta una pista · quedan ${state.hintsLeft}`;
+    cost.textContent = state.hintsLeft < 0 ? t.blind.unlimited : t.blind.costsHint(state.hintsLeft);
   }
 
   /** Lee en voz alta una jugada del rival, si la voz está activada. */
@@ -158,10 +159,10 @@ export class BlindView {
     }
     if (r.kind === 'ambiguous') {
       const opts = r.options.map((m) => localSan(m.san, this.opts.notation));
-      fb.textContent = `Ambigua: ¿${opts.slice(0, -1).join(', ')} o ${opts[opts.length - 1]}?`;
+      fb.textContent = t.blind.ambiguous(opts);
     } else {
       this.illegal++;
-      fb.textContent = `«${this.input.value.trim()}» no es una jugada legal aquí.`;
+      fb.textContent = t.blind.illegal(this.input.value.trim());
     }
     fb.className = 'blind-feedback error';
     this.input.select();
@@ -204,11 +205,11 @@ export class BlindView {
       const sq = field.value.trim().toLowerCase();
       const answer = this.$('#blind-query-answer');
       if (!/^[a-h][1-8]$/.test(sq)) {
-        answer.textContent = 'Escribe una casilla, como e4.';
+        answer.textContent = t.blind.squarePrompt;
         return;
       }
       const res = this.handlers.onQuery(sq);
-      answer.textContent = res ?? 'No te quedan pistas.';
+      answer.textContent = res ?? t.blind.noHints;
       field.value = '';
       this.input.focus();
     });

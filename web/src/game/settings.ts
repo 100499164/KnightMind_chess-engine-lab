@@ -1,4 +1,5 @@
 // Opciones de partida: ayudas visuales, deshacer, pistas y reloj. Se recuerdan entre visitas.
+import { lang, t } from '../i18n';
 import type { Notation } from './notation';
 
 export interface Aids {
@@ -11,15 +12,7 @@ export interface Aids {
   coords: boolean;
 }
 
-export const AID_LABELS: Record<keyof Aids, string> = {
-  evalBar: 'Barra de evaluación',
-  arrows: 'Flechas del motor',
-  analysis: 'Panel de análisis',
-  graph: 'Gráfica de la partida',
-  legalDots: 'Marcar jugadas legales',
-  lastMove: 'Resaltar la última jugada',
-  coords: 'Coordenadas del tablero',
-};
+export const AID_LABELS: Record<keyof Aids, string> = t.settings.aids;
 
 export const AID_PRESETS: Record<'training' | 'tournament', Aids> = {
   training: { evalBar: true, arrows: true, analysis: true, graph: true, legalDots: true, lastMove: true, coords: true },
@@ -38,13 +31,18 @@ export interface ClockPreset {
   clock: ClockSetting | null;
 }
 
+const preset = (id: string, clock: ClockSetting | null): ClockPreset => {
+  const [label, detail] = t.settings.clocks[id];
+  return { id, label, detail, clock };
+};
+
 export const CLOCK_PRESETS: ClockPreset[] = [
-  { id: 'none', label: 'Sin reloj', detail: 'Tiempo fijo por jugada', clock: null },
-  { id: 'bullet', label: 'Bala', detail: '1 + 0', clock: { baseMs: 60_000, incMs: 0 } },
-  { id: 'blitz', label: 'Blitz', detail: '3 + 2', clock: { baseMs: 180_000, incMs: 2_000 } },
-  { id: 'rapid', label: 'Rápida', detail: '10 + 5', clock: { baseMs: 600_000, incMs: 5_000 } },
-  { id: 'classical', label: 'Clásica', detail: '30 + 20', clock: { baseMs: 1_800_000, incMs: 20_000 } },
-  { id: 'custom', label: 'Personalizado', detail: 'Minutos + incremento', clock: { baseMs: 300_000, incMs: 3_000 } },
+  preset('none', null),
+  preset('bullet', { baseMs: 60_000, incMs: 0 }),
+  preset('blitz', { baseMs: 180_000, incMs: 2_000 }),
+  preset('rapid', { baseMs: 600_000, incMs: 5_000 }),
+  preset('classical', { baseMs: 1_800_000, incMs: 20_000 }),
+  preset('custom', { baseMs: 300_000, incMs: 3_000 }),
 ];
 
 /** Pistas por partida: -1 = ilimitadas. */
@@ -73,7 +71,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   clockPreset: 'none',
   customClock: { baseMs: 300_000, incMs: 3_000 },
   movetimeMs: 1000,
-  blind: { notation: 'es', voice: true, autocomplete: true },
+  // La notación a ciegas por defecto es la del idioma de la interfaz
+  blind: { notation: lang, voice: true, autocomplete: true },
 };
 
 const KEY = 'game-settings-v1';

@@ -1,4 +1,5 @@
 // Índice de motores (#/motores) y ficha de cada uno (#/motores/:id).
+import { t } from '../i18n';
 import { ENGINE_CONTENT, contentFor, type EngineContent } from '../data/engines';
 import { explainerSection } from './explainers';
 import evolution from '../data/evolution.json';
@@ -6,8 +7,7 @@ import { MAX_ELO, RESULTS, resultFor } from '../data/results';
 import { metaFor } from '../engine/meta';
 import { renderEvolution } from '../ui/charts';
 
-const NUMBERS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce'];
-export const countWord = (n: number) => NUMBERS[n] ?? String(n);
+export const countWord = (n: number) => t.engines.numbers[n] ?? String(n);
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -24,16 +24,15 @@ export function renderEnginesIndex(root: HTMLElement) {
           .slice(0, 1)
           .map((f) => `<span><small>${f.label}</small>${f.value}</span>`)
           .join('')}</span>
-        <span class="tile-more">Leer la ficha <span class="arrow-right">→</span></span>
+        <span class="tile-more">${t.common.readMore} <span class="arrow-right">→</span></span>
       </a>`;
   }).join('');
 
   root.innerHTML = `
     <section class="page-head container">
-      <span class="eyebrow">Los motores</span>
-      <h1 class="page-title display">${cap(countWord(ENGINE_CONTENT.length).replace('una', 'un'))} ideas, <em>un tablero</em>.</h1>
-      <p class="section-lead">Cada ficha explica cómo piensa el motor, qué ve y qué no ve, con las cifras medidas en
-        este mismo proyecto. Ordenados de más débil a más fuerte según un torneo todos contra todos.</p>
+      <span class="eyebrow">${t.engines.indexEyebrow}</span>
+      <h1 class="page-title display">${t.engines.indexTitle(cap(countWord(ENGINE_CONTENT.length)))}</h1>
+      <p class="section-lead">${t.engines.indexLead}</p>
     </section>
     <section class="container engine-grid">${cards}</section>`;
 }
@@ -48,34 +47,34 @@ export function renderEnginePage(root: HTMLElement, id: string): boolean {
   root.innerHTML = `
     <article class="engine-page" style="--engine-accent:${m.accent}">
       <header class="engine-hero container">
-        <a class="crumb" href="#/motores">← Todos los motores</a>
+        <a class="crumb" href="#/motores">${t.engines.all}</a>
         <span class="engine-family">${String(i + 1).padStart(2, '0')} · ${m.family}</span>
         <h1 class="engine-title display">${e.name}</h1>
         <p class="engine-tagline display">${e.tagline}</p>
         <div class="hero-actions">
-          <a class="btn primary large" href="#/jugar?rival=${e.id}">Jugar contra ${e.name} <span class="arrow-right">→</span></a>
-          <a class="btn large" href="#/jugar?modo=eve&blancas=${e.id}">Ponerlo a competir</a>
+          <a class="btn primary large" href="#/jugar?rival=${e.id}">${t.engines.playAgainst(e.name)} <span class="arrow-right">→</span></a>
+          <a class="btn large" href="#/jugar?modo=eve&blancas=${e.id}">${t.engines.compete}</a>
         </div>
       </header>
 
       <section class="container facts-row">
-        ${resultFor(id) ? `<div><span>Elo en el torneo</span><b>${resultFor(id)!.elo} <small>de ${MAX_ELO}</small></b></div>` : ''}
+        ${resultFor(id) ? `<div><span>${t.engines.tournamentElo}</span><b>${resultFor(id)!.elo} <small>${t.engines.of(MAX_ELO)}</small></b></div>` : ''}
         ${e.facts.map((f) => `<div><span>${f.label}</span><b>${f.value}</b></div>`).join('')}
       </section>
 
       <section class="container engine-body">
         <div class="engine-prose">
           ${e.body.map((p) => `<p>${p}</p>`).join('')}
-          ${id === 'evolved' ? `<figure class="engine-figure"><h2>Puntuación del mejor genoma contra la evaluación clásica, por generación</h2>
-            <p>Medida cada ${evolution.generations[1]?.gen ?? 1} generaciones en ${evolution.settings.anchorGames} partidas a ${evolution.settings.nodes} nodos por jugada. El 50 % es empatar con ella.</p>
+          ${id === 'evolved' ? `<figure class="engine-figure"><h2>${t.engines.evoTitle}</h2>
+            <p>${t.engines.evoNote(evolution.generations[1]?.gen ?? 1, evolution.settings.anchorGames, evolution.settings.nodes)}</p>
             <div id="evo-chart"></div></figure>` : ''}
           <div class="verdict">
-            <div><span class="verdict-label">Lo que hace bien</span><p>${e.strong}</p></div>
-            <div><span class="verdict-label">Lo que se le escapa</span><p>${e.weak}</p></div>
+            <div><span class="verdict-label">${t.engines.strong}</span><p>${e.strong}</p></div>
+            <div><span class="verdict-label">${t.engines.weak}</span><p>${e.weak}</p></div>
           </div>
         </div>
         <aside class="engine-code">
-          <span class="panel-title">El algoritmo, en pocas líneas</span>
+          <span class="panel-title">${t.engines.algorithm}</span>
           <pre><code>${escape(e.pseudo)}</code></pre>
         </aside>
       </section>
@@ -83,8 +82,8 @@ export function renderEnginePage(root: HTMLElement, id: string): boolean {
       ${explainerSection(id)}
 
       <nav class="container engine-pager">
-        ${prev ? pagerLink(prev, 'Anterior', 'prev') : '<span></span>'}
-        ${next ? pagerLink(next, 'Siguiente', 'next') : '<span></span>'}
+        ${prev ? pagerLink(prev, t.common.prev, 'prev') : '<span></span>'}
+        ${next ? pagerLink(next, t.common.next, 'next') : '<span></span>'}
       </nav>
     </article>`;
   const chart = root.querySelector<HTMLElement>('#evo-chart');
@@ -102,5 +101,4 @@ function eloFact(id: string): string {
   return r ? `<span><small>Elo</small>${r.elo}</span>` : '';
 }
 
-export const TOURNAMENT_NOTE = () =>
-  `Torneo todos contra todos: ${RESULTS.gamesPerPair} partidas por emparejamiento a ${RESULTS.movetimeMs} ms por jugada, desde aperturas aleatorias jugadas con ambos colores. Elo relativo estimado por máxima verosimilitud, con el motor aleatorio en 0.`;
+export const TOURNAMENT_NOTE = () => t.engines.tournamentNote(RESULTS.gamesPerPair, RESULTS.movetimeMs);
