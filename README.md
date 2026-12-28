@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/100499164/ChessEngine/actions/workflows/ci.yml/badge.svg)](https://github.com/100499164/ChessEngine/actions/workflows/ci.yml)
 [![Deploy](https://github.com/100499164/ChessEngine/actions/workflows/deploy.yml/badge.svg)](https://github.com/100499164/ChessEngine/actions/workflows/deploy.yml)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL%20v3-22d3ee.svg)](LICENSE)
 
 **English** · [Español](README.es.md)
 
@@ -256,3 +257,10 @@ web/        TypeScript + Vite interface; web/tests holds the unit and end-to-end
 ## Credits
 
 "cburnett" pieces by Colin M. L. Burnett (GPLv2+ / CC BY-SA 3.0), via lichess.
+
+## License
+
+Copyright (c) 2026 Daniel Robles Ruiz
+
+KnightMind is licensed under the [GNU Affero General Public License, version 3 only](LICENSE)
+(`AGPL-3.0-only`). Third-party assets retain their own licenses (see Credits).
