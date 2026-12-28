@@ -1,0 +1,36 @@
+#pragma once
+
+#include <string>
+
+#include "core/position.h"
+
+// Explicadores: versiones didácticas y pequeñas de las ideas de los motores, pensadas para dibujarse en
+// la web. No juegan: registran lo que hacen (qué nodos visitan, qué podan, cómo crece el árbol, qué ve la
+// red) y lo devuelven en JSON. Los motores de juego no se tocan.
+namespace chess::explain {
+
+// Minimax con poda alfa-beta sobre un árbol recortado: en cada nodo solo las `width` jugadas más
+// prometedoras (según la evaluación estática tras jugarlas), hasta `depth` medias jugadas. Con
+// `goodOrdering` se exploran primero las prometedoras; sin ella, al revés (el peor caso para la poda).
+// Los valores van desde el punto de vista del bando que mueve en la raíz.
+struct AlphaBetaCounts {
+    int minimaxNodes = 0;    // nodos que visita minimax sin poda en el mismo árbol
+    int alphaBetaNodes = 0;  // nodos que visita alfa-beta con el orden pedido
+    int rootValue = 0;       // valor minimax de la raíz (igual con y sin poda)
+    int minimaxValue = 0;
+};
+std::string alphaBeta(Position& pos, int depth, int width, bool goodOrdering, AlphaBetaCounts* counts = nullptr);
+
+// MCTS (UCT) con simulaciones cortas como el motor MCTS. Devuelve fotos del árbol tras ciertas
+// iteraciones: estadísticas de los hijos de la raíz y de los nietos más visitados, y el recorrido de la
+// última iteración (selección, expansión, simulación y resultado) para animar las cuatro fases.
+std::string mcts(Position& pos, int iterations, unsigned seed = 1);
+
+// Lo que ve la NNUE: evaluación, cuánto aporta cada pieza (la evaluación con ella menos sin ella) y las
+// activaciones de las 256 neuronas de cada acumulador tras la SCReLU.
+std::string nnue(const Position& pos);
+
+// Política y valor de la ResNet de AlphaZero-lite: probabilidad de cada jugada legal y valor de la posición.
+std::string policy(const Position& pos, int top = 10);
+
+}  // namespace chess::explain

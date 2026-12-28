@@ -72,6 +72,7 @@ add_library(chessengines STATIC
   engines/alphazero.cpp
   engines/eval_classic.cpp
   engines/evolved.cpp
+  engines/explain.cpp
   engines/mcts.cpp
   engines/nnue_engine.cpp
   engines/pns.cpp
