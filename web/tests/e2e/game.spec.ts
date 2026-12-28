@@ -27,9 +27,9 @@ test('the engine answers and undo takes back the pair of moves', async ({ page }
   await page.locator('[data-engine="greedy"]').click();
   await startGame(page);
   await clickMove(page, 'e2', 'e4');
-  await expect(page.locator('#moves .move')).toHaveCount(2, { timeout: 10_000 });
+  await expect(page.locator('#moves .move:not(.empty)')).toHaveCount(2, { timeout: 10_000 });
   await page.locator('#btn-undo').click();
-  await expect(page.locator('#moves .move')).toHaveCount(0);
+  await expect(page.locator('#moves .move:not(.empty)')).toHaveCount(0);
 });
 
 test('losing on time ends the game', async ({ page }) => {

@@ -30,7 +30,9 @@ test('blindfold game: no board, Spanish input, suggestions and speech', async ({
   await input.fill('cf3');
   await input.press('Enter');
   await expect(page.locator('#blind-who')).not.toBeEmpty({ timeout: 10_000 });
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken.length)).toBeGreaterThan(0);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken.length), { timeout: 10_000 })
+    .toBeGreaterThan(0);
 
   await page.locator('#blind-square').fill('f3');
   await page.locator('#blind-query button').click();

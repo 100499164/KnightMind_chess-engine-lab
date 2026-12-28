@@ -22,6 +22,6 @@ test('can be played offline once it has been visited', async ({ page, context })
   await expect(page.locator('#setup[open]')).toBeVisible();
   await startGame(page);
   await clickMove(page, 'e2', 'e4');
-  await expect(page.locator('#moves .move')).toHaveCount(2, { timeout: 10_000 });
+  await expect(page.locator('#moves .move:not(.empty)')).toHaveCount(2, { timeout: 10_000 });
   await context.setOffline(false);
 });
