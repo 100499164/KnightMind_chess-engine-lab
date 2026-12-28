@@ -6,9 +6,15 @@
 /** Evaluación desde el punto de vista del bando que mueve en esa posición. */
 export interface SideEval {
   cp: number;
-  /** Mate en N (positivo: gana quien mueve; 0: quien mueve ya está mateado). */
+  /**
+   * Mate en N (positivo: da mate quien mueve; negativo: lo recibe). 0 = la partida ya terminó en mate y el
+   * signo de `cp` dice quién ganó, para que cambiar de punto de vista siga funcionando.
+   */
   mate: number | null;
 }
+
+/** Evaluación de una posición en la que el bando que mueve ya está mateado. */
+export const MATED: SideEval = { cp: -1, mate: 0 };
 
 export type MoveClass = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
 
@@ -27,13 +33,13 @@ export const THRESHOLDS = { inaccuracy: 10, mistake: 20, blunder: 30 };
 
 /** Probabilidad de ganar (0–100) para quien mueve. */
 export function winPercent(e: SideEval): number {
-  if (e.mate !== null) return e.mate > 0 ? 100 : 0;
+  if (e.mate !== null) return e.mate > 0 || (e.mate === 0 && e.cp > 0) ? 100 : 0;
   return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * e.cp)) - 1);
 }
 
 /** La misma evaluación vista por el rival (la posición siguiente la mueve el otro bando). */
 export function flip(e: SideEval): SideEval {
-  return { cp: -e.cp, mate: e.mate === null ? null : -e.mate };
+  return { cp: -e.cp, mate: e.mate === null ? null : -e.mate || 0 };
 }
 
 /** Precisión de una jugada (0–100) según los puntos de probabilidad perdidos. */

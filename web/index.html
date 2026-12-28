@@ -36,6 +36,7 @@
         <a href="#/" data-nav="home">Inicio</a>
         <a href="#/motores" data-nav="engines">Motores</a>
         <a href="#/jugar" data-nav="play">Jugar</a>
+        <a href="#/analisis" data-nav="review">Analizar</a>
       </nav>
       <a class="btn primary nav-cta" href="#/jugar">Nueva partida</a>
     </header>
@@ -45,6 +46,7 @@
       <section class="view" data-view="engines" id="view-engines" hidden></section>
       <section class="view" data-view="engine" id="view-engine" hidden></section>
 
+      <section class="view" data-view="review" id="view-review" hidden></section>
       <section class="view" data-view="play" id="view-play" hidden>
         <div class="play-layout">
           <div class="play-main">
@@ -61,6 +63,7 @@
                     <div class="gameover-reason"></div>
                     <div class="gameover-actions">
                       <button id="gameover-new" class="btn primary">Jugar otra</button>
+                      <button id="gameover-review" class="btn">Analizar</button>
                       <button id="gameover-close" class="btn">Ver tablero</button>
                     </div>
                   </div>
@@ -113,6 +116,7 @@
                 <div class="export">
                   <button id="btn-pgn" class="btn small">Copiar PGN</button>
                   <button id="btn-fen" class="btn small">Copiar FEN</button>
+                  <button id="btn-review" class="btn small">Analizar partida</button>
                 </div>
               </div>
               <div class="tab-panel" data-tabpanel="graph" hidden><div id="graph"></div></div>

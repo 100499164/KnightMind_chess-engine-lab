@@ -1,0 +1,206 @@
+/* ============================================================ Análisis de partidas */
+.review {
+  padding-bottom: var(--space-9);
+}
+.review-head {
+  padding-bottom: var(--space-6);
+}
+.review-input {
+  display: grid;
+  gap: 12px;
+  padding: 20px 22px;
+  margin-bottom: var(--space-6);
+  max-width: 980px;
+}
+.review-label {
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+.review-input textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 110px;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.review-input textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.review-actions .segmented {
+  margin-right: auto;
+}
+.review-actions .seg small {
+  color: var(--muted);
+  font-weight: 400;
+  margin-left: 4px;
+}
+.review-error {
+  color: #ff8a8a;
+  font-size: 14px;
+}
+.review-note {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Clases de jugada: el color identifica la clase, y siempre va con su símbolo y su nombre */
+.review {
+  --cls-best: #34d399;
+  --cls-good: #9fb0cc;
+  --cls-inaccuracy: #facc15;
+  --cls-mistake: #fb923c;
+  --cls-blunder: #f87171;
+}
+.move.cls-best .move-badge,
+.cls-dot.cls-best {
+  color: var(--cls-best);
+}
+.move.cls-inaccuracy .move-badge,
+.cls-dot.cls-inaccuracy {
+  color: var(--cls-inaccuracy);
+}
+.move.cls-mistake .move-badge,
+.cls-dot.cls-mistake {
+  color: var(--cls-mistake);
+}
+.move.cls-blunder .move-badge,
+.cls-dot.cls-blunder {
+  color: var(--cls-blunder);
+}
+.cls-dot.cls-good {
+  color: var(--cls-good);
+}
+.move-badge {
+  margin-left: 6px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.move.cls-blunder,
+.move.cls-mistake {
+  background: color-mix(in srgb, var(--cls-blunder) 8%, transparent);
+}
+.review-moves {
+  max-height: 340px;
+}
+
+.review-result {
+  margin-left: auto;
+  font-family: var(--mono);
+  color: var(--muted);
+}
+
+/* La mascota comenta la jugada seleccionada */
+.review-coach {
+  display: grid;
+  grid-template-columns: 86px 1fr;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+}
+.review-mascot .mascot {
+  width: 86px;
+  height: 86px;
+}
+.review-class {
+  font-family: var(--display);
+  font-weight: 650;
+  font-size: 17px;
+  margin-bottom: 4px;
+}
+.review-comment {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.progress-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--text-2);
+  margin-bottom: 10px;
+}
+.progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.progress i {
+  display: block;
+  height: 100%;
+  background: var(--grad);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s var(--ease);
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  column-gap: 22px;
+  row-gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+.summary-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.summary-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+}
+.summary-acc {
+  justify-self: end;
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 680;
+  letter-spacing: -0.03em;
+}
+.summary-count {
+  justify-self: end;
+  font-family: var(--mono);
+}
+.cls-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 1000px) {
+  .review-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.review-layout {
+  scroll-margin-top: var(--nav-h);
+}

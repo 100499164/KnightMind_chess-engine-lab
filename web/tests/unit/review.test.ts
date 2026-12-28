@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flip, moveAccuracy, reviewMove, summarize, winPercent } from '../../src/game/review';
+import { MATED, flip, moveAccuracy, reviewMove, summarize, winPercent } from '../../src/game/review';
 
 const cp = (v: number) => ({ cp: v, mate: null });
 
@@ -12,11 +12,13 @@ describe('win percentage', () => {
   it('treats mates as certain', () => {
     expect(winPercent({ cp: 0, mate: 3 })).toBe(100);
     expect(winPercent({ cp: 0, mate: -2 })).toBe(0);
-    expect(winPercent({ cp: 0, mate: 0 })).toBe(0);
+    expect(winPercent(MATED)).toBe(0);
+    expect(winPercent(flip(MATED))).toBe(100);
   });
   it('flips the point of view', () => {
     expect(flip({ cp: 120, mate: null })).toEqual({ cp: -120, mate: null });
     expect(flip({ cp: 0, mate: 2 })).toEqual({ cp: -0, mate: -2 });
+    expect(flip(MATED)).toEqual({ cp: 1, mate: 0 });
   });
 });
 

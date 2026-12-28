@@ -1,6 +1,6 @@
 // Widgets de análisis: barra de evaluación, gráfica de la partida y formato de puntuaciones.
 
-/** Evaluación desde el punto de vista de las blancas. */
+/** Evaluación desde el punto de vista de las blancas (mate 0: ya hay mate y el signo de cp dice quién lo dio). */
 export interface WhiteEval {
   cp: number;
   mate: number | null;
@@ -8,11 +8,12 @@ export interface WhiteEval {
 
 /** Fracción de la barra para las blancas (0..1), con una sigmoide para comprimir ventajas grandes. */
 export function whiteShare(e: WhiteEval): number {
-  if (e.mate !== null) return e.mate > 0 ? 1 : 0;
+  if (e.mate !== null) return e.mate > 0 || (e.mate === 0 && e.cp > 0) ? 1 : 0;
   return 1 / (1 + Math.exp(-e.cp / 280));
 }
 
 export function formatEval(e: WhiteEval): string {
+  if (e.mate === 0) return e.cp > 0 ? '1-0' : '0-1';
   if (e.mate !== null) return `${e.mate > 0 ? '' : '-'}M${Math.abs(e.mate)}`;
   const v = e.cp / 100;
   return `${v > 0 ? '+' : ''}${v.toFixed(2)}`;
@@ -49,9 +50,12 @@ export class EvalBar {
   }
 }
 
+let graphCount = 0;
+
 /** Gráfica de evaluación por jugada (SVG). Haz clic en un punto para ir a esa jugada. */
 export class EvalGraph {
   private readonly svg: SVGSVGElement;
+  private readonly uid = `g${++graphCount}`; // ids de los recortes únicos aunque haya varias gráficas
   private values: (WhiteEval | null)[] = [];
   private cursor = -1;
 
@@ -98,12 +102,12 @@ export class EvalGraph {
 
     this.svg.innerHTML = `
       <defs>
-        <clipPath id="graph-top"><rect x="0" y="0" width="${W}" height="${H / 2}" /></clipPath>
-        <clipPath id="graph-bottom"><rect x="0" y="${H / 2}" width="${W}" height="${H / 2}" /></clipPath>
+        <clipPath id="${this.uid}-top"><rect x="0" y="0" width="${W}" height="${H / 2}" /></clipPath>
+        <clipPath id="${this.uid}-bottom"><rect x="0" y="${H / 2}" width="${W}" height="${H / 2}" /></clipPath>
       </defs>
       <rect class="graph-bg" x="0" y="0" width="${W}" height="${H}" />
-      ${path ? `<path class="graph-area white" d="${path} Z" clip-path="url(#graph-top)" />
-      <path class="graph-area black" d="${path} Z" clip-path="url(#graph-bottom)" />` : ''}
+      ${path ? `<path class="graph-area white" d="${path} Z" clip-path="url(#${this.uid}-top)" />
+      <path class="graph-area black" d="${path} Z" clip-path="url(#${this.uid}-bottom)" />` : ''}
       <line class="graph-mid" x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" />
       ${line ? `<path class="graph-line" d="${line}" vector-effect="non-scaling-stroke" />` : ''}
       <line class="graph-cursor" x1="${cx}" y1="0" x2="${cx}" y2="${H}" vector-effect="non-scaling-stroke" />`;
