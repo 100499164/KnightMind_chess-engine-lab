@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="KnightMind, un laboratorio de motores de ajedrez: diez motores escritos desde cero en C++ y compilados a WebAssembly, del azar a redes neuronales entrenadas por autojuego. Juega contra ellos en el navegador." />
+    <meta name="description" content="KnightMind, a chess engine lab: ten engines written from scratch in C++ and compiled to WebAssembly, from random moves to neural networks trained by self-play. Play against them in your browser." />
     <meta name="theme-color" content="#060a16" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -12,33 +12,35 @@
     <!-- Vista previa al compartir el enlace (Open Graph y Twitter/X) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="KnightMind" />
-    <meta property="og:locale" content="es_ES" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="es_ES" />
     <meta property="og:url" content="https://100499164.github.io/ChessEngine/" />
-    <meta property="og:title" content="KnightMind · Laboratorio de motores de ajedrez" />
-    <meta property="og:description" content="Diez motores de ajedrez escritos desde cero en C++ y compilados a WebAssembly, del azar a redes neuronales. Juega contra ellos en el navegador." />
+    <meta property="og:title" content="KnightMind · Chess engine lab" />
+    <meta property="og:description" content="Ten chess engines written from scratch in C++ and compiled to WebAssembly, from random moves to neural networks. Play against them in your browser." />
     <meta property="og:image" content="https://100499164.github.io/ChessEngine/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="KnightMind, la mascota robot con forma de caballo, junto al lema: diez motores de ajedrez escritos desde cero en C++." />
+    <meta property="og:image:alt" content="KnightMind, the knight-shaped robot mascot, next to the tagline: ten chess engines written from scratch in C++." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="KnightMind · Laboratorio de motores de ajedrez" />
-    <meta name="twitter:description" content="Diez motores de ajedrez escritos desde cero en C++ y compilados a WebAssembly, del azar a redes neuronales." />
+    <meta name="twitter:title" content="KnightMind · Chess engine lab" />
+    <meta name="twitter:description" content="Ten chess engines written from scratch in C++ and compiled to WebAssembly, from random moves to neural networks." />
     <meta name="twitter:image" content="https://100499164.github.io/ChessEngine/og.png" />
-    <title>KnightMind · Laboratorio de motores de ajedrez</title>
+    <title>KnightMind · Chess engine lab</title>
   </head>
   <body data-theme="knight">
     <header class="site-nav">
-      <a class="brand" href="#/" title="Inicio">
+      <a class="brand" href="#/" title="Home" data-i18n-attr="title:nav.home">
         <span class="brand-mark" data-mascot="compact"></span>
-        <span class="brand-name"><span class="wordmark">Knight<b>Mind</b></span><span class="brand-sub">Chess engine lab</span></span>
+        <span class="brand-name"><span class="wordmark">Knight<b>Mind</b></span><span class="brand-sub" data-i18n="nav.brandSub">Chess engine lab</span></span>
       </a>
-      <nav class="nav-links" aria-label="Secciones">
-        <a href="#/" data-nav="home">Inicio</a>
-        <a href="#/motores" data-nav="engines">Motores</a>
-        <a href="#/jugar" data-nav="play">Jugar</a>
-        <a href="#/analisis" data-nav="review">Analizar</a>
+      <nav class="nav-links" aria-label="Sections" data-i18n-attr="aria-label:nav.sections">
+        <a href="#/" data-nav="home" data-i18n="nav.home">Home</a>
+        <a href="#/motores" data-nav="engines" data-i18n="nav.engines">Engines</a>
+        <a href="#/jugar" data-nav="play" data-i18n="nav.play">Play</a>
+        <a href="#/analisis" data-nav="review" data-i18n="nav.review">Review</a>
       </nav>
-      <a class="btn primary nav-cta" href="#/jugar">Nueva partida</a>
+      <button type="button" class="lang-switch" id="lang-switch"></button>
+      <a class="btn primary nav-cta" href="#/jugar" data-i18n="nav.newGame">New game</a>
     </header>
 
     <main>
@@ -51,7 +53,7 @@
         <div class="play-layout">
           <div class="play-main">
             <div id="player-top" class="player"></div>
-            <section id="blind" class="blind-stage" hidden aria-label="Partida a ciegas"></section>
+            <section id="blind" class="blind-stage" hidden aria-label="Blindfold game" data-i18n-attr="aria-label:play.blindStage"></section>
             <div class="board-row">
               <div id="evalbar"></div>
               <div class="board-frame">
@@ -62,9 +64,9 @@
                     <div class="gameover-title"></div>
                     <div class="gameover-reason"></div>
                     <div class="gameover-actions">
-                      <button id="gameover-new" class="btn primary">Jugar otra</button>
-                      <button id="gameover-review" class="btn">Analizar</button>
-                      <button id="gameover-close" class="btn">Ver tablero</button>
+                      <button id="gameover-new" class="btn primary" data-i18n="play.playAgain">Play again</button>
+                      <button id="gameover-review" class="btn" data-i18n="play.analyse">Review</button>
+                      <button id="gameover-close" class="btn" data-i18n="play.seeBoard">See the board</button>
                     </div>
                   </div>
                 </div>
@@ -72,51 +74,51 @@
             </div>
             <div id="player-bottom" class="player"></div>
             <div class="board-controls">
-              <button id="btn-new" class="btn small">Nueva partida</button>
-              <button id="btn-undo" class="btn small" title="Deshacer jugada">Deshacer</button>
-              <button id="btn-hint" class="btn small" title="Muestra la mejor jugada según NNUE">Pista</button>
-              <button id="btn-pause" class="btn small" hidden>Pausa</button>
-              <button id="btn-flip" class="btn small" title="Girar tablero (F)">Girar</button>
+              <button id="btn-new" class="btn small" data-i18n="play.newGame">New game</button>
+              <button id="btn-undo" class="btn small" title="Take back a move" data-i18n="play.undo" data-i18n-attr="title:play.undoTitle">Undo</button>
+              <button id="btn-hint" class="btn small" title="Shows the best move according to NNUE" data-i18n="play.hint" data-i18n-attr="title:play.hintTitle">Hint</button>
+              <button id="btn-pause" class="btn small" hidden data-i18n="play.pause">Pause</button>
+              <button id="btn-flip" class="btn small" title="Flip the board (F)" data-i18n="common.flip" data-i18n-attr="title:play.flipTitle">Flip</button>
               <span class="spacer"></span>
-              <select id="theme" title="Tema del tablero" aria-label="Tema del tablero">
-                <option value="knight">KnightMind</option>
-                <option value="walnut">Nogal</option>
-                <option value="marble">Mármol</option>
-                <option value="emerald">Torneo</option>
-                <option value="midnight">Medianoche</option>
+              <select id="theme" title="Board theme" aria-label="Board theme" data-i18n-attr="title:play.theme;aria-label:play.theme">
+                <option value="knight" data-i18n="play.themes.knight">KnightMind</option>
+                <option value="walnut" data-i18n="play.themes.walnut">Walnut</option>
+                <option value="marble" data-i18n="play.themes.marble">Marble</option>
+                <option value="emerald" data-i18n="play.themes.emerald">Tournament</option>
+                <option value="midnight" data-i18n="play.themes.midnight">Midnight</option>
               </select>
-              <button id="btn-sound" class="btn small icon" title="Sonido" aria-label="Sonido"></button>
+              <button id="btn-sound" class="btn small icon" title="Sound" aria-label="Sound" data-i18n-attr="aria-label:play.sound"></button>
             </div>
           </div>
 
           <aside class="side">
-            <section class="panel coach" id="coach" aria-label="KnightMind comenta la partida"></section>
+            <section class="panel coach" id="coach" aria-label="KnightMind comments on the game" data-i18n-attr="aria-label:play.coachLabel"></section>
             <section class="panel goal-panel" id="goal-panel" hidden>
-              <div class="panel-head"><span class="panel-title">Objetivo</span></div>
+              <div class="panel-head"><span class="panel-title" data-i18n="play.goal">Goal</span></div>
               <div class="panel-body" id="goal"></div>
             </section>
             <section class="panel" id="analysis-panel">
-              <div class="panel-head"><span class="panel-title">Análisis</span></div>
+              <div class="panel-head"><span class="panel-title" data-i18n="play.analysis">Analysis</span></div>
               <div class="panel-body"><div id="analysis"></div></div>
             </section>
             <section class="panel">
               <nav class="tabs" role="tablist">
-                <button class="tab active" data-tab="moves" role="tab">Jugadas</button>
-                <button class="tab" data-tab="graph" role="tab">Evaluación</button>
-                <button class="tab" data-tab="engine" role="tab">Motores</button>
+                <button class="tab active" data-tab="moves" role="tab" data-i18n="play.tabMoves">Moves</button>
+                <button class="tab" data-tab="graph" role="tab" data-i18n="play.tabGraph">Evaluation</button>
+                <button class="tab" data-tab="engine" role="tab" data-i18n="play.tabEngines">Engines</button>
               </nav>
               <div class="tab-panel" data-tabpanel="moves">
                 <div class="moves-nav">
-                  <button id="nav-first" class="btn small icon" title="Inicio" aria-label="Inicio">⏮</button>
-                  <button id="nav-prev" class="btn small icon" title="Anterior (←)" aria-label="Anterior">◀</button>
-                  <button id="nav-next" class="btn small icon" title="Siguiente (→)" aria-label="Siguiente">▶</button>
-                  <button id="nav-last" class="btn small icon" title="Final" aria-label="Final">⏭</button>
+                  <button id="nav-first" class="btn small icon" title="Start" aria-label="Start" data-i18n-attr="title:common.first;aria-label:common.first">⏮</button>
+                  <button id="nav-prev" class="btn small icon" title="Previous (←)" aria-label="Previous" data-i18n-attr="title:common.prevKey;aria-label:common.prev">◀</button>
+                  <button id="nav-next" class="btn small icon" title="Next (→)" aria-label="Next" data-i18n-attr="title:common.nextKey;aria-label:common.next">▶</button>
+                  <button id="nav-last" class="btn small icon" title="End" aria-label="End" data-i18n-attr="title:common.last;aria-label:common.last">⏭</button>
                 </div>
                 <div id="moves" class="moves"></div>
                 <div class="export">
-                  <button id="btn-pgn" class="btn small">Copiar PGN</button>
-                  <button id="btn-fen" class="btn small">Copiar FEN</button>
-                  <button id="btn-review" class="btn small">Analizar partida</button>
+                  <button id="btn-pgn" class="btn small" data-i18n="play.copyPgn">Copy PGN</button>
+                  <button id="btn-fen" class="btn small" data-i18n="play.copyFen">Copy FEN</button>
+                  <button id="btn-review" class="btn small" data-i18n="play.reviewGame">Review game</button>
                 </div>
               </div>
               <div class="tab-panel" data-tabpanel="graph" hidden><div id="graph"></div></div>
@@ -127,9 +129,9 @@
       </section>
     </main>
 
-    <dialog id="setup" class="setup" aria-label="Nueva partida"></dialog>
+    <dialog id="setup" class="setup" aria-label="New game" data-i18n-attr="aria-label:setup.title"></dialog>
 
-    <div id="loading" class="loading hidden"><span data-mascot="think"></span>Despertando a los motores…</div>
+    <div id="loading" class="loading hidden"><span data-mascot="think"></span><span data-i18n="nav.loading">Waking up the engines…</span></div>
     <div id="toast" class="toast" role="status"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

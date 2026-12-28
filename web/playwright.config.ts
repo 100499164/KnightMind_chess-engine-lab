@@ -15,6 +15,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
     ...devices['Desktop Chrome'],
     viewport: { width: 1440, height: 900 },
+    // Las pruebas comprueban los textos en español; english.spec.ts cambia a inglés
+    locale: 'es-ES',
     ...(CI ? {} : { channel: 'chrome' }),
   },
   webServer: {

@@ -13,6 +13,7 @@ import './styles/review.css';
 import './styles/explainers.css';
 
 import { App } from './app';
+import { lang, switchLang, t, translateStatic } from './i18n';
 import { mascotSvg, type Mood } from './brand/mascot';
 import type { TrainingPosition } from './data/positions';
 import { Rules, START_FEN } from './engine/rules';
@@ -38,7 +39,7 @@ export function toast(text: string) {
 async function copy(text: string, label: string) {
   try {
     await navigator.clipboard.writeText(text);
-    toast(`${label} copiado al portapapeles`);
+    toast(t.common.copied(label));
   } catch {
     prompt(label, text);
   }
@@ -59,7 +60,7 @@ function setupTheme() {
     soundBtn.innerHTML = isMuted()
       ? '<svg class="icon-svg" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>'
       : '<svg class="icon-svg" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
-    soundBtn.title = isMuted() ? 'Activar sonido' : 'Silenciar';
+    soundBtn.title = isMuted() ? t.play.soundOn : t.play.soundOff;
   };
   renderSound();
   soundBtn.addEventListener('click', () => {
@@ -91,7 +92,7 @@ function ensurePlay() {
         app.engineList(),
         resolveFen,
         (config) => {
-          if (!app.newGame(config)) toast('La posición FEN no es válida');
+          if (!app.newGame(config)) toast(t.play.invalidFen);
         },
         (n) => scratch.chess960Fen(n),
       );
@@ -122,7 +123,23 @@ function ensurePlay() {
 
 // ------------------------------------------------------------------ Rutas
 
+/** Idioma: textos del HTML estático, metadatos y el botón para cambiar de idioma. */
+function setupLanguage() {
+  document.documentElement.lang = lang;
+  document.title = t.meta.title;
+  document.querySelector('meta[name="description"]')?.setAttribute('content', t.meta.description);
+  translateStatic();
+  const btn = $<HTMLButtonElement>('#lang-switch');
+  const next = lang === 'es' ? 'en' : 'es';
+  btn.textContent = next.toUpperCase();
+  btn.title = t.nav.switchTo;
+  btn.setAttribute('aria-label', t.nav.switchTo);
+  btn.lang = next;
+  btn.addEventListener('click', () => switchLang(next));
+}
+
 function main() {
+  setupLanguage();
   // Mascotas declaradas en el HTML estático (marca de la cabecera, pantalla de carga)
   document.querySelectorAll<HTMLElement>('[data-mascot]').forEach((el) => {
     const kind = el.dataset.mascot!;
@@ -180,7 +197,7 @@ function main() {
           open = await ensurePlay();
         } catch (e) {
           console.error(e);
-          toast('No se pudo cargar el motor WebAssembly');
+          toast(t.play.wasmFailed);
           return;
         }
         const p = route.params;
