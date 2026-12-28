@@ -70,6 +70,7 @@ add_custom_command(
 add_library(chessengines STATIC
   engines/alphabeta.cpp
   engines/alphazero.cpp
+  engines/analysis.cpp
   engines/eval_classic.cpp
   engines/evolved.cpp
   engines/explain.cpp

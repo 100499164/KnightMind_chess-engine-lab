@@ -15,6 +15,7 @@
 #include "core/game.h"
 #include "core/movegen.h"
 #include "core/position.h"
+#include "engines/analysis.h"
 #include "engines/engine.h"
 #include "engines/eval_classic.h"
 #include "engines/evolved.h"
@@ -33,6 +34,8 @@ void usage() {
                  "  chess_cli engines\n"
                  "  chess_cli eval [fen]\n"
                  "  chess_cli search <motor> [--depth N] [--movetime ms] [--fen FEN]\n"
+                 "  chess_cli analyze [--movetime ms] [--fen FEN]           (mejor y segunda mejor jugada)\n"
+                 "  chess_cli facts <jugada uci> [--fen FEN] [--best \"pv uci\"]  (hechos de una jugada)\n"
                  "  chess_cli match <motorA> <motorB> [--games N] [--movetime ms] [--depth N] [--seed S]\n"
                  "  chess_cli evolve [--pop N] [--gens N] [--games N] [--nodes N] [--threads T] [--out genoma.txt] [--log evolucion.json]\n"
                  "  chess_cli tournament [--engines a,b,c] [--games N] [--movetime ms] [--threads T] [--out resultados.json]\n"
@@ -220,6 +223,26 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (cmd == "search") return cmdSearch(args);
+    if (cmd == "analyze" || cmd == "facts") {
+        Position pos;
+        if (!pos.setFen(cliOption(args, "--fen", kStartFen))) {
+            std::cerr << "FEN inválido\n";
+            return 1;
+        }
+        if (cmd == "analyze") {
+            auto engine = createEngine("nnue");
+            const int ms = std::stoi(cliOption(args, "--movetime", "1000"));
+            std::cout << analysis::analyzePosition(*engine, pos, ms * 7 / 10, ms * 3 / 10) << "\n";
+            return 0;
+        }
+        const Move m = args.size() > 1 ? pos.parseUci(args[1]) : Move::none();
+        if (!m) {
+            std::cerr << "Jugada ilegal\n";
+            return 1;
+        }
+        std::cout << analysis::moveFacts(pos, m, analysis::parseLine(pos, cliOption(args, "--best", "")), {}) << "\n";
+        return 0;
+    }
     if (cmd == "match") return cmdMatch(args);
     if (cmd == "evolve") return cmdEvolve(args);
     if (cmd == "tournament") return cmdTournament(args);
