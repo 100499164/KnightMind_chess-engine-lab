@@ -42,6 +42,7 @@ private:
     uint64_t nodes_ = 0;
     int seldepth_ = 0;
     bool aborted_ = false;
+    std::vector<Move> excluded_;  // jugadas de la raíz excluidas en la búsqueda actual
 
     Move killers_[kMaxPly][2];
     int history_[2][64][64];

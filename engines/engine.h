@@ -28,6 +28,9 @@ struct SearchLimits {
     int depth = 0;           // 0 = sin límite
     int movetimeMs = 0;      // 0 = sin límite
     uint64_t nodes = 0;      // 0 = sin límite
+    // Jugadas de la raíz que no se consideran (para buscar la segunda mejor). Solo lo respetan los
+    // motores alfa-beta; el resto lo ignora.
+    std::vector<Move> excluded;
 };
 
 struct SearchInfo {

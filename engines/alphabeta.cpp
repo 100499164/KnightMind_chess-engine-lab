@@ -237,6 +237,8 @@ int AlphaBetaEngine::negamax(Position& pos, int alpha, int beta, int depth, int 
         pickNext(moves, scores, i);
         const Move m = moves[i];
         const bool quiet = isQuiet(m);
+        if (rootNode && !excluded_.empty() && std::find(excluded_.begin(), excluded_.end(), m) != excluded_.end())
+            continue;
 
         // Podas de jugadas tranquilas tardías a poca profundidad
         if (!rootNode && !inCheck && quiet && bestScore > -kMateBound) {
@@ -286,7 +288,11 @@ int AlphaBetaEngine::negamax(Position& pos, int alpha, int beta, int depth, int 
         if (quiet) quiets[quietCount++] = m;
     }
 
+    // Sin jugadas buscadas (todas excluidas) no hay nada que devolver ni que guardar
+    if (moveCount == 0) return alpha;
     const Bound bound = bestScore >= beta ? Bound::LOWER : bestScore > originalAlpha ? Bound::EXACT : Bound::UPPER;
+    // Con jugadas excluidas la puntuación de la raíz no es la de la posición: no se guarda
+    if (rootNode && !excluded_.empty()) return bestScore;
     tt_.store(key, bestMove, bestScore, staticEval == -kInfinity ? 0 : staticEval, depth, bound, ply);
     return bestScore;
 }
@@ -306,8 +312,11 @@ Move AlphaBetaEngine::search(Position& pos, const SearchLimits& limitsIn, const 
         for (auto& from : side)
             for (int& h : from) h /= 2;
 
-    MoveList rootMoves;
-    generateLegal(pos, rootMoves);
+    excluded_ = limits.excluded;
+    MoveList allMoves, rootMoves;
+    generateLegal(pos, allMoves);
+    for (const Move m : allMoves)
+        if (std::find(excluded_.begin(), excluded_.end(), m) == excluded_.end()) rootMoves.push(m);
     if (rootMoves.empty()) return Move::none();
 
     Move bestMove = rootMoves[0];
