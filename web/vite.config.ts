@@ -5,7 +5,7 @@ import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 // Ficheros de public/ que no hace falta guardar para jugar sin conexión
-const SKIP_PUBLIC = new Set(['og.png', 'robots.txt', 'CREDITS.md']);
+const SKIP_PUBLIC = new Set(['og.png', 'robots.txt', 'sitemap.xml', 'CREDITS.md']);
 
 function listFiles(dir: string, root = dir): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

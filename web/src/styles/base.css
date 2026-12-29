@@ -544,3 +544,16 @@ main {
     scroll-behavior: auto !important;
   }
 }
+
+/* Aviso sin JavaScript: la web entera depende de él */
+.noscript {
+  max-width: 640px;
+  margin: 96px auto;
+  padding: 0 24px;
+  line-height: 1.6;
+}
+.noscript span {
+  display: block;
+  margin-top: 12px;
+  color: var(--muted);
+}
