@@ -20,7 +20,10 @@ async function open(page: Page, id: string) {
 }
 
 const ENGINES: { id: string; steps: number; first: RegExp }[] = [
+  { id: 'random', steps: 4, first: /33 jugadas legales/ },
+  { id: 'greedy', steps: 4, first: /18 jugadas/ },
   { id: 'policy', steps: 4, first: /12 capas/ },
+  { id: 'minimax', steps: 5, first: /sus propias jugadas/ },
   { id: 'mcts', steps: 5, first: /Selección/ },
   { id: 'alphabeta', steps: 4, first: /ventana/ },
   { id: 'nnue', steps: 4, first: /entradas encendidas/ },
@@ -64,6 +67,32 @@ test('the keyboard moves between steps', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowLeft');
   await expect(step(page, 2)).toHaveAttribute('aria-selected', 'true');
+});
+
+test('Greedy shows the reply it never looks at', async ({ page }) => {
+  await open(page, 'greedy');
+  await step(page, 4).click();
+  await expect(say(page)).toContainText('Qxd5');
+  await expect(say(page)).toContainText('exd5');
+  await expect(page.locator('.xv-versus .bad')).toContainText('−8,5');
+  await expect(page.locator('.explainer-board line.arrow.hint')).toHaveCount(1);
+});
+
+test('Minimax backs values up to the root and Alpha-Beta prunes the same tree', async ({ page }) => {
+  await open(page, 'minimax');
+  await step(page, 4).click();
+  await expect(say(page)).toContainText('La raíz se queda con el máximo');
+  const value = (await say(page).textContent())!.match(/[+−]?\d+,\d/)![0];
+  await expect(page.locator('.xp-node.pruned')).toHaveCount(0);
+
+  await open(page, 'alphabeta');
+  await step(page, 4).click();
+  await expect(say(page)).toContainText(`Valor ${value}`);
+  await expect(page.locator('.xp-node.pruned')).not.toHaveCount(0);
+  // El deslizador recorre la poda paso a paso
+  await step(page, 2).click();
+  await page.locator('.studio-scrub').fill('0');
+  await expect(say(page)).toContainText('(−∞, +∞)');
 });
 
 test('playing a move reruns the walkthrough on the new position', async ({ page }) => {

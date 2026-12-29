@@ -47,7 +47,10 @@ export interface Script<D> {
 type AnyScript = Script<any>;
 
 const SCRIPTS: Record<string, () => Promise<{ script: AnyScript }>> = {
+  random: () => import('./scripts/random'),
+  greedy: () => import('./scripts/greedy'),
   policy: () => import('./scripts/policy'),
+  minimax: () => import('./scripts/minimax'),
   mcts: () => import('./scripts/mcts'),
   alphabeta: () => import('./scripts/alphabeta'),
   nnue: () => import('./scripts/nnue'),
