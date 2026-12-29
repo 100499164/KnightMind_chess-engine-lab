@@ -44,10 +44,14 @@ compiled to **WebAssembly** and run in a Web Worker, so everything happens in th
 - **Tactical puzzles**: 300 puzzles mined from games between the engines (`chess_cli puzzles`), each
   solution checked move by move by NNUE so every move is the only good one. Theme and difficulty
   filters, a rating that moves like Elo, and a streak kept in the browser.
-- **Interactive explainers** on each engine's page, traced by separate C++ functions
-  (`engines/explain.cpp`): the alpha-beta tree step by step with its windows and cut-offs, the MCTS tree
-  growing iteration by iteration, what each piece is worth to the NNUE, and the ResNet's policy drawn as
-  arrows.
+- **"Watch it think", a guided walkthrough on all ten engine pages**: numbered steps narrated by the
+  mascot with numbers from the position on the board, a timeline to play or scrub through them, and a
+  board that can be changed by playing a move. The data comes from separate C++ tracers
+  (`engines/explain.cpp`): Random's die and what it costs, Greedy's material count and the reply it never
+  sees, Intuition's input planes and policy, the full minimax tree with values climbing back up, alpha-beta
+  cut-offs and move ordering, the four MCTS phases and how its visits converge, AlphaZero's PUCT (Q + U)
+  against the priors, Mate Hunter's proof and disproof numbers, the evolved evaluation term by term
+  and what each piece is worth to the NNUE.
 - **In English and Spanish**: typed dictionaries whose shapes TypeScript checks against each other,
   covering the engine pages and the blindfold voice and notation too.
 - **KnightMind, the mascot**: a robot knight drawn in SVG with eight expressions. It introduces the site
@@ -69,6 +73,8 @@ compiled to **WebAssembly** and run in a Web Worker, so everything happens in th
 ![Reviewing the Opera game: Morphy's queen sacrifice, classed as brilliant, with its icon on the board, the explanation and the summary](docs/review.png)
 
 ![The puzzles page](docs/puzzles.png)
+
+![Greedy's walkthrough: it takes the pawn on d5 with the queen, thinking it wins one pawn, and misses the recapture that leaves it eight and a half pawns down](docs/explainer.png)
 
 ## The engines
 
@@ -241,8 +247,11 @@ reviews the games with the web's formulas, and a line is fitted from accuracy in
   proves mates in 1, 3 and 5 plies with their exact length and "proves" nothing in the starting position.
 - **NNUE**: the incremental accumulator matches a full recomputation exactly over thousands of random
   positions.
-- **Explainers**: the alpha-beta tree gives the same value as minimax, move ordering changes the nodes
-  visited, and the MCTS snapshots and NNUE contributions are consistent.
+- **Explainers**: the alpha-beta tree gives the same value as minimax and the full minimax tree prunes
+  nothing, move ordering changes the nodes visited, Greedy's blind spot is found, the evolved terms add
+  up exactly to its evaluation, the proof-number tracer proves a mate in 2 with its three plies (and
+  nothing from the starting position), PUCT visits match its simulations, and the MCTS snapshots and NNUE
+  contributions are consistent.
 - **Review facts**: static exchange values, a hanging queen, a knight fork, a Greek-gift sacrifice (and a
   plain trade that is not one), and a search with excluded root moves that never returns them.
 - **Web unit tests (Vitest)**: blindfold Spanish and English notation, the clock with fake timers,

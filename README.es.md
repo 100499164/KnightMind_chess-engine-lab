@@ -50,10 +50,14 @@ funciona en el navegador, sin servidor.
 - **Problemas tácticos**: 300 problemas sacados de partidas entre los motores (`chess_cli puzzles`),
   con la solución comprobada jugada a jugada por NNUE para que cada jugada sea la única buena. Filtros
   por tema y dificultad, una puntuación que se mueve como el Elo y una racha guardadas en el navegador.
-- **Explicadores interactivos** en la ficha de cada motor, trazados por funciones C++ aparte
-  (`engines/explain.cpp`): el árbol alfa-beta paso a paso con sus ventanas y podas, el árbol de MCTS
-  creciendo iteración a iteración, lo que aporta cada pieza según la NNUE y la política de la ResNet
-  como flechas.
+- **«Míralo pensar», un recorrido guiado en las diez fichas de motor**: pasos numerados que narra la
+  mascota con cifras de la posición del tablero, una línea de tiempo para reproducirlos o recorrerlos y un
+  tablero que se cambia jugando. Los datos salen de trazadores C++ aparte (`engines/explain.cpp`): el
+  dado de Aleatorio y lo que cuesta, el recuento de material de Greedy y la respuesta que no ve, las capas
+  de entrada y la política de Intuición, el árbol completo de minimax con los valores subiendo, las podas
+  de alfa-beta y el orden de las jugadas, las cuatro fases de MCTS y cómo convergen sus visitas, el PUCT
+  de AlphaZero (Q + U) frente a las prioridades, los números de prueba de Cazamates, la evaluación
+  evolutiva término a término y lo que aporta cada pieza según la NNUE.
 - **En español y en inglés**: diccionarios tipados con la misma forma comprobada por TypeScript,
   incluidas las fichas de los motores y la voz y la notación del modo a ciegas.
 - **Humano contra motor** o **motor contra motor**, con panel de análisis en directo: evaluación,
@@ -71,6 +75,8 @@ funciona en el navegador, sin servidor.
 ![Análisis de la partida de la Ópera: el sacrificio de dama de Morphy, clasificado como brillante, con su icono en el tablero, la explicación y el resumen](docs/review.png)
 
 ![La página de problemas](docs/puzzles.png)
+
+![El recorrido de Greedy: se come el peón de d5 con la dama creyendo que gana un peón y no ve la respuesta que le deja ocho peones y medio por debajo](docs/explainer.png)
 
 ## Los motores
 
@@ -247,8 +253,11 @@ laboratorio, no de FIDE.
   en la posición inicial.
 - **NNUE**: el acumulador incremental coincide exactamente con el recálculo completo en miles de
   posiciones aleatorias.
-- **Explicadores**: el árbol alfa-beta da el mismo valor que minimax, la ordenación cambia los nodos
-  visitados y las fotos de MCTS y las aportaciones de la NNUE son coherentes.
+- **Explicadores**: el árbol alfa-beta da el mismo valor que minimax y el minimax completo no poda nada,
+  la ordenación cambia los nodos visitados, se detecta el punto ciego de Greedy, los términos evolutivos
+  suman exactamente su evaluación, el trazador de números de prueba demuestra un mate en 2 con sus tres
+  medias jugadas (y nada en la posición inicial), las visitas de PUCT cuadran con sus simulaciones y las
+  fotos de MCTS y las aportaciones de la NNUE son coherentes.
 - **Hechos del análisis**: valores de intercambio estático, una dama colgando, una horquilla de caballo,
   un sacrificio griego (y un cambio normal que no lo es) y una búsqueda con jugadas excluidas en la raíz
   que nunca las devuelve.
