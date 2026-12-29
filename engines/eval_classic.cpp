@@ -131,8 +131,8 @@ constexpr int kKingEg[64] = {
 
 constexpr const int* kMgTables[6] = {kPawnMg, kKnightMg, kBishopMg, kRookMg, kQueenMg, kKingMg};
 constexpr const int* kEgTables[6] = {kPawnEg, kKnightEg, kBishopEg, kRookEg, kQueenEg, kKingEg};
-constexpr int kMgValue[6] = {85, 320, 335, 480, 960, 0};
-constexpr int kEgValue[6] = {105, 290, 305, 520, 930, 0};
+constexpr const int* kMgValue = kMaterialMg;
+constexpr const int* kEgValue = kMaterialEg;
 constexpr int kPhaseWeight[6] = {0, 1, 1, 2, 4, 0};
 constexpr int kMaxPhase = 24;
 

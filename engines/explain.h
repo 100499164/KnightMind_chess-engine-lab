@@ -33,4 +33,17 @@ std::string nnue(const Position& pos);
 // Política y valor de la ResNet de AlphaZero-lite: probabilidad de cada jugada legal y valor de la posición.
 std::string policy(const Position& pos, int top = 10);
 
+// Minimax puro sobre el mismo árbol recortado que `alphaBeta`, sin poda: se visitan todos los nodos y
+// cada uno guarda su valor y el paso en que se conoce, para animar cómo suben los valores.
+std::string minimaxTree(Position& pos, int depth, int width);
+
+// Lo que hace el codicioso: material tras cada jugada (o mate), ordenadas de mejor a peor, y lo que no ve:
+// la mejor respuesta del rival por material y el balance que queda tras ella.
+std::string greedy(Position& pos);
+
+// La evaluación evolutiva desglosada por términos (material, tablas, peones, torres, movilidad, pareja de
+// alfiles, rey, turno), interpolada por fase y desde las blancas; y el material evolucionado frente al
+// escrito a mano.
+std::string evolvedTerms(const Position& pos);
+
 }  // namespace chess::explain

@@ -10,6 +10,7 @@
 
 #include "core/movegen.h"
 #include "engines/eval_classic.h"
+#include "engines/evolved.h"
 #include "nn/nnue.h"
 #include "nn/resnet.h"
 
@@ -102,6 +103,7 @@ struct AlphaBetaTracer {
     std::vector<TreeNode> nodes;
     int step = 0;
     int visited = 0;
+    bool prune = true;  // false: minimax puro, se visitan todos los nodos
 
     int search(Position& pos, int depth, int alpha, int beta, int self) {
         ++visited;
@@ -135,7 +137,7 @@ struct AlphaBetaTracer {
             }
             if (maximizing) alpha = std::max(alpha, v);
             else beta = std::min(beta, v);
-            if (alpha >= beta) {
+            if (prune && alpha >= beta) {
                 // Corte: el resto de hermanos no puede cambiar el resultado
                 for (std::size_t j = i + 1; j < list.size(); ++j) {
                     nodes[children[j]].pruned = true;
@@ -167,6 +169,25 @@ double toProbability(int cp) { return 1.0 / (1.0 + std::exp(-cp / 400.0)); }
 
 }  // namespace
 
+static std::string treeJson(const AlphaBetaTracer& tracer, int depth, int width, int value, int minimaxNodes, int otherNodes) {
+    std::string out = "{\"depth\":" + std::to_string(depth) + ",\"width\":" + std::to_string(width) +
+                      ",\"value\":" + std::to_string(value) + ",\"steps\":" + std::to_string(tracer.step) +
+                      ",\"minimaxNodes\":" + std::to_string(minimaxNodes) +
+                      ",\"alphaBetaNodes\":" + std::to_string(tracer.visited) +
+                      ",\"otherOrderNodes\":" + std::to_string(otherNodes) + ",\"nodes\":[";
+    for (std::size_t i = 0; i < tracer.nodes.size(); ++i) {
+        const TreeNode& n = tracer.nodes[i];
+        if (i) out += ',';
+        out += "{\"id\":" + std::to_string(n.id) + ",\"parent\":" + std::to_string(n.parent) +
+               ",\"depth\":" + std::to_string(n.depth) + ",\"san\":" + jsonString(n.san) +
+               ",\"alpha\":" + std::to_string(n.alpha) + ",\"beta\":" + std::to_string(n.beta) +
+               ",\"value\":" + std::to_string(n.value) + ",\"visit\":" + std::to_string(n.visit) +
+               ",\"pruned\":" + (n.pruned ? "true" : "false") + ",\"leaf\":" + (n.leaf ? "true" : "false") +
+               ",\"best\":" + (n.best ? "true" : "false") + "}";
+    }
+    return out + "]}";
+}
+
 std::string alphaBeta(Position& pos, int depth, int width, bool goodOrdering, AlphaBetaCounts* counts) {
     depth = std::clamp(depth, 1, 4);
     width = std::clamp(width, 2, 5);
@@ -189,22 +210,7 @@ std::string alphaBeta(Position& pos, int depth, int width, bool goodOrdering, Al
         counts->minimaxValue = mmValue;
     }
 
-    std::string out = "{\"depth\":" + std::to_string(depth) + ",\"width\":" + std::to_string(width) +
-                      ",\"value\":" + std::to_string(value) + ",\"steps\":" + std::to_string(tracer.step) +
-                      ",\"minimaxNodes\":" + std::to_string(minimaxNodes) +
-                      ",\"alphaBetaNodes\":" + std::to_string(tracer.visited) +
-                      ",\"otherOrderNodes\":" + std::to_string(other.visited) + ",\"nodes\":[";
-    for (std::size_t i = 0; i < tracer.nodes.size(); ++i) {
-        const TreeNode& n = tracer.nodes[i];
-        if (i) out += ',';
-        out += "{\"id\":" + std::to_string(n.id) + ",\"parent\":" + std::to_string(n.parent) +
-               ",\"depth\":" + std::to_string(n.depth) + ",\"san\":" + jsonString(n.san) +
-               ",\"alpha\":" + std::to_string(n.alpha) + ",\"beta\":" + std::to_string(n.beta) +
-               ",\"value\":" + std::to_string(n.value) + ",\"visit\":" + std::to_string(n.visit) +
-               ",\"pruned\":" + (n.pruned ? "true" : "false") + ",\"leaf\":" + (n.leaf ? "true" : "false") +
-               ",\"best\":" + (n.best ? "true" : "false") + "}";
-    }
-    return out + "]}";
+    return treeJson(tracer, depth, width, value, minimaxNodes, other.visited);
 }
 
 std::string mcts(Position& rootPos, int iterations, unsigned seed) {
@@ -397,6 +403,118 @@ std::string policy(const Position& pos, int top) {
     // Valor en [-1, 1] desde el bando al turno → probabilidad de ganar de las blancas
     const double whiteValue = stm == WHITE ? out.value : -out.value;
     return "{\"legal\":" + std::to_string(moves.size()) + ",\"moves\":" + list + ",\"value\":" + num(whiteValue) + "}";
+}
+
+
+std::string minimaxTree(Position& pos, int depth, int width) {
+    depth = std::clamp(depth, 1, 3);
+    width = std::clamp(width, 2, 4);
+    AlphaBetaTracer tracer{pos.sideToMove(), width, true, {{0, -1, 0, ""}}, 0, 0, false};
+    const int value = tracer.search(pos, depth, -kMate - 1, kMate + 1, 0);
+    return treeJson(tracer, depth, width, value, tracer.visited, tracer.visited);
+}
+
+std::string greedy(Position& pos) {
+    const Color us = pos.sideToMove();
+    auto balance = [&](const Position& p) { return eval::material(p, us) - eval::material(p, ~us); };
+    const int before = balance(pos);
+    struct Row {
+        Move move;
+        std::string san, uci;
+        int score = 0;  // lo que ve el codicioso: material tras su jugada (o mate)
+        bool mate = false;
+        char captured = 0;
+        std::string reply;  // la mejor respuesta del rival por material
+        int net = 0;        // material tras esa respuesta
+        bool matedAfter = false;
+    };
+    std::vector<Row> rows;
+    MoveList moves;
+    generateLegal(pos, moves);
+    for (Move m : moves) {
+        Row r;
+        r.move = m;
+        r.san = pos.toSan(m);
+        r.uci = pos.toUci(m);
+        const Piece victim = pos.pieceOn(m.to());
+        if (victim != NO_PIECE) r.captured = "pnbrqk"[typeOf(victim)];
+        else if (m.isEnPassant()) r.captured = 'p';
+        pos.makeMove(m);
+        MoveList replies;
+        generateLegal(pos, replies);
+        if (replies.empty()) {
+            r.mate = pos.inCheck();
+            r.score = r.mate ? kMate : 0;
+            r.net = r.score;
+        } else {
+            r.score = balance(pos);
+            // El rival responde con la jugada que más material le deja (y da mate si puede)
+            int worst = std::numeric_limits<int>::max();
+            for (Move reply : replies) {
+                const std::string san = pos.toSan(reply);
+                pos.makeMove(reply);
+                MoveList ours;
+                generateLegal(pos, ours);
+                const bool mated = ours.empty() && pos.inCheck();
+                const int v = mated ? -kMate : balance(pos);
+                pos.unmakeMove(reply);
+                if (v < worst) {
+                    worst = v;
+                    r.reply = san;
+                    r.matedAfter = mated;
+                }
+            }
+            r.net = worst;
+        }
+        pos.unmakeMove(m);
+        rows.push_back(r);
+    }
+    std::stable_sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.score > b.score; });
+    int ties = 0;
+    for (const Row& r : rows) ties += r.score == rows.front().score;
+
+    std::string out = "{\"before\":" + std::to_string(before) + ",\"legal\":" + std::to_string(rows.size()) +
+                      ",\"ties\":" + std::to_string(ties) + ",\"moves\":[";
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+        const Row& r = rows[i];
+        out += std::string(i ? "," : "") + "{\"san\":" + jsonString(r.san) + ",\"uci\":" + jsonString(r.uci) +
+               ",\"score\":" + std::to_string(r.score) + ",\"mate\":" + (r.mate ? "true" : "false") +
+               ",\"captured\":" + (r.captured ? jsonString(std::string(1, r.captured)) : std::string("null")) +
+               ",\"reply\":" + (r.reply.empty() ? std::string("null") : jsonString(r.reply)) +
+               ",\"net\":" + std::to_string(r.net) + ",\"matedAfter\":" + (r.matedAfter ? "true" : "false") + "}";
+    }
+    return out + "]}";
+}
+
+std::string evolvedTerms(const Position& pos) {
+    const evolved::Genome& g = evolved::defaultGenome();
+    evolved::Terms terms;
+    evolved::evaluateTerms(pos, g, terms);
+    static const char* kNames[evolved::kNumTerms] = {"material", "pst", "pawns", "rooks", "mobility", "bishopPair", "king", "tempo"};
+    const Color us = pos.sideToMove();
+    const double p = terms.phase / double(evolved::kMaxPhase);
+    std::string list = "[";
+    for (int t = 0; t < evolved::kNumTerms; ++t) {
+        // Aportación neta interpolada, desde las blancas
+        const int mg = terms.mg[WHITE][t] - terms.mg[BLACK][t];
+        const int eg = terms.eg[WHITE][t] - terms.eg[BLACK][t];
+        list += std::string(t ? "," : "") + "{\"id\":\"" + kNames[t] + "\",\"white\":" + num(terms.mg[WHITE][t] * p + terms.eg[WHITE][t] * (1 - p), 1) +
+                ",\"black\":" + num(terms.mg[BLACK][t] * p + terms.eg[BLACK][t] * (1 - p), 1) + ",\"value\":" + num(mg * p + eg * (1 - p), 1) + "}";
+    }
+    list += "]";
+    // Material evolucionado frente al escrito a mano (medio juego y final)
+    auto weights = [&](bool evolvedSet) {
+        std::string s = "[";
+        for (int pt = PAWN; pt <= QUEEN; ++pt) {
+            const int mg = evolvedSet ? g[evolved::PAWN_MG + 2 * pt] : eval::kMaterialMg[pt];
+            const int eg = evolvedSet ? g[evolved::PAWN_EG + 2 * pt] : eval::kMaterialEg[pt];
+            s += std::string(pt ? "," : "") + "{\"piece\":\"" + "pnbrq"[pt] + "\",\"mg\":" + std::to_string(mg) + ",\"eg\":" + std::to_string(eg) + "}";
+        }
+        return s + "]";
+    };
+    const int score = evolved::evaluate(pos, g);
+    return "{\"eval\":" + std::to_string(us == WHITE ? score : -score) + ",\"phase\":" + std::to_string(terms.phase) +
+           ",\"terms\":" + list + ",\"evolved\":" + weights(true) + ",\"classic\":" + weights(false) + "}";
 }
 
 }  // namespace chess::explain

@@ -28,7 +28,6 @@ const ParamInfo kParams[kNumParams] = {
 namespace {
 
 constexpr int kPhaseWeight[6] = {0, 1, 1, 2, 4, 0};
-constexpr int kMaxPhase = 24;
 
 Bitboard pawnAttacksOf(Bitboard pawns, Color c) {
     return c == WHITE ? ((pawns & ~fileBB(0)) << 7) | ((pawns & ~fileBB(7)) << 9)
@@ -47,7 +46,25 @@ Bitboard passedMask(Color c, int sq) {
     return files & ahead;
 }
 
-void evalSide(const Position& pos, const Genome& g, Color us, int& mg, int& eg, int& phase) {
+// Suma una aportación al total y, si se pide el desglose, a su término
+struct Acc {
+    int& mg;
+    int& eg;
+    int* termMg;
+    int* termEg;
+    void add(Term t, int m, int e) {
+        mg += m;
+        eg += e;
+        if (termMg) {
+            termMg[t] += m;
+            termEg[t] += e;
+        }
+    }
+};
+
+void evalSide(const Position& pos, const Genome& g, Color us, int& mg, int& eg, int& phase, int* termMg = nullptr,
+              int* termEg = nullptr) {
+    Acc acc{mg, eg, termMg, termEg};
     const Color them = ~us;
     const Bitboard occ = pos.pieces();
     const Bitboard own = pos.pieces(us);
@@ -62,20 +79,16 @@ void evalSide(const Position& pos, const Genome& g, Color us, int& mg, int& eg, 
             const Square sq = popLsb(b);
             const int idx = us == WHITE ? sq ^ 56 : sq;
             phase += kPhaseWeight[pt];
-            if (pt != KING) {
-                mg += g[PAWN_MG + 2 * pt];
-                eg += g[PAWN_EG + 2 * pt];
-            }
-            mg += g[PST_PAWN_MG + 2 * pt] * eval::pstShape(PieceType(pt), idx, false) / 100;
-            eg += g[PST_PAWN_EG + 2 * pt] * eval::pstShape(PieceType(pt), idx, true) / 100;
+            if (pt != KING) acc.add(T_MATERIAL, g[PAWN_MG + 2 * pt], g[PAWN_EG + 2 * pt]);
+            acc.add(T_PST, g[PST_PAWN_MG + 2 * pt] * eval::pstShape(PieceType(pt), idx, false) / 100,
+                    g[PST_PAWN_EG + 2 * pt] * eval::pstShape(PieceType(pt), idx, true) / 100);
 
             Bitboard att = 0;
             switch (pt) {
                 case PAWN:
                     if (!(passedMask(us, sq) & theirPawns)) {
                         const int rel = us == WHITE ? rankOf(sq) : 7 - rankOf(sq);  // 1..6
-                        mg += g[PASSED_MG] * rel * rel / 36;
-                        eg += g[PASSED_EG] * rel * rel / 36;
+                        acc.add(T_PAWNS, g[PASSED_MG] * rel * rel / 36, g[PASSED_EG] * rel * rel / 36);
                     }
                     break;
                 case KNIGHT: att = attacks::knightAttacks[sq]; break;
@@ -84,8 +97,7 @@ void evalSide(const Position& pos, const Genome& g, Color us, int& mg, int& eg, 
                     att = attacks::rook(sq, occ);
                     if (!(fileBB(fileOf(sq)) & ourPawns)) {
                         const bool open = !(fileBB(fileOf(sq)) & theirPawns);
-                        mg += open ? g[ROOK_OPEN_MG] : g[ROOK_SEMI_MG];
-                        eg += open ? g[ROOK_OPEN_EG] : g[ROOK_SEMI_EG];
+                        acc.add(T_ROOKS, open ? g[ROOK_OPEN_MG] : g[ROOK_SEMI_MG], open ? g[ROOK_OPEN_EG] : g[ROOK_SEMI_EG]);
                     }
                     break;
                 case QUEEN: att = attacks::queen(sq, occ); break;
@@ -93,37 +105,27 @@ void evalSide(const Position& pos, const Genome& g, Color us, int& mg, int& eg, 
             }
             if (pt >= KNIGHT && pt <= QUEEN) {
                 const int mob = popcount(att & safe);
-                mg += g[MOB_KNIGHT_MG + 2 * (pt - KNIGHT)] * mob;
-                eg += g[MOB_KNIGHT_EG + 2 * (pt - KNIGHT)] * mob;
+                acc.add(T_MOBILITY, g[MOB_KNIGHT_MG + 2 * (pt - KNIGHT)] * mob, g[MOB_KNIGHT_EG + 2 * (pt - KNIGHT)] * mob);
                 kingAttack += popcount(att & kingZone);
             }
         }
     }
 
-    if (popcount(pos.pieces(us, BISHOP)) >= 2) {
-        mg += g[BISHOP_PAIR_MG];
-        eg += g[BISHOP_PAIR_EG];
-    }
+    if (popcount(pos.pieces(us, BISHOP)) >= 2) acc.add(T_BISHOP_PAIR, g[BISHOP_PAIR_MG], g[BISHOP_PAIR_EG]);
     for (int f = 0; f < 8; ++f) {
         const int count = popcount(ourPawns & fileBB(f));
         if (!count) continue;
-        if (count > 1) {
-            mg += g[DOUBLED_MG] * (count - 1);
-            eg += g[DOUBLED_EG] * (count - 1);
-        }
+        if (count > 1) acc.add(T_PAWNS, g[DOUBLED_MG] * (count - 1), g[DOUBLED_EG] * (count - 1));
         const Bitboard neighbours = (f > 0 ? fileBB(f - 1) : 0) | (f < 7 ? fileBB(f + 1) : 0);
-        if (!(ourPawns & neighbours)) {
-            mg += g[ISOLATED_MG] * count;
-            eg += g[ISOLATED_EG] * count;
-        }
+        if (!(ourPawns & neighbours)) acc.add(T_PAWNS, g[ISOLATED_MG] * count, g[ISOLATED_EG] * count);
     }
     // Escudo de peones: peones propios en las tres casillas delante del rey
     const Square ksq = pos.kingSquare(us);
     const int kr = rankOf(ksq);
     const Bitboard ahead = us == WHITE ? (kr < 7 ? ~0ULL << (8 * (kr + 1)) : 0) : (kr > 0 ? ~0ULL >> (8 * (8 - kr)) : 0);
     const Bitboard front = attacks::kingAttacks[ksq] & ahead;
-    mg += g[KING_SHIELD] * popcount(front & ourPawns);
-    mg += g[KING_ATTACK] * kingAttack;
+    acc.add(T_KING, g[KING_SHIELD] * popcount(front & ourPawns), 0);
+    acc.add(T_KING, g[KING_ATTACK] * kingAttack, 0);
 }
 
 }  // namespace
@@ -137,6 +139,14 @@ int evaluate(const Position& pos, const Genome& g) {
     const int egScore = eg[us] - eg[~us];
     const int p = phase > kMaxPhase ? kMaxPhase : phase;
     return (mgScore * p + egScore * (kMaxPhase - p)) / kMaxPhase;
+}
+
+void evaluateTerms(const Position& pos, const Genome& g, Terms& out) {
+    out = Terms{};
+    int mg[2] = {0, 0}, eg[2] = {0, 0}, phase = 0;
+    for (Color c : {WHITE, BLACK}) evalSide(pos, g, c, mg[c], eg[c], phase, out.mg[c], out.eg[c]);
+    out.mg[pos.sideToMove()][T_TEMPO] += g[TEMPO];
+    out.phase = phase > kMaxPhase ? kMaxPhase : phase;
 }
 
 std::string serialize(const Genome& g) {

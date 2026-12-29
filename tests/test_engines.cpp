@@ -7,6 +7,7 @@
 #include "core/movegen.h"
 #include "engines/analysis.h"
 #include "engines/engine.h"
+#include "engines/evolved.h"
 #include "engines/explain.h"
 #include "engines/nnue_engine.h"
 #include "engines/pns.h"
@@ -234,6 +235,60 @@ void testExplainers() {
     }
 }
 
+// Número que sigue a `key` en un JSON plano (la primera vez que aparece)
+int jsonInt(const std::string& json, const std::string& key) {
+    const std::size_t at = json.find("\"" + key + "\":");
+    return at == std::string::npos ? 0 : std::stoi(json.substr(at + key.size() + 3));
+}
+
+void testGuidedExplainers() {
+    // El codicioso se come el peón defendido con la dama y no ve que la pierde
+    {
+        Position pos;
+        pos.setFen("4k3/8/4p3/3p4/8/8/8/3QK3 w - - 0 1");
+        const std::string json = explain::greedy(pos);
+        check(json.find("\"moves\":[{\"san\":\"Qxd5\"") != std::string::npos, "el codicioso prefiere Qxd5");
+        check(json.find("\"reply\":\"exd5\"") != std::string::npos, "el codicioso no ve exd5");
+        check(jsonInt(json, "net") < 0, "tras exd5 el balance es negativo");
+        check(pos.fen() == "4k3/8/4p3/3p4/8/8/8/3QK3 w - - 0 1", "el codicioso deja la posición intacta");
+    }
+    // Minimax completo: mismo valor que alfa-beta y ningún nodo podado
+    const char* fens[] = {
+        kStartFen.c_str(),
+        "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+    };
+    for (const char* fen : fens) {
+        for (int depth = 1; depth <= 3; ++depth) {
+            Position pos;
+            pos.setFen(fen);
+            explain::AlphaBetaCounts c;
+            explain::alphaBeta(pos, depth, 3, true, &c);
+            const std::string json = explain::minimaxTree(pos, depth, 3);
+            check(jsonInt(json, "value") == c.minimaxValue, std::string("minimax completo = alfa-beta en ") + fen);
+            check(jsonInt(json, "alphaBetaNodes") == c.minimaxNodes, "minimax completo visita todos los nodos");
+            check(json.find("\"pruned\":true") == std::string::npos, "minimax completo no poda");
+        }
+    }
+    // La evaluación evolutiva desglosada suma exactamente lo mismo que la evaluación
+    for (const char* fen : fens) {
+        Position pos;
+        pos.setFen(fen);
+        const evolved::Genome& g = evolved::defaultGenome();
+        evolved::Terms terms;
+        evolved::evaluateTerms(pos, g, terms);
+        const Color us = pos.sideToMove();
+        int mg = 0, eg = 0;
+        for (int t = 0; t < evolved::kNumTerms; ++t) {
+            mg += terms.mg[us][t] - terms.mg[~us][t];
+            eg += terms.eg[us][t] - terms.eg[~us][t];
+        }
+        const int blended = (mg * terms.phase + eg * (evolved::kMaxPhase - terms.phase)) / evolved::kMaxPhase;
+        check(blended == evolved::evaluate(pos, g), std::string("los términos evolutivos suman la evaluación en ") + fen);
+        check(explain::evolvedTerms(pos).find("\"terms\":[") != std::string::npos, "JSON de la evaluación evolutiva");
+    }
+}
+
 void testExcludedRootMoves() {
     NnueEngine engine;
     Position pos;
@@ -302,6 +357,7 @@ int main() {
     testProofNumberSearch();
     testNnueIncremental();
     testExplainers();
+    testGuidedExplainers();
     testExcludedRootMoves();
     testMoveFacts();
     if (failures) {

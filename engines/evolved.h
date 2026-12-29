@@ -31,6 +31,17 @@ extern const ParamInfo kParams[kNumParams];
 
 using Genome = std::array<int, kNumParams>;
 
+// Desglose de la evaluación por términos, para explicarla: lo que suma cada término a cada bando en
+// medio juego y en final, y la fase (0 = final puro, 24 = todas las piezas) con la que se interpolan.
+enum Term : int { T_MATERIAL, T_PST, T_PAWNS, T_ROOKS, T_MOBILITY, T_BISHOP_PAIR, T_KING, T_TEMPO, kNumTerms };
+constexpr int kMaxPhase = 24;
+struct Terms {
+    int mg[2][kNumTerms] = {};
+    int eg[2][kNumTerms] = {};
+    int phase = 0;
+};
+void evaluateTerms(const Position& pos, const Genome& g, Terms& out);
+
 // Evaluación desde el punto de vista del bando al turno
 int evaluate(const Position& pos, const Genome& g);
 
