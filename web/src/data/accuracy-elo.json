@@ -1,0 +1,23 @@
+{
+  "games": 16,
+  "movetimeMs": 100,
+  "nodes": 200000,
+  "contested": [20, 80],
+  "slope": 40.46,
+  "intercept": -2402.01,
+  "r": 0.93,
+  "minElo": 302,
+  "maxElo": 1730,
+  "engines": [
+    {"id": "nnue", "elo": 1730, "accuracy": 97.98, "contestedAccuracy": 97.41, "moves": 1961, "contestedMoves": 1348},
+    {"id": "evolved", "elo": 1422, "accuracy": 94.05, "contestedAccuracy": 92.93, "moves": 2074, "contestedMoves": 1577},
+    {"id": "alphabeta", "elo": 1388, "accuracy": 95.47, "contestedAccuracy": 93.58, "moves": 1989, "contestedMoves": 1175},
+    {"id": "pns", "elo": 1343, "accuracy": 93.99, "contestedAccuracy": 92.35, "moves": 2124, "contestedMoves": 1374},
+    {"id": "alphazero", "elo": 934, "accuracy": 89.94, "contestedAccuracy": 83.44, "moves": 1274, "contestedMoves": 552},
+    {"id": "mcts", "elo": 894, "accuracy": 87.44, "contestedAccuracy": 80.62, "moves": 1741, "contestedMoves": 763},
+    {"id": "minimax", "elo": 726, "accuracy": 89.61, "contestedAccuracy": 80.33, "moves": 1284, "contestedMoves": 447},
+    {"id": "policy", "elo": 511, "accuracy": 88.87, "contestedAccuracy": 80.71, "moves": 1337, "contestedMoves": 527},
+    {"id": "greedy", "elo": 302, "accuracy": 92.93, "contestedAccuracy": 61.59, "moves": 1578, "contestedMoves": 138},
+    {"id": "random", "elo": 0, "accuracy": 50.69, "contestedAccuracy": 34.71, "moves": 2554, "contestedMoves": 633}
+  ]
+}
