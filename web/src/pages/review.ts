@@ -12,13 +12,19 @@ import { parsePgn, resolveSans, writePgn } from '../game/pgn';
 import {
   CLASS_INFO,
   CLASS_ORDER,
+  KEY_CLASSES,
   MATED,
+  PHASES,
   flip,
+  phaseAccuracy,
+  phaseOf,
   reviewMove,
   summarize,
+  type MoveClass,
   type MoveReview,
   type SideEval,
 } from '../game/review';
+import { classIcon } from '../ui/class-icons';
 import { EvalBar, EvalGraph, formatEval, type WhiteEval } from '../ui/analysis';
 import { eloOf } from '../data/results';
 
@@ -49,6 +55,20 @@ interface Ply {
   check: number | null;
 }
 
+// Clases que se marcan en la lista de jugadas (las normales no, para no llenarla de iconos)
+const LISTED: MoveClass[] = ['brilliant', 'great', 'inaccuracy', 'mistake', 'miss', 'blunder'];
+// Con estas no hace falta enseñar otra jugada mejor
+const NO_BETTER: MoveClass[] = ['brilliant', 'great', 'best', 'book', 'forced'];
+
+/** Variante del motor que se está reproduciendo en el tablero. */
+interface LineView {
+  ply: number; // jugada de la partida desde cuya posición previa sale la línea
+  sans: string[];
+  steps: { fen: string; move: LegalMove; check: number | null }[];
+  index: number; // cuántas jugadas de la línea se muestran
+  timer: number;
+}
+
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 export class ReviewPage {
@@ -76,6 +96,7 @@ export class ReviewPage {
   private analyzing = false;
   private orientation: Color = 'white';
   private book: BookInfo = { bookPlies: 0, opening: null };
+  private line: LineView | null = null;
 
   constructor(
     private readonly host: HTMLElement,
@@ -105,6 +126,7 @@ export class ReviewPage {
 
   leave() {
     this.stop();
+    this.stopLine();
   }
 
   // ------------------------------------------------------------------ Plantilla
@@ -152,6 +174,10 @@ export class ReviewPage {
                 <button class="btn small icon" data-nav-review="next" title="${t.common.nextKey}" aria-label="${t.common.next}">▶</button>
                 <button class="btn small icon" data-nav-review="last" title="${t.common.last}" aria-label="${t.common.last}">⏭</button>
               </div>
+              <div class="key-nav">
+                <button class="btn small" data-key="prev" title="${t.review.keyPrev}" aria-label="${t.review.keyPrev}">◂ ${t.review.key}</button>
+                <button class="btn small" data-key="next" title="${t.review.keyNext}" aria-label="${t.review.keyNext}">${t.review.key} ▸</button>
+              </div>
               <button class="btn small" id="review-flip">${t.common.flip}</button>
               <button class="btn small" id="review-export" disabled>${t.review.exportPgn}</button>
             </div>
@@ -163,6 +189,8 @@ export class ReviewPage {
               <div class="review-bubble">
                 <p class="review-class" id="review-class"></p>
                 <p class="review-comment" id="review-comment"></p>
+                <p class="review-line" id="review-line-moves" hidden></p>
+                <button type="button" class="btn small" id="review-line" hidden>${t.review.showLine}</button>
               </div>
             </section>
             <section class="panel review-progress" id="review-progress" hidden>
@@ -206,6 +234,10 @@ export class ReviewPage {
       this.renderPlayers();
     });
     this.q('#review-export').addEventListener('click', () => void this.copyAnnotated());
+    this.q('#review-line').addEventListener('click', () => (this.line ? this.goTo(this.cursor) : void this.showLine()));
+    this.host.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((b) =>
+      b.addEventListener('click', () => this.goToKey(b.dataset.key === 'next' ? 1 : -1)),
+    );
     this.host.querySelectorAll<HTMLButtonElement>('[data-depth]').forEach((b) =>
       b.addEventListener('click', () => {
         this.host.querySelectorAll<HTMLButtonElement>('[data-depth]').forEach((x) => {
@@ -398,6 +430,7 @@ export class ReviewPage {
   // ------------------------------------------------------------------ Navegación y pintado
 
   private goTo(ply: number) {
+    this.stopLine();
     this.cursor = Math.max(0, Math.min(this.plies.length, ply));
     const p = this.cursor > 0 ? this.plies[this.cursor - 1] : null;
     this.board.setPosition(p ? p.fen : this.startFen, {
@@ -406,6 +439,65 @@ export class ReviewPage {
       animate: true,
     });
     this.renderAnalysis();
+  }
+
+  /** Salta al momento clave (brillante, genial, fallo, error o error grave) anterior o siguiente. */
+  private goToKey(dir: 1 | -1) {
+    const keys = this.reviews.flatMap((r, i) => (r && KEY_CLASSES.includes(r.cls) ? [i + 1] : []));
+    const target = dir > 0 ? keys.find((p) => p > this.cursor) : [...keys].reverse().find((p) => p < this.cursor);
+    if (target !== undefined) this.goTo(target);
+  }
+
+  /** Reproduce en el tablero la línea del motor desde la posición anterior a la jugada actual. */
+  private async showLine() {
+    const k = this.cursor;
+    const best = k > 0 ? this.bests[k - 1] : null;
+    if (!best) return;
+    const rules = await this.getRules();
+    const before = k === 1 ? this.startFen : this.plies[k - 2].fen;
+    if (!rules.load(before)) return;
+    const steps: LineView['steps'] = [];
+    for (const uci of best.pv.slice(0, 10)) {
+      const move = rules.legalMoves().find((m) => m.uci === uci);
+      if (!move) break;
+      rules.play(uci);
+      steps.push({ fen: rules.fen(), move, check: rules.status().inCheck ? rules.kingSquare() : null });
+    }
+    if (!steps.length || this.cursor !== k) return;
+    this.stopLine();
+    const line: LineView = { ply: k, sans: best.pvSan.slice(0, steps.length), steps, index: 0, timer: 0 };
+    this.line = line;
+    const prev = k > 1 ? this.plies[k - 2] : null;
+    this.board.setBadge(null);
+    this.board.setArrows([]);
+    this.board.setPosition(before, { lastMove: prev ? [prev.move.from, prev.move.to] : null, check: prev?.check ?? null, animate: true });
+    const step = () => {
+      if (this.line !== line) return;
+      const s = line.steps[line.index++];
+      this.board.setPosition(s.fen, { lastMove: [s.move.from, s.move.to], check: s.check, animate: true });
+      this.renderLine();
+      if (line.index < line.steps.length) line.timer = window.setTimeout(step, 900);
+    };
+    line.timer = window.setTimeout(step, 500);
+    this.renderLine();
+    this.renderComment();
+  }
+
+  private stopLine() {
+    if (!this.line) return;
+    clearTimeout(this.line.timer);
+    this.line = null;
+    this.renderLine();
+  }
+
+  private renderLine() {
+    const el = this.q('#review-line-moves');
+    const line = this.line;
+    el.hidden = !line;
+    if (!line) return;
+    el.innerHTML =
+      `<span class="line-label">${t.review.lineLabel}</span> ` +
+      line.sans.map((san, i) => `<span class="line-move${i < line.index ? ' shown' : ''}${i === line.index - 1 ? ' current' : ''}">${san}</span>`).join(' ');
   }
 
   private whiteEval(i: number): WhiteEval | null {
@@ -420,11 +512,17 @@ export class ReviewPage {
     this.graph.set(
       this.plies.map((_, i) => this.whiteEval(i + 1)),
       k - 1,
+      this.reviews.flatMap((rv, i) =>
+        rv && KEY_CLASSES.includes(rv.cls) ? [{ index: i, className: `cls-${rv.cls}`, label: `${this.plies[i].move.san} · ${CLASS_INFO[rv.cls].label}` }] : [],
+      ),
     );
-    // Flecha con la mejor jugada cuando la jugada hecha no lo fue
+    // Distintivo con la clase en la casilla de destino y flecha con la mejor jugada si había otra mejor
     const r = k > 0 ? this.reviews[k - 1] : null;
     const best = k > 0 ? this.bests[k - 1] : null;
-    this.board.setArrows(r && r.cls !== 'best' && best ? [{ uci: best.uci, kind: 'best' }] : []);
+    if (!this.line) {
+      this.board.setArrows(r && !NO_BETTER.includes(r.cls) && best ? [{ uci: best.uci, kind: 'best' }] : []);
+      this.board.setBadge(r ? { sq: this.plies[k - 1].move.to, html: classIcon(r.cls, CLASS_INFO[r.cls].label) } : null);
+    }
     this.renderMoves();
     this.renderSummary();
     this.renderComment();
@@ -451,7 +549,7 @@ export class ReviewPage {
     const cell = (i: number) => {
       const r = this.reviews[i];
       const cls = r ? ` cls-${r.cls}` : '';
-      const badge = r && r.cls !== 'good' ? `<span class="move-badge" title="${CLASS_INFO[r.cls].label}">${CLASS_INFO[r.cls].symbol}</span>` : '';
+      const badge = r && LISTED.includes(r.cls) ? `<span class="move-badge" title="${CLASS_INFO[r.cls].label}">${classIcon(r.cls, CLASS_INFO[r.cls].label)}</span>` : '';
       return `<span class="move${cls}${this.cursor === i + 1 ? ' current' : ''}" data-ply="${i + 1}">${this.plies[i].move.san}${badge}</span>`;
     };
     let html = '';
@@ -478,7 +576,10 @@ export class ReviewPage {
 
   private renderSummary() {
     const sides: Color[] = ['white', 'black'];
-    const of = (c: Color) => this.reviews.filter((r, i): r is MoveReview => !!r && this.turns[i] === c);
+    const mine = (c: Color) => this.reviews.flatMap((r, i) => (r && this.turns[i] === c ? [i] : []));
+    const of = (c: Color) => mine(c).map((i) => this.reviews[i]!);
+    // Fase de cada jugada según la posición antes de hacerla
+    const phasesOf = (c: Color) => mine(c).map((i) => phaseOf(i === 0 ? this.startFen : this.plies[i - 1].fen, i));
     this.q('#review-summary').innerHTML = `
       <div class="summary-grid">
         <span></span>
@@ -490,8 +591,15 @@ export class ReviewPage {
             return `<b class="summary-acc num">${s.moves ? fmt(s.accuracy, 1) : '–'}</b>`;
           })
           .join('')}
+        ${PHASES.map((phase) => {
+          const values = sides.map((c) => phaseAccuracy(of(c), phasesOf(c))[phase]);
+          if (values.every((v) => v === null)) return '';
+          return `<span class="summary-label summary-phase">${t.review.phases[phase]}</span>
+            ${values.map((v) => `<span class="summary-count num">${v === null ? '–' : fmt(v, 0)}</span>`).join('')}`;
+        }).join('')}
+        <span class="summary-sep"></span>
         ${CLASS_ORDER.map(
-          (cls) => `<span class="summary-label"><span class="cls-dot cls-${cls}">${CLASS_INFO[cls].symbol}</span>${CLASS_INFO[cls].label}</span>
+          (cls) => `<span class="summary-label">${classIcon(cls)}${CLASS_INFO[cls].label}</span>
             ${sides.map((c) => `<span class="summary-count num">${summarize(of(c)).counts[cls]}</span>`).join('')}`,
         ).join('')}
       </div>`;
@@ -536,15 +644,21 @@ export class ReviewPage {
         text = this.analyzing ? t.review.notYet : t.review.unevaluated;
         mood = 'think';
       } else {
-        title = `${ply.move.san} · ${CLASS_INFO[r.cls].label}`;
+        title = `${classIcon(r.cls)}<span><b>${ply.move.san}</b> · ${CLASS_INFO[r.cls].label}</span>`;
         const story = this.storyOf(k - 1, r);
         text = story.text + evalText;
         mood = story.mood;
       }
     }
     setMood(svg, mood);
-    this.q('#review-class').textContent = title;
+    this.q('#review-class').innerHTML = title.startsWith('<svg') ? title : esc(title);
     this.q('#review-comment').textContent = text;
+    // La línea del motor desde la posición anterior a la jugada (la mejor si la jugada no lo fue)
+    const lineBtn = this.q<HTMLButtonElement>('#review-line');
+    const r = k > 0 ? this.reviews[k - 1] : null;
+    const pv = k > 0 ? this.bests[k - 1]?.pv : undefined;
+    lineBtn.hidden = !pv || pv.length < 1 || !r;
+    lineBtn.textContent = this.line ? t.review.backToGame : r && NO_BETTER.includes(r.cls) ? t.review.showEngineLine : t.review.showLine;
   }
 
   // ------------------------------------------------------------------ Exportar

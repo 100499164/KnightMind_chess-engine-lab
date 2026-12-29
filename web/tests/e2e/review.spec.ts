@@ -14,9 +14,35 @@ test('finds the blunder in the fool’s mate', async ({ page }) => {
   await expect(g4).toHaveClass(/cls-blunder/);
   await g4.click();
   await expect(page.locator('#review-class')).toContainText('Error grave');
+  await expect(page.locator('#review-comment')).toContainText('Permite mate en 1');
   // La flecha muestra la jugada que había que hacer
   await expect(page.locator('#review-board line.arrow.best')).toHaveCount(1);
   await expect(page.locator('#review-summary')).toContainText('Precisión');
+});
+
+test('the opera game: opening, brilliant sacrifice, key moments and the engine line', async ({ page }) => {
+  await page.goto('#/analisis');
+  await page.locator('#review-sample').click();
+  await expect(page.locator('#review-export')).toBeEnabled({ timeout: 60_000 });
+  await expect(page.locator('#review-opening')).toContainText('Philidor');
+  // La primera jugada es teoría
+  await page.locator('.move[data-ply="1"]').click();
+  await expect(page.locator('#review-class')).toContainText('Teoría');
+  await expect(page.locator('#review-comment')).toContainText('Philidor');
+  // El sacrificio de dama de Morphy (16. Qb8+) es brillante y su distintivo aparece en el tablero
+  await page.locator('.move[data-ply="31"]').click();
+  await expect(page.locator('#review-class')).toContainText('Brillante');
+  await expect(page.locator('#review-comment')).toContainText('Sacrifica la dama');
+  await expect(page.locator('#review-board .board-badge .cls-brilliant')).toHaveCount(1);
+  // La línea del motor se reproduce en el tablero y se puede volver a la partida
+  await page.locator('#review-line').click();
+  await expect(page.locator('#review-line-moves .line-move.current')).toHaveText('Rd8#', { timeout: 5_000 });
+  await page.locator('#review-line').click();
+  await expect(page.locator('#review-line-moves')).toBeHidden();
+  // Los momentos clave saltan entre jugadas destacadas
+  await page.locator('.move[data-ply="1"]').click();
+  await page.locator('[data-key="next"]').click();
+  await expect(page.locator('#review-moves .move.current .cls-icon')).toHaveCount(1);
 });
 
 test('explains why a PGN cannot be read', async ({ page }) => {

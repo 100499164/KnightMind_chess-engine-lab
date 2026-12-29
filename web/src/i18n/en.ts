@@ -415,6 +415,13 @@ export const en: Dict = {
     },
     phases: { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' },
     opening: 'Opening',
+    key: 'Key',
+    keyPrev: 'Previous key moment',
+    keyNext: 'Next key moment',
+    showLine: 'Show the best line',
+    showEngineLine: 'Show the engine line',
+    backToGame: 'Back to the game',
+    lineLabel: 'Engine line:',
     depths: [
       ['Fast', '0.3 s per move'],
       ['Deep', '1 s per move'],

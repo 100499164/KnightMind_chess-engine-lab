@@ -53,18 +53,29 @@ export class EvalBar {
 let graphCount = 0;
 
 /** Gráfica de evaluación por jugada (SVG). Haz clic en un punto para ir a esa jugada. */
+export interface GraphMark {
+  index: number;
+  className: string;
+  label: string;
+}
+
 export class EvalGraph {
   private readonly svg: SVGSVGElement;
   private readonly uid = `g${++graphCount}`; // ids de los recortes únicos aunque haya varias gráficas
   private values: (WhiteEval | null)[] = [];
   private cursor = -1;
+  private marks: GraphMark[] = [];
+  private readonly marksEl: HTMLElement;
 
   constructor(root: HTMLElement, private readonly onSelect: (ply: number) => void) {
+    root.classList.add('evalgraph-wrap');
+    this.marksEl = document.createElement('div');
+    this.marksEl.className = 'graph-marks';
     this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.svg.setAttribute('viewBox', '0 0 300 100');
     this.svg.setAttribute('preserveAspectRatio', 'none');
     this.svg.classList.add('evalgraph');
-    root.appendChild(this.svg);
+    root.append(this.svg, this.marksEl);
     this.svg.addEventListener('click', (e) => {
       if (this.values.length < 1) return;
       const rect = this.svg.getBoundingClientRect();
@@ -74,10 +85,14 @@ export class EvalGraph {
     });
   }
 
-  /** values[i] = evaluación tras la jugada i (null si no se conoce: se arrastra la anterior). */
-  set(values: (WhiteEval | null)[], cursor: number) {
+  /**
+   * values[i] = evaluación tras la jugada i (null si no se conoce: se arrastra la anterior). `marks` pinta
+   * puntos en jugadas concretas (p. ej. los momentos clave del análisis, con la clase CSS de su tipo).
+   */
+  set(values: (WhiteEval | null)[], cursor: number, marks: GraphMark[] = []) {
     this.values = values;
     this.cursor = cursor;
+    this.marks = marks;
     this.render();
   }
 
@@ -111,5 +126,13 @@ export class EvalGraph {
       <line class="graph-mid" x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" />
       ${line ? `<path class="graph-line" d="${line}" vector-effect="non-scaling-stroke" />` : ''}
       <line class="graph-cursor" x1="${cx}" y1="0" x2="${cx}" y2="${H}" vector-effect="non-scaling-stroke" />`;
+    // Los puntos van en HTML encima del SVG para que no se deformen con el escalado de la gráfica
+    this.marksEl.innerHTML = this.marks
+      .filter((m) => m.index < points.length)
+      .map((m) => {
+        const [x, y] = points[m.index];
+        return `<span class="graph-mark ${m.className}" style="left:${(x / W) * 100}%;top:${(y / H) * 100}%" title="${m.label}"></span>`;
+      })
+      .join('');
   }
 }

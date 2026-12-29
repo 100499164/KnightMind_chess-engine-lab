@@ -430,6 +430,13 @@ export const es = {
     },
     phases: { opening: 'Apertura', middlegame: 'Medio juego', endgame: 'Final' },
     opening: 'Apertura',
+    key: 'Clave',
+    keyPrev: 'Momento clave anterior',
+    keyNext: 'Momento clave siguiente',
+    showLine: 'Ver la mejor línea',
+    showEngineLine: 'Ver la línea del motor',
+    backToGame: 'Volver a la partida',
+    lineLabel: 'Línea del motor:',
     depths: [
       ['Rápido', '0,3 s por jugada'],
       ['Profundo', '1 s por jugada'],

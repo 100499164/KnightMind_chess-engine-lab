@@ -1101,3 +1101,22 @@
     transform: translateX(-6px) scale(0.97);
   }
 }
+
+/* Puntos sobre la gráfica (momentos clave del análisis) */
+.evalgraph-wrap {
+  position: relative;
+}
+.graph-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.graph-mark {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--bg, #060a16);
+  border-radius: 50%;
+  background: var(--cls, var(--accent));
+  transform: translate(-50%, -50%);
+}

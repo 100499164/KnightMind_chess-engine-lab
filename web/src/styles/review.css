@@ -59,42 +59,70 @@
   font-size: 13px;
 }
 
-/* Clases de jugada: el color identifica la clase, y siempre va con su símbolo y su nombre */
-.review {
+/* Clases de jugada: el color identifica la clase, y siempre va con su signo y su nombre */
+:root {
+  --cls-brilliant: #22d3ee;
+  --cls-great: #60a5fa;
   --cls-best: #34d399;
-  --cls-good: #9fb0cc;
+  --cls-excellent: #6ee7b7;
+  --cls-good: #a7b4c8;
+  --cls-book: #c9a27e;
+  --cls-forced: #94a3b8;
   --cls-inaccuracy: #facc15;
   --cls-mistake: #fb923c;
+  --cls-miss: #f472b6;
   --cls-blunder: #f87171;
 }
-.move.cls-best .move-badge,
-.cls-dot.cls-best {
-  color: var(--cls-best);
+.cls-brilliant { --cls: var(--cls-brilliant); }
+.cls-great { --cls: var(--cls-great); }
+.cls-best { --cls: var(--cls-best); }
+.cls-excellent { --cls: var(--cls-excellent); }
+.cls-good { --cls: var(--cls-good); }
+.cls-book { --cls: var(--cls-book); }
+.cls-forced { --cls: var(--cls-forced); }
+.cls-inaccuracy { --cls: var(--cls-inaccuracy); }
+.cls-mistake { --cls: var(--cls-mistake); }
+.cls-miss { --cls: var(--cls-miss); }
+.cls-blunder { --cls: var(--cls-blunder); }
+
+.cls-icon {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  vertical-align: -4px;
 }
-.move.cls-inaccuracy .move-badge,
-.cls-dot.cls-inaccuracy {
-  color: var(--cls-inaccuracy);
+.cls-disc {
+  fill: var(--cls);
 }
-.move.cls-mistake .move-badge,
-.cls-dot.cls-mistake {
-  color: var(--cls-mistake);
+.cls-ink {
+  fill: #071019;
+  font-family: var(--mono);
+  font-weight: 800;
+  text-anchor: middle;
+  letter-spacing: -0.06em;
 }
-.move.cls-blunder .move-badge,
-.cls-dot.cls-blunder {
-  color: var(--cls-blunder);
-}
-.cls-dot.cls-good {
-  color: var(--cls-good);
+.cls-stroke {
+  fill: none;
+  stroke: #071019;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .move-badge {
+  display: inline-flex;
   margin-left: 6px;
-  font-family: var(--mono);
-  font-size: 11.5px;
-  font-weight: 700;
 }
-.move.cls-blunder,
-.move.cls-mistake {
-  background: color-mix(in srgb, var(--cls-blunder) 8%, transparent);
+.move-badge .cls-icon {
+  width: 15px;
+  height: 15px;
+  vertical-align: -3px;
+}
+.move.cls-brilliant,
+.move.cls-great,
+.move.cls-miss,
+.move.cls-mistake,
+.move.cls-blunder {
+  background: color-mix(in srgb, var(--cls) 10%, transparent);
 }
 .review-moves {
   max-height: 340px;
@@ -119,10 +147,17 @@
   height: 86px;
 }
 .review-class {
-  font-family: var(--display);
-  font-weight: 650;
-  font-size: 17px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
   margin-bottom: 4px;
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 650;
+}
+.review-class .cls-icon {
+  width: 22px;
+  height: 22px;
 }
 .review-comment {
   color: var(--text-2);
@@ -187,13 +222,8 @@
   justify-self: end;
   font-family: var(--mono);
 }
-.cls-dot {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 700;
+.summary-label .cls-icon {
+  margin-right: 8px;
 }
 
 @media (max-width: 1000px) {
@@ -220,4 +250,48 @@
   color: var(--accent);
   font-family: var(--mono);
   font-weight: 600;
+}
+
+/* Línea del motor reproducida en el tablero */
+.review-line {
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.review-line .line-label {
+  color: var(--muted);
+  font-family: var(--body, inherit);
+}
+.line-move {
+  color: var(--muted);
+  opacity: 0.55;
+  transition: opacity 0.2s, color 0.2s;
+}
+.line-move.shown {
+  color: var(--text-2);
+  opacity: 1;
+}
+.line-move.current {
+  color: var(--accent);
+  font-weight: 700;
+}
+#review-line {
+  margin-top: 10px;
+}
+
+/* Saltos entre momentos clave */
+.key-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.summary-phase {
+  color: var(--muted);
+}
+.summary-sep {
+  grid-column: 1 / -1;
+  height: 1px;
+  margin: 2px 0;
+  background: var(--line, rgb(255 255 255 / 0.08));
 }

@@ -74,6 +74,8 @@ export class Board {
   private checkSquare: number | null = null;
   private arrows: Arrow[] = [];
   private heat: HeatCell[] = [];
+  private badge: { sq: number; html: string } | null = null;
+  private badgeEl: HTMLElement | null = null;
   private promoEl: HTMLElement | null = null;
   private readonly uid = `b${++boardCount}`;  // ids de los marcadores SVG únicos por tablero
 
@@ -130,6 +132,7 @@ export class Board {
     this.layoutSquares();
     for (const [sq, p] of this.pieceEls) this.placeElement(p.el, sq);
     this.renderArrows();
+    this.renderBadge();
   }
 
   getOrientation(): Color {
@@ -227,6 +230,12 @@ export class Board {
     this.renderArrows();
   }
 
+  /** Pone un distintivo (HTML) en la esquina de una casilla, p. ej. la clase de la última jugada. */
+  setBadge(badge: { sq: number; html: string } | null) {
+    this.badge = badge;
+    this.renderBadge();
+  }
+
   /** Tiñe casillas (mapas de calor de los explicadores). Lista vacía para quitarlo. */
   setHeat(cells: HeatCell[]) {
     this.heat = cells;
@@ -256,6 +265,21 @@ export class Board {
       if (col === 0) el.insertAdjacentHTML('beforeend', `<span class="coord rank">${(sq >> 3) + 1}</span>`);
     }
     this.renderHeat();
+  }
+
+  private renderBadge() {
+    if (!this.badge) {
+      this.badgeEl?.remove();
+      this.badgeEl = null;
+      return;
+    }
+    if (!this.badgeEl) {
+      this.badgeEl = document.createElement('div');
+      this.badgeEl.className = 'board-badge';
+      this.root.appendChild(this.badgeEl);
+    }
+    this.badgeEl.innerHTML = this.badge.html;
+    this.placeElement(this.badgeEl, this.badge.sq);
   }
 
   private renderHeat() {
