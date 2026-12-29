@@ -287,6 +287,32 @@ void testGuidedExplainers() {
         check(blended == evolved::evaluate(pos, g), std::string("los términos evolutivos suman la evaluación en ") + fen);
         check(explain::evolvedTerms(pos).find("\"terms\":[") != std::string::npos, "JSON de la evaluación evolutiva");
     }
+    // Números de prueba: demuestra el mate en 2 (3 medias jugadas) con la línea completa, y no en la inicial
+    {
+        Position pos("r2qkb1r/pp2nppp/3p4/2pNN1B1/2BnP3/3P4/PPP2PPP/R2bK2R w KQkq - 1 1");
+        const std::string json = explain::pns(pos, 20000, 5);
+        check(json.find("\"result\":\"proven\"") != std::string::npos, "pns didáctico demuestra el mate en 2");
+        const std::size_t from = json.find("\"line\":["), to = json.find("\"snapshots\":");
+        const std::string line = json.substr(from, to - from);
+        std::size_t moves = 0;
+        for (std::size_t at = line.find("\"uci\""); at != std::string::npos; at = line.find("\"uci\"", at + 1)) ++moves;
+        check(moves == 3, "la línea demostrada tiene 3 medias jugadas (" + std::to_string(moves) + ")");
+        Position start;
+        check(explain::pns(start, 3000, 5).find("\"result\":\"proven\"") == std::string::npos, "pns didáctico no inventa mates");
+    }
+    // PUCT: las visitas de los hijos de la raíz suman las simulaciones
+    {
+        Position pos;
+        const std::string json = explain::puct(pos, 40);
+        const std::size_t last = json.rfind("\"simulation\":");
+        check(std::stoi(json.substr(last + 13)) == 40, "PUCT llega a 40 simulaciones");
+        int visits = 0;
+        for (std::size_t at = json.find("\"visits\":", last); at != std::string::npos; at = json.find("\"visits\":", at + 1))
+            visits += std::stoi(json.substr(at + 9));
+        // Se muestran los 8 más visitados: suman como mucho las 40 simulaciones
+        check(visits > 0 && visits <= 40, "visitas de PUCT coherentes (" + std::to_string(visits) + ")");
+        check(pos.fen() == kStartFen, "PUCT deja la posición intacta");
+    }
 }
 
 void testExcludedRootMoves() {

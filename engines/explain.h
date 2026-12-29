@@ -46,4 +46,13 @@ std::string greedy(Position& pos);
 // escrito a mano.
 std::string evolvedTerms(const Position& pos);
 
+// Búsqueda por números de prueba (la idea de Cazamates) con fotos del árbol: números de prueba (pn) y de
+// refutación (dn) de los hijos y nietos de la raíz, el camino hasta el nodo más prometedor de cada
+// iteración y, si se demuestra el mate, la línea. `maxDepth` en medias jugadas.
+std::string pns(Position& pos, int maxNodes = 20000, int maxDepth = 9);
+
+// MCTS con PUCT al estilo AlphaZero: la red de política da las prioridades, la de valor sustituye a la
+// simulación. Fotos tras ciertas simulaciones con prioridad, visitas, Q y U de los hijos de la raíz.
+std::string puct(Position& pos, int simulations = 200);
+
 }  // namespace chess::explain

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <functional>
 #include <iterator>
 #include <limits>
 #include <random>
@@ -515,6 +516,324 @@ std::string evolvedTerms(const Position& pos) {
     const int score = evolved::evaluate(pos, g);
     return "{\"eval\":" + std::to_string(us == WHITE ? score : -score) + ",\"phase\":" + std::to_string(terms.phase) +
            ",\"terms\":" + list + ",\"evolved\":" + weights(true) + ",\"classic\":" + weights(false) + "}";
+}
+
+
+// ------------------------------------------------------------------ Números de prueba
+
+namespace {
+
+constexpr uint32_t kPnInf = 1u << 28;
+
+struct PnNode {
+    int parent = -1;
+    Move move;
+    std::string san;
+    int depth = 0;  // par: le toca al que intenta dar mate (nodo O); impar: defiende (nodo Y)
+    std::vector<int> children;
+    bool expanded = false;
+    uint32_t pn = 1, dn = 1;
+};
+
+uint32_t capAdd(uint32_t a, uint32_t b) { return std::min<uint32_t>(kPnInf, a + b); }
+
+}  // namespace
+
+std::string pns(Position& rootPos, int maxNodes, int maxDepth) {
+    maxNodes = std::clamp(maxNodes, 10, 200000);
+    maxDepth = std::clamp(maxDepth, 1, 11);
+    std::vector<PnNode> tree(1);
+
+    // Números iniciales de una hoja según lo que hay en la posición
+    auto initLeaf = [&](Position& pos, PnNode& n) {
+        MoveList moves;
+        generateLegal(pos, moves);
+        const bool orNode = n.depth % 2 == 0;
+        if (moves.empty()) {
+            const bool attackerWins = pos.inCheck() && !orNode;  // el defensor no tiene jugadas y está en jaque
+            n.pn = attackerWins ? 0 : kPnInf;
+            n.dn = attackerWins ? kPnInf : 0;
+        } else if (n.depth >= maxDepth) {
+            n.pn = kPnInf;  // más allá del horizonte no se demuestra nada
+            n.dn = 0;
+        } else {
+            n.pn = orNode ? 1 : uint32_t(moves.size());
+            n.dn = orNode ? uint32_t(moves.size()) : 1;
+        }
+    };
+    auto recompute = [&](int idx) {
+        PnNode& n = tree[idx];
+        const bool orNode = n.depth % 2 == 0;
+        uint32_t pn = orNode ? kPnInf : 0, dn = orNode ? 0 : kPnInf;
+        for (int c : n.children) {
+            if (orNode) {
+                pn = std::min(pn, tree[c].pn);
+                dn = capAdd(dn, tree[c].dn);
+            } else {
+                pn = capAdd(pn, tree[c].pn);
+                dn = std::min(dn, tree[c].dn);
+            }
+        }
+        n.pn = pn;
+        n.dn = dn;
+    };
+    initLeaf(rootPos, tree[0]);
+
+    const int snapshotsAt[] = {1, 2, 3, 4, 6, 8, 12, 20, 35, 60, 100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600, 51200};
+    std::size_t nextSnap = 0;
+    std::string snaps = "[";
+    bool firstSnap = true;
+    int iteration = 0;
+    int lastSnap = -1;
+
+    auto nodeJson = [&](int c) {
+        const PnNode& n = tree[c];
+        auto v = [](uint32_t x) { return x >= kPnInf ? std::string("null") : std::to_string(x); };
+        return "{\"san\":" + jsonString(n.san) + ",\"pn\":" + v(n.pn) + ",\"dn\":" + v(n.dn) +
+               ",\"expanded\":" + (n.expanded ? "true" : "false");
+    };
+    auto snapshot = [&](const std::vector<std::string>& path) {
+        std::vector<int> kids = tree[0].children;
+        std::stable_sort(kids.begin(), kids.end(), [&](int a, int b) { return tree[a].pn < tree[b].pn; });
+        std::string children = "[";
+        for (std::size_t i = 0; i < kids.size() && i < 6; ++i) {
+            children += std::string(i ? "," : "") + nodeJson(kids[i]) + ",\"children\":[";
+            std::vector<int> grand = tree[kids[i]].children;
+            std::stable_sort(grand.begin(), grand.end(), [&](int a, int b) { return tree[a].dn < tree[b].dn; });
+            for (std::size_t j = 0; j < grand.size() && j < 4; ++j) children += std::string(j ? "," : "") + nodeJson(grand[j]) + "}";
+            children += "]}";
+        }
+        children += "]";
+        std::string p = "[";
+        for (std::size_t i = 0; i < path.size(); ++i) p += (i ? "," : "") + jsonString(path[i]);
+        p += "]";
+        auto v = [](uint32_t x) { return x >= kPnInf ? std::string("null") : std::to_string(x); };
+        snaps += std::string(firstSnap ? "" : ",") + "{\"iteration\":" + std::to_string(iteration) + ",\"nodes\":" +
+                 std::to_string(tree.size()) + ",\"pn\":" + v(tree[0].pn) + ",\"dn\":" + v(tree[0].dn) +
+                 ",\"path\":" + p + ",\"children\":" + children + "}";
+        firstSnap = false;
+        lastSnap = iteration;
+    };
+
+    std::vector<std::string> lastPath;
+    while (tree[0].pn != 0 && tree[0].dn != 0 && int(tree.size()) < maxNodes) {
+        ++iteration;
+        // 1. Bajar hasta el nodo más prometedor: en O el de menor pn, en Y el de menor dn
+        Position pos = rootPos;
+        int idx = 0;
+        std::vector<std::string> path;
+        while (tree[idx].expanded) {
+            const bool orNode = tree[idx].depth % 2 == 0;
+            int best = tree[idx].children[0];
+            for (int c : tree[idx].children)
+                if (orNode ? tree[c].pn < tree[best].pn : tree[c].dn < tree[best].dn) best = c;
+            idx = best;
+            pos.makeMove(tree[idx].move);
+            path.push_back(tree[idx].san);
+        }
+        // 2. Expandirlo: cada hijo recibe sus números iniciales
+        MoveList moves;
+        generateLegal(pos, moves);
+        tree[idx].expanded = true;
+        for (Move m : moves) {
+            PnNode child;
+            child.parent = idx;
+            child.move = m;
+            child.san = pos.toSan(m);
+            child.depth = tree[idx].depth + 1;
+            pos.makeMove(m);
+            initLeaf(pos, child);
+            pos.unmakeMove(m);
+            tree.push_back(child);
+            tree[idx].children.push_back(int(tree.size()) - 1);
+        }
+        // 3. Subir los números hasta la raíz
+        for (int n = idx; n >= 0; n = tree[n].parent) recompute(n);
+        lastPath = path;
+        if (nextSnap < std::size(snapshotsAt) && iteration == snapshotsAt[nextSnap]) {
+            ++nextSnap;
+            snapshot(path);
+        }
+    }
+    if (lastSnap != iteration) snapshot(lastPath);  // siempre una foto del estado final
+
+    // Línea demostrada: en O el hijo demostrado más corto, en Y la defensa que más aguanta
+    std::function<int(int)> proofDepth = [&](int idx) -> int {
+        const PnNode& n = tree[idx];
+        if (n.children.empty()) return 0;
+        const bool orNode = n.depth % 2 == 0;
+        int best = orNode ? 1 << 20 : -1;
+        for (int c : n.children) {
+            if (tree[c].pn != 0) continue;
+            const int d = proofDepth(c);
+            best = orNode ? std::min(best, d) : std::max(best, d);
+        }
+        return best + 1;
+    };
+    std::string line = "[";
+    if (tree[0].pn == 0) {
+        int idx = 0;
+        Position pos = rootPos;
+        bool first = true;
+        while (!tree[idx].children.empty()) {
+            const bool orNode = tree[idx].depth % 2 == 0;
+            int pick = -1, pickDepth = orNode ? 1 << 20 : -1;
+            for (int c : tree[idx].children) {
+                if (tree[c].pn != 0) continue;
+                const int d = proofDepth(c);
+                if (orNode ? d < pickDepth : d > pickDepth) {
+                    pick = c;
+                    pickDepth = d;
+                }
+            }
+            if (pick < 0) break;
+            line += std::string(first ? "" : ",") + "{\"uci\":" + jsonString(pos.toUci(tree[pick].move)) + ",\"san\":" + jsonString(tree[pick].san) + "}";
+            first = false;
+            pos.makeMove(tree[pick].move);
+            idx = pick;
+        }
+    }
+    line += "]";
+    const char* result = tree[0].pn == 0 ? "proven" : tree[0].dn == 0 ? "disproven" : "unknown";
+    return "{\"result\":\"" + std::string(result) + "\",\"iterations\":" + std::to_string(iteration) + ",\"nodes\":" +
+           std::to_string(tree.size()) + ",\"maxDepth\":" + std::to_string(maxDepth) + ",\"line\":" + line +
+           ",\"snapshots\":" + snaps + "]}";
+}
+
+// ------------------------------------------------------------------ PUCT (AlphaZero)
+
+namespace {
+
+struct PuNode {
+    int parent = -1;
+    Move move;
+    std::string san;
+    float prior = 0;
+    int visits = 0;
+    double value = 0;  // suma de valores en [-1, 1] desde quien jugó la jugada que lleva aquí
+    std::vector<int> children;
+    bool expanded = false;
+};
+
+constexpr double kCpuct = 2.0;
+constexpr double kFpu = 0.25;
+
+}  // namespace
+
+std::string puct(Position& rootPos, int simulations) {
+    simulations = std::clamp(simulations, 1, 1000);
+    resnet::Evaluator evaluator(*resnet::defaultNetwork());
+    resnet::Output out;
+    std::vector<PuNode> tree(1);
+
+    // Expande un nodo con la red: prioridades de sus jugadas y valor desde el bando al turno
+    auto expand = [&](Position& pos, int idx) -> double {
+        MoveList moves;
+        generateLegal(pos, moves);
+        tree[idx].expanded = true;
+        if (moves.empty()) return pos.inCheck() ? -1.0 : 0.0;
+        evaluator.evaluate(pos, out);
+        const Color stm = pos.sideToMove();
+        double maxLogit = -1e30, sum = 0;
+        for (Move m : moves) maxLogit = std::max(maxLogit, double(out.policy[resnet::policyIndex(stm, m)]));
+        std::vector<double> e;
+        for (Move m : moves) {
+            e.push_back(std::exp(out.policy[resnet::policyIndex(stm, m)] - maxLogit));
+            sum += e.back();
+        }
+        const double value = out.value;
+        for (std::size_t i = 0; i < moves.size(); ++i) {
+            PuNode child;
+            child.parent = idx;
+            child.move = moves[i];
+            child.san = pos.toSan(moves[i]);
+            child.prior = float(e[i] / sum);
+            tree.push_back(child);
+            tree[idx].children.push_back(int(tree.size()) - 1);
+        }
+        return value;
+    };
+    auto qOf = [&](int c) { return tree[c].visits ? tree[c].value / tree[c].visits : 0.0; };
+    // Q de un hijo para quien elige; los no visitados heredan el valor del padre menos una penalización
+    auto chooserQ = [&](int c, double parentQ) { return tree[c].visits ? qOf(c) : parentQ - kFpu; };
+    auto uOf = [&](int parent, int c) {
+        return kCpuct * tree[c].prior * std::sqrt(double(std::max(1, tree[parent].visits))) / (1.0 + tree[c].visits);
+    };
+
+    Position start = rootPos;
+    const double rootValue = expand(start, 0);
+    tree[0].visits = 1;
+    tree[0].value = -rootValue;
+
+    const int snapshotsAt[] = {1, 2, 3, 5, 8, 13, 20, 35, 50, 80, 120, 200, 300, 500, 800, 1000};
+    std::size_t nextSnap = 0;
+    std::string snaps = "[";
+    bool firstSnap = true;
+    auto snapshot = [&](int sim, const std::vector<std::string>& path, double leafValue) {
+        std::vector<int> kids = tree[0].children;
+        std::stable_sort(kids.begin(), kids.end(), [&](int a, int b) {
+            return tree[a].visits != tree[b].visits ? tree[a].visits > tree[b].visits : tree[a].prior > tree[b].prior;
+        });
+        const double parentQ = -tree[0].value / tree[0].visits;
+        std::string children = "[";
+        for (std::size_t i = 0; i < kids.size() && i < 8; ++i) {
+            const int c = kids[i];
+            children += std::string(i ? "," : "") + "{\"san\":" + jsonString(tree[c].san) + ",\"uci\":" + jsonString(rootPos.toUci(tree[c].move)) +
+                        ",\"prior\":" + num(tree[c].prior, 4) + ",\"visits\":" + std::to_string(tree[c].visits) +
+                        ",\"q\":" + num(chooserQ(c, parentQ)) + ",\"u\":" + num(uOf(0, c)) + "}";
+        }
+        children += "]";
+        std::string p = "[";
+        for (std::size_t i = 0; i < path.size(); ++i) p += (i ? "," : "") + jsonString(path[i]);
+        p += "]";
+        snaps += std::string(firstSnap ? "" : ",") + "{\"simulation\":" + std::to_string(sim) + ",\"nodes\":" + std::to_string(tree.size()) +
+                 ",\"path\":" + p + ",\"leafValue\":" + num(leafValue) + ",\"children\":" + children + "}";
+        firstSnap = false;
+    };
+
+    for (int sim = 1; sim <= simulations && !tree[0].children.empty(); ++sim) {
+        Position pos = rootPos;
+        int idx = 0;
+        std::vector<std::string> path;
+        // Selección por PUCT: Q + U
+        while (tree[idx].expanded && !tree[idx].children.empty()) {
+            const double parentQ = -tree[idx].value / std::max(1, tree[idx].visits);
+            int best = tree[idx].children[0];
+            double bestScore = -1e30;
+            for (int c : tree[idx].children) {
+                const double score = chooserQ(c, parentQ) + uOf(idx, c);
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = c;
+                }
+            }
+            idx = best;
+            pos.makeMove(tree[idx].move);
+            path.push_back(tree[idx].san);
+        }
+        // La red sustituye a la simulación: valor de la hoja desde el bando al turno
+        double v;
+        if (tree[idx].expanded) {
+            MoveList moves;
+            generateLegal(pos, moves);
+            v = pos.inCheck() ? -1.0 : 0.0;
+        } else {
+            v = expand(pos, idx);
+        }
+        const double leafValue = v;
+        for (int n = idx; n >= 0; n = tree[n].parent) {
+            tree[n].visits++;
+            tree[n].value += -v;  // desde quien jugó hacia este nodo
+            v = -v;
+        }
+        if (nextSnap < std::size(snapshotsAt) && (sim == snapshotsAt[nextSnap] || sim == simulations)) {
+            while (nextSnap < std::size(snapshotsAt) && snapshotsAt[nextSnap] <= sim) ++nextSnap;
+            snapshot(sim, path, leafValue);
+        }
+    }
+    const Color stm = rootPos.sideToMove();
+    return "{\"side\":\"" + std::string(stm == WHITE ? "white" : "black") + "\",\"value\":" + num(rootValue) +
+           ",\"legal\":" + std::to_string(tree[0].children.size()) + ",\"cpuct\":" + num(kCpuct, 1) + ",\"snapshots\":" + snaps + "]}";
 }
 
 }  // namespace chess::explain
