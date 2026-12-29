@@ -87,6 +87,7 @@ export function moveAccuracy(loss: number): number {
 /** Hechos de la jugada que influyen en la clase (subconjunto de MoveFacts, engine/types.ts). */
 export interface ClassFacts {
   onlyLegal: boolean;
+  mate?: boolean;
   sacrifice: { value: number } | null;
   bestGain: number;
   playedGain: number;
@@ -143,18 +144,13 @@ export function reviewMove(input: MoveInput): MoveReview {
   const wpBefore = winPercent(before);
   const wpAfter = winPercent(after);
   const sound = isBest || loss < 2;
-  // Brillante: un sacrificio de verdad que es la mejor jugada, sin estar ya todo decidido y sin quedar perdido
-  if (sound && facts?.sacrifice && wpBefore < 90 && wpAfter >= 45) return done('brilliant');
-  // Genial: la única jugada buena (la segunda mejor cede mucho) cuando aún había partida
-  if (
-    isBest &&
-    second &&
-    !input.recapture &&
-    wpBefore - winPercent(second) >= ONLY_MOVE_GAP &&
-    winPercent(second) <= 80 &&
-    wpAfter >= 30
-  )
-    return done('great');
+  // ¿Era la única jugada buena? La segunda mejor cede mucho y no seguía ganando de sobra
+  const onlyMove = !!second && wpBefore - winPercent(second) >= ONLY_MOVE_GAP && winPercent(second) <= 80;
+  // Brillante: un sacrificio de verdad que es la mejor jugada y no deja la partida perdida, cuando aún no
+  // estaba todo decidido o cuando es precisamente el sacrificio lo que gana
+  if (sound && facts?.sacrifice && wpAfter >= 45 && (wpBefore < 90 || onlyMove)) return done('brilliant');
+  // Genial: la única jugada buena cuando aún había partida (el mate y las recapturas obvias no cuentan)
+  if (isBest && onlyMove && !input.recapture && !facts?.mate && wpAfter >= 30) return done('great');
   if (isBest) return done('best');
 
   let cls = byLoss(loss);

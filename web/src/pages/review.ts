@@ -6,6 +6,7 @@ import { mascotSvg, setMood, type Mood } from '../brand/mascot';
 import { CancelledError, EngineClient } from '../engine/client';
 import { START_FEN, type Rules } from '../engine/rules';
 import type { AnalysisLine, Color, LegalMove, MoveFacts } from '../engine/types';
+import { moveStory } from '../game/move-story';
 import { bookInfo, loadOpenings, type BookInfo } from '../game/openings';
 import { parsePgn, resolveSans, writePgn } from '../game/pgn';
 import {
@@ -496,6 +497,23 @@ export class ReviewPage {
       </div>`;
   }
 
+  /** Explicación de la jugada `k` (0 = la primera) a partir de su revisión, sus hechos y las líneas del motor. */
+  private storyOf(k: number, r: MoveReview) {
+    const second = this.seconds[k];
+    const next = this.evals[k + 1];
+    return moveStory({
+      cls: r.cls,
+      facts: this.facts[k],
+      before: this.evals[k]!,
+      after: next ? flip(next) : this.evals[k]!,
+      best: this.bests[k],
+      second: second ? { ...second, eval: { cp: second.score, mate: second.mate } } : null,
+      reply: this.bests[k + 1],
+      opening: this.book.opening?.name ?? null,
+      missedMate: r.missedMate,
+    });
+  }
+
   private renderComment() {
     const k = this.cursor;
     const svg = this.host.querySelector('.review-mascot .mascot');
@@ -511,7 +529,6 @@ export class ReviewPage {
     } else {
       const ply = this.plies[k - 1];
       const r = this.reviews[k - 1];
-      const best = this.bests[k - 1];
       const after = this.whiteEval(k);
       const evalText = after ? t.review.evalAfter(formatEval(after)) : '';
       if (!r) {
@@ -519,35 +536,10 @@ export class ReviewPage {
         text = this.analyzing ? t.review.notYet : t.review.unevaluated;
         mood = 'think';
       } else {
-        const info = CLASS_INFO[r.cls];
-        title = `${ply.move.san} · ${info.label}`;
-        const bestSan = best?.san ?? '';
-        switch (r.cls) {
-          case 'best':
-            text = t.review.say.best + evalText;
-            mood = 'happy';
-            break;
-          case 'good':
-            text = t.review.say.good(bestSan) + evalText;
-            mood = 'smug';
-            break;
-          case 'inaccuracy':
-            text = t.review.say.inaccuracy(bestSan) + evalText;
-            mood = 'think';
-            break;
-          case 'mistake':
-            text = r.missedMate
-              ? t.review.say.missedMate(bestSan) + evalText
-              : t.review.say.mistake(bestSan) + evalText;
-            mood = 'wow';
-            break;
-          case 'blunder':
-            text = t.review.say.blunder(bestSan) + evalText;
-            mood = 'sad';
-            break;
-          default:
-            text = evalText.trim();
-        }
+        title = `${ply.move.san} · ${CLASS_INFO[r.cls].label}`;
+        const story = this.storyOf(k - 1, r);
+        text = story.text + evalText;
+        mood = story.mood;
       }
     }
     setMood(svg, mood);
@@ -565,12 +557,12 @@ export class ReviewPage {
     headers.push(['Annotator', 'KnightMind (NNUE)']);
     const notes = this.plies.map((_, i) => {
       const r = this.reviews[i];
-      if (!r || r.cls === 'best' || r.cls === 'good') return undefined;
-      const best = this.bests[i]?.san;
+      // Se anotan las jugadas destacadas (buenas o malas), no las normales
+      if (!r || !CLASS_INFO[r.cls].suffix) return undefined;
       const ev = this.whiteEval(i + 1);
       return {
         suffix: CLASS_INFO[r.cls].suffix,
-        comment: `${CLASS_INFO[r.cls].label}${ev ? ` (${formatEval(ev)})` : ''}.${best ? t.review.betterWas(best) : ''}`,
+        comment: `${CLASS_INFO[r.cls].label}${ev ? ` (${formatEval(ev)})` : ''}. ${this.storyOf(i, r).text}`,
       };
     });
     return writePgn({ headers, startFen: this.startFen, sans: this.plies.map((p) => p.move.san), result: this.result, notes });
