@@ -279,7 +279,9 @@ std::string enginesJson() {
 }
 
 // Explicadores didácticos (engines/explain.h). `kind`: alphabeta (a = profundidad, b = anchura, buen orden
-// si b > 0), alphabeta-bad (mismo árbol con el peor orden), mcts (a = iteraciones), nnue o policy (a = top).
+// si b > 0), alphabeta-bad (mismo árbol con el peor orden), minimax (a = profundidad, b = anchura, sin poda),
+// mcts (a = iteraciones), nnue, policy (a = top), greedy, evolved, pns (a = nodos, b = medias jugadas) o
+// puct (a = simulaciones).
 std::string explainJson(const std::string& kind, const std::string& fen, int a, int b) {
     Position pos;
     if (!pos.setFen(fen)) return "{\"error\":\"FEN no válido\"}";
@@ -288,6 +290,11 @@ std::string explainJson(const std::string& kind, const std::string& fen, int a, 
     if (kind == "mcts") return explain::mcts(pos, a);
     if (kind == "nnue") return explain::nnue(pos);
     if (kind == "policy") return explain::policy(pos, a);
+    if (kind == "minimax") return explain::minimaxTree(pos, a, b);
+    if (kind == "greedy") return explain::greedy(pos);
+    if (kind == "evolved") return explain::evolvedTerms(pos);
+    if (kind == "pns") return explain::pns(pos, a, b);
+    if (kind == "puct") return explain::puct(pos, a);
     return "{\"error\":\"explicador desconocido\"}";
 }
 #endif  // CHESS_RULES_ONLY
