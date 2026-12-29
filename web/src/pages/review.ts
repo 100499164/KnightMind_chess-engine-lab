@@ -1,7 +1,7 @@
 // Análisis de partidas (#/analisis): se pega un PGN o llega la partida recién jugada, NNUE evalúa cada
 // posición y se clasifica cada jugada. Todo ocurre en el navegador con los motores propios.
 import { fmt, t } from '../i18n';
-import { Board } from '../board/board';
+import { Board, squareIndex } from '../board/board';
 import { mascotSvg, setMood, type Mood } from '../brand/mascot';
 import { CancelledError, EngineClient } from '../engine/client';
 import { START_FEN, type Rules } from '../engine/rules';
@@ -20,6 +20,7 @@ import {
   phaseOf,
   reviewMove,
   summarize,
+  winPercent,
   type MoveClass,
   type MoveReview,
   type SideEval,
@@ -61,6 +62,28 @@ const LISTED: MoveClass[] = ['brilliant', 'great', 'inaccuracy', 'mistake', 'mis
 // Con estas no hace falta enseñar otra jugada mejor
 const NO_BETTER: MoveClass[] = ['brilliant', 'great', 'best', 'book', 'forced'];
 
+// Jugadas que se pueden volver a intentar
+const RETRY: MoveClass[] = ['inaccuracy', 'mistake', 'miss', 'blunder'];
+// Puntos de probabilidad que se pueden perder respecto a la mejor para dar el intento por bueno
+const RETRY_TOLERANCE = 3;
+
+/** Intento de mejorar una jugada de la partida. */
+interface RetryState {
+  ply: number; // cursor de la jugada que se reintenta (1 = la primera)
+  fen: string;
+  color: Color;
+  legal: LegalMove[];
+  played: string;
+  best: AnalysisLine;
+  before: SideEval;
+  status: 'try' | 'checking' | 'done';
+  title: string;
+  text: string;
+  mood: Mood;
+  hint: boolean;
+  timer: number;
+}
+
 /** Variante del motor que se está reproduciendo en el tablero. */
 interface LineView {
   ply: number; // jugada de la partida desde cuya posición previa sale la línea
@@ -98,6 +121,7 @@ export class ReviewPage {
   private orientation: Color = 'white';
   private book: BookInfo = { bookPlies: 0, opening: null };
   private line: LineView | null = null;
+  private retry: RetryState | null = null;
 
   constructor(
     private readonly host: HTMLElement,
@@ -128,6 +152,7 @@ export class ReviewPage {
   leave() {
     this.stop();
     this.stopLine();
+    this.stopRetry();
   }
 
   // ------------------------------------------------------------------ Plantilla
@@ -191,7 +216,14 @@ export class ReviewPage {
                 <p class="review-class" id="review-class"></p>
                 <p class="review-comment" id="review-comment"></p>
                 <p class="review-line" id="review-line-moves" hidden></p>
-                <button type="button" class="btn small" id="review-line" hidden>${t.review.showLine}</button>
+                <div class="review-actions">
+                  <button type="button" class="btn small" id="review-line" hidden>${t.review.showLine}</button>
+                  <button type="button" class="btn small primary" id="review-retry" hidden>${t.review.retry.button}</button>
+                  <button type="button" class="btn small" data-retry="hint" hidden>${t.review.retry.hint}</button>
+                  <button type="button" class="btn small" data-retry="solution" hidden>${t.review.retry.solution}</button>
+                  <button type="button" class="btn small primary" data-retry="next" hidden>${t.review.retry.next}</button>
+                  <button type="button" class="btn small" data-retry="exit" hidden>${t.review.retry.exit}</button>
+                </div>
               </div>
             </section>
             <section class="panel review-progress" id="review-progress" hidden>
@@ -218,7 +250,7 @@ export class ReviewPage {
         </div>
       </div>`;
 
-    this.board = new Board(this.q('#review-board'), { onMove: () => {} });
+    this.board = new Board(this.q('#review-board'), { onMove: (uci) => void this.onRetryMove(uci) });
     this.board.setInteractive(null, []);
     this.evalBar = new EvalBar(this.q('#review-evalbar'));
     this.graph = new EvalGraph(this.q('#review-graph'), (ply) => this.goTo(ply + 1));
@@ -236,6 +268,10 @@ export class ReviewPage {
     });
     this.q('#review-export').addEventListener('click', () => void this.copyAnnotated());
     this.q('#review-line').addEventListener('click', () => (this.line ? this.goTo(this.cursor) : void this.showLine()));
+    this.q('#review-retry').addEventListener('click', () => void this.startRetry());
+    this.host.querySelectorAll<HTMLButtonElement>('[data-retry]').forEach((b) =>
+      b.addEventListener('click', () => this.retryAction(b.dataset.retry!)),
+    );
     this.host.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((b) =>
       b.addEventListener('click', () => this.goToKey(b.dataset.key === 'next' ? 1 : -1)),
     );
@@ -432,6 +468,7 @@ export class ReviewPage {
 
   private goTo(ply: number) {
     this.stopLine();
+    this.stopRetry();
     this.cursor = Math.max(0, Math.min(this.plies.length, ply));
     const p = this.cursor > 0 ? this.plies[this.cursor - 1] : null;
     this.board.setPosition(p ? p.fen : this.startFen, {
@@ -440,6 +477,164 @@ export class ReviewPage {
       animate: true,
     });
     this.renderAnalysis();
+  }
+
+  /** Botones del bocadillo: ver la línea del motor, reintentar la jugada y las ayudas del reintento. */
+  private renderActions() {
+    const k = this.cursor;
+    const r = k > 0 ? this.reviews[k - 1] : null;
+    const pv = k > 0 ? this.bests[k - 1]?.pv : undefined;
+    const retry = this.retry;
+    const lineBtn = this.q<HTMLButtonElement>('#review-line');
+    lineBtn.hidden = !!retry || !pv || pv.length < 1 || !r;
+    lineBtn.textContent = this.line ? t.review.backToGame : r && NO_BETTER.includes(r.cls) ? t.review.showEngineLine : t.review.showLine;
+    this.q('#review-retry').hidden = !!retry || !!this.line || this.analyzing || !r || !RETRY.includes(r.cls) || !this.bests[k - 1];
+    const tool = (name: string, visible: boolean) => (this.q(`[data-retry="${name}"]`).hidden = !visible);
+    tool('hint', retry?.status === 'try' && !retry.hint);
+    tool('solution', retry?.status === 'try');
+    tool('next', retry?.status === 'done' && this.nextRetry(retry.ply, retry.color) !== null);
+    tool('exit', !!retry);
+  }
+
+  /** Siguiente jugada reintentable del mismo bando a partir de `ply`, o null. */
+  private nextRetry(ply: number, color: Color): number | null {
+    for (let i = ply; i < this.reviews.length; i++) {
+      const r = this.reviews[i];
+      if (r && RETRY.includes(r.cls) && this.turns[i] === color && this.bests[i]) return i + 1;
+    }
+    return null;
+  }
+
+  /** Vuelve a la posición anterior a la jugada actual para que el usuario busque una mejor. */
+  private async startRetry() {
+    const k = this.cursor;
+    const best = this.bests[k - 1];
+    const before = this.evals[k - 1];
+    if (k < 1 || !best || !before || this.analyzing) return;
+    const rules = await this.getRules();
+    const fen = k === 1 ? this.startFen : this.plies[k - 2].fen;
+    if (!rules.load(fen) || this.cursor !== k) return;
+    const color = this.turns[k - 1];
+    const played = this.plies[k - 1].move;
+    this.stopLine();
+    this.retry = {
+      ply: k,
+      fen,
+      color,
+      legal: rules.legalMoves(),
+      played: played.uci,
+      best,
+      before,
+      status: 'try',
+      title: t.review.retry.title(color === 'white' ? t.common.white : t.common.black),
+      text: t.review.retry.prompt(played.san),
+      mood: 'focus',
+      hint: false,
+      timer: 0,
+    };
+    this.showRetryPosition();
+    this.renderComment();
+  }
+
+  private showRetryPosition() {
+    const r = this.retry;
+    if (!r) return;
+    const prev = r.ply > 1 ? this.plies[r.ply - 2] : null;
+    this.board.setBadge(null);
+    this.board.setArrows([]);
+    this.board.setHeat(r.hint ? [{ sq: squareIndex(r.best.uci.slice(0, 2)), value: 0.8 }] : []);
+    this.board.setPosition(r.fen, { lastMove: prev ? [prev.move.from, prev.move.to] : null, check: prev?.check ?? null, animate: true });
+    this.board.setInteractive(r.status === 'try' ? r.color : null, r.legal);
+  }
+
+  private async onRetryMove(uci: string) {
+    const r = this.retry;
+    if (!r || r.status !== 'try') return;
+    const rules = await this.getRules();
+    rules.load(r.fen);
+    const san = rules.sanLine([uci])[0] ?? uci;
+    rules.play(uci);
+    const status = rules.status();
+    const move = r.legal.find((m) => m.uci === uci)!;
+    this.board.setInteractive(null, []);
+    this.board.setHeat([]);
+    this.board.setPosition(rules.fen(), { lastMove: [move.from, move.to], check: status.inCheck ? rules.kingSquare() : null, animate: true });
+    const w = t.review.retry;
+    if (uci === r.played) return this.retryFailed(w.same);
+    if (uci === r.best.uci || status.reason === 'checkmate') return this.retrySolved(w.best(san));
+    // Otra jugada: se evalúa la posición resultante y se compara con la mejor
+    r.status = 'checking';
+    r.text = w.checking;
+    r.mood = 'think';
+    this.renderComment();
+    let after: SideEval;
+    if (status.result !== 'ongoing') after = { cp: 0, mate: null };
+    else {
+      const ucis = this.plies.slice(0, r.ply - 1).map((p) => p.move.uci);
+      this.client ??= new EngineClient();
+      const res = await this.client.analyze(this.startFen, [...ucis, uci], 400, 0);
+      if (this.retry !== r) return;
+      after = res.best ? flip({ cp: res.best.score, mate: res.best.mate }) : { cp: 0, mate: null };
+    }
+    const loss = winPercent(r.before) - winPercent(after);
+    r.status = 'try';
+    if (loss < RETRY_TOLERANCE) this.retrySolved(w.good(san, r.best.san));
+    else this.retryFailed(w.wrong(san, fmt(Math.max(0, loss), 0)));
+  }
+
+  private retrySolved(text: string) {
+    const r = this.retry!;
+    r.status = 'done';
+    r.title = t.review.retry.solvedTitle;
+    r.text = text;
+    r.mood = 'happy';
+    this.renderComment();
+  }
+
+  private retryFailed(text: string) {
+    const r = this.retry!;
+    r.text = text;
+    r.mood = 'sad';
+    this.renderComment();
+    // Tras un momento, la posición vuelve para otro intento
+    r.timer = window.setTimeout(() => {
+      if (this.retry !== r || r.status !== 'try') return;
+      r.mood = 'focus';
+      this.showRetryPosition();
+    }, 1200);
+  }
+
+  private retryAction(action: string) {
+    const r = this.retry;
+    if (action === 'exit' || !r) return this.goTo(this.cursor);
+    if (action === 'hint') {
+      r.hint = true;
+      r.text = t.review.retry.hintText;
+      this.showRetryPosition();
+      this.renderComment();
+    } else if (action === 'solution') {
+      clearTimeout(r.timer);
+      r.status = 'done';
+      r.title = t.review.retry.revealedTitle;
+      r.text = t.review.retry.solutionText(r.best.san);
+      r.mood = 'idea';
+      this.showRetryPosition();
+      this.board.setArrows([{ uci: r.best.uci, kind: 'best' }]);
+      this.renderComment();
+    } else if (action === 'next') {
+      const next = this.nextRetry(r.ply, r.color);
+      if (next === null) return;
+      this.goTo(next);
+      void this.startRetry();
+    }
+  }
+
+  private stopRetry() {
+    if (!this.retry) return;
+    clearTimeout(this.retry.timer);
+    this.retry = null;
+    this.board.setInteractive(null, []);
+    this.board.setHeat([]);
   }
 
   /** Salta al momento clave (brillante, genial, fallo, error o error grave) anterior o siguiente. */
@@ -635,6 +830,13 @@ export class ReviewPage {
   private renderComment() {
     const k = this.cursor;
     const svg = this.host.querySelector('.review-mascot .mascot');
+    this.renderActions();
+    if (this.retry) {
+      setMood(svg, this.retry.mood);
+      this.q('#review-class').textContent = this.retry.title;
+      this.q('#review-comment').textContent = this.retry.text;
+      return;
+    }
     let mood: Mood = 'idle';
     let title = '';
     let text = '';
@@ -663,12 +865,7 @@ export class ReviewPage {
     setMood(svg, mood);
     this.q('#review-class').innerHTML = title.startsWith('<svg') ? title : esc(title);
     this.q('#review-comment').textContent = text;
-    // La línea del motor desde la posición anterior a la jugada (la mejor si la jugada no lo fue)
-    const lineBtn = this.q<HTMLButtonElement>('#review-line');
-    const r = k > 0 ? this.reviews[k - 1] : null;
-    const pv = k > 0 ? this.bests[k - 1]?.pv : undefined;
-    lineBtn.hidden = !pv || pv.length < 1 || !r;
-    lineBtn.textContent = this.line ? t.review.backToGame : r && NO_BETTER.includes(r.cls) ? t.review.showEngineLine : t.review.showLine;
+
   }
 
   // ------------------------------------------------------------------ Exportar

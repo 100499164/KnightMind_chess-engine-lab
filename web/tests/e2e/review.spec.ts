@@ -1,5 +1,7 @@
 import { clickMove, expect, openSetup, startGame, test } from './fixtures';
 
+const squareIndex = (name: string) => (Number(name[1]) - 1) * 8 + 'abcdefgh'.indexOf(name[0]);
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('intro-seen', '1'));
 });
@@ -43,6 +45,31 @@ test('the opera game: opening, brilliant sacrifice, key moments and the engine l
   await page.locator('.move[data-ply="1"]').click();
   await page.locator('[data-key="next"]').click();
   await expect(page.locator('#review-moves .move.current .cls-icon')).toHaveCount(1);
+});
+
+test('retries a missed mate until it is found', async ({ page }) => {
+  await page.goto('#/analisis');
+  // 4. Qf3 deja pasar el mate del pastor (Qxf7#)
+  await page.locator('#review-pgn').fill('1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qf3 Be7');
+  await page.locator('#review-run').click();
+  await expect(page.locator('#review-export')).toBeEnabled({ timeout: 30_000 });
+  await page.locator('.move[data-ply="7"]').click();
+  await page.locator('#review-retry').click();
+  await expect(page.locator('#review-class')).toContainText('Tu turno');
+  const sq = (name: string) => page.locator(`#review-board .square[data-square="${squareIndex(name)}"]`);
+  // Repetir la jugada de la partida no vale
+  await sq('h5').click();
+  await sq('f3').click();
+  await expect(page.locator('#review-comment')).toContainText('Esa es la jugada de la partida');
+  // La pista marca la pieza y la solución se puede encontrar
+  await page.locator('[data-retry="hint"]').click();
+  await expect(page.locator('#review-comment')).toContainText('marcada');
+  await sq('h5').click();
+  await sq('f7').click();
+  await expect(page.locator('#review-class')).toHaveText('¡Resuelto!');
+  await expect(page.locator('#review-comment')).toContainText('Qxf7#');
+  await page.locator('[data-retry="exit"]').click();
+  await expect(page.locator('#review-class')).toContainText('Qf3');
 });
 
 test('explains why a PGN cannot be read', async ({ page }) => {
