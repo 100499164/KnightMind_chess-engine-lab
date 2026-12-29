@@ -354,6 +354,7 @@ input[type='range'] {
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--muted);
+  white-space: nowrap;
 }
 .nav-links {
   display: flex;
@@ -481,6 +482,19 @@ main {
 .toast.show {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* Tableta: el botón de partida nueva repite el enlace «Jugar» y es lo primero que sobra */
+@media (max-width: 960px) {
+  .site-nav {
+    gap: var(--space-4);
+  }
+  .nav-cta {
+    display: none;
+  }
+  .lang-switch {
+    margin-left: 0;
+  }
 }
 
 @media (max-width: 760px) {

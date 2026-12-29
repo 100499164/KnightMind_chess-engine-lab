@@ -352,7 +352,7 @@ export class LandingPage {
 
       <div class="ticker" aria-hidden="true"><div class="ticker-track">${ticker}${ticker}</div></div>
 
-      <section class="section container stats">
+      <section class="section container home-stats">
         <div class="stat reveal"><b class="num" data-count="${N}">${N}</b><span>${t.landing.stats[0]}</span></div>
         <div class="stat reveal" style="--d:80ms"><b class="num" data-count="2" data-suffix=" M">2 M</b><span>${t.landing.stats[1]}</span></div>
         <div class="stat reveal" style="--d:160ms"><b class="num" data-count="25.5" data-decimals="1" data-suffix=" M">${fmt(25.5, 1)} M</b><span>${t.landing.stats[2]}</span></div>

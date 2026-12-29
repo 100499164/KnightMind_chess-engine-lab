@@ -381,7 +381,7 @@
 }
 
 /* ------------------------------------------------------------ Cifras */
-.stats {
+.home-stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--space-6);
@@ -892,7 +892,7 @@
   .scroll-cue {
     display: none;
   }
-  .stats {
+  .home-stats {
     grid-template-columns: repeat(2, 1fr);
   }
   .method,
