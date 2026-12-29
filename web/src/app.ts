@@ -490,7 +490,7 @@ export class App {
         <span class="player-family">${family}</span>
         <span class="player-material">${this.materialText(color)}</span>
         <span class="player-right">
-          ${this.thinking === color ? `<span class="thinking" aria-label="${t.play.thinking}"><i></i><i></i><i></i></span>` : ''}
+          ${this.thinking === color ? `<span class="thinking" role="img" aria-label="${t.play.thinking}"><i></i><i></i><i></i></span>` : ''}
           ${this.clock ? `<span class="clock num" data-clock="${color}"></span>` : ''}
         </span>`;
     }

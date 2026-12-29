@@ -153,8 +153,8 @@ export class Explainer {
       .join('');
     const steps = script.steps
       .map(
-        (s, i) => `<li><button type="button" class="studio-step" role="tab" id="studio-step-${i}" aria-controls="studio-stage"
-          aria-selected="false" data-step="${i}"><span class="num">${i + 1}</span><span class="studio-step-label">${s.title}</span></button></li>`,
+        (s, i) => `<button type="button" class="studio-step" role="tab" id="studio-step-${i}" aria-controls="studio-stage"
+          aria-selected="false" data-step="${i}"><span class="num">${i + 1}</span><span class="studio-step-label">${s.title}</span></button>`,
       )
       .join('');
     const legend =
@@ -170,7 +170,7 @@ export class Explainer {
           <p class="explainer-hint">${t.explain.hint}</p>
         </div>
         <div class="studio-script panel" tabindex="-1">
-          <ol class="studio-steps" role="tablist" aria-label="${t.explain.stepsLabel}">${steps}</ol>
+          <div class="studio-steps" role="tablist" aria-label="${t.explain.stepsLabel}">${steps}</div>
           <div class="studio-narration">
             ${mascotSvg({ mood: 'think', className: 'studio-mascot', compact: true })}
             <p class="studio-say" aria-live="polite"></p>

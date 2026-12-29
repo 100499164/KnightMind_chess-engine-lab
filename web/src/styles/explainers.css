@@ -75,20 +75,14 @@
   outline: none;
 }
 .studio-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
 }
-.studio-steps li {
+.studio-step {
   flex: 1 1 0;
   min-width: max-content;
-}
-.studio-step {
-  width: 100%;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1131,7 +1125,7 @@
   .studio-step[aria-selected='true'] .studio-step-label {
     display: inline;
   }
-  .studio-steps li {
+  .studio-step {
     flex: 0 0 auto;
   }
   .studio-narration {

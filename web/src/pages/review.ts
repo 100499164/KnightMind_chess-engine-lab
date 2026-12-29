@@ -244,7 +244,7 @@ export class ReviewPage {
             <section class="panel">
               <div class="panel-head"><span class="panel-title">${t.review.moves}</span>
                 <span class="review-opening" id="review-opening" title="${t.review.opening}" hidden></span></div>
-              <div class="panel-body"><div class="moves review-moves" id="review-moves"></div></div>
+              <div class="panel-body"><div class="moves review-moves" id="review-moves" tabindex="0" role="region" aria-label="${t.review.moves}"></div></div>
             </section>
           </aside>
         </div>

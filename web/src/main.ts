@@ -135,7 +135,8 @@ function setupLanguage() {
   const next = lang === 'es' ? 'en' : 'es';
   btn.textContent = next.toUpperCase();
   btn.title = t.nav.switchTo;
-  btn.setAttribute('aria-label', t.nav.switchTo);
+  // El nombre accesible empieza por el texto visible (ES/EN) para quien usa control por voz
+  btn.setAttribute('aria-label', `${next.toUpperCase()} · ${t.nav.switchTo}`);
   btn.lang = next;
   btn.addEventListener('click', () => switchLang(next));
 }
