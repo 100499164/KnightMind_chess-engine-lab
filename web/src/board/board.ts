@@ -1,6 +1,7 @@
 // Tablero interactivo: casillas en rejilla CSS, piezas como elementos absolutos animados con
 // transform, flechas en una capa SVG. Casillas indexadas como en el motor: a1 = 0 ... h8 = 63.
 import type { Color, LegalMove } from '../engine/types';
+import { t } from '../i18n';
 
 const PIECE_BASE = `${import.meta.env.BASE_URL}pieces/cburnett/`;
 const FILES = 'abcdefgh';
@@ -492,7 +493,7 @@ export class Board {
       const btn = document.createElement('button');
       btn.className = 'promotion-choice';
       btn.style.backgroundImage = `url("${pieceUrl(`${color}${p.toUpperCase()}` as PieceCode)}")`;
-      btn.title = { q: 'Dama', n: 'Caballo', r: 'Torre', b: 'Alfil' }[p];
+      btn.title = t.notation.pieces[p.toUpperCase()];
       btn.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
         this.closePromotion();
