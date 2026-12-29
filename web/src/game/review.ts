@@ -119,6 +119,8 @@ export interface MoveReview {
   missedMate: boolean;
   /** Cuenta para la precisión (las jugadas de libro y las forzadas no). */
   scored: boolean;
+  /** La posición estaba disputada antes de la jugada (20–80 % de ganar): base del Elo estimado. */
+  contested: boolean;
 }
 
 /** Clase según la pérdida, sin matices. */
@@ -135,7 +137,8 @@ export function reviewMove(input: MoveInput): MoveReview {
   const loss = isBest ? 0 : Math.max(0, winPercent(before) - winPercent(after));
   const missedMate = !isBest && before.mate !== null && before.mate > 0 && (after.mate === null || after.mate <= 0);
   const accuracy = isBest ? 100 : moveAccuracy(loss);
-  const done = (cls: MoveClass, scored = true): MoveReview => ({ loss, accuracy, cls, missedMate, scored });
+  const contested = winPercent(before) >= 20 && winPercent(before) <= 80;
+  const done = (cls: MoveClass, scored = true): MoveReview => ({ loss, accuracy, cls, missedMate, scored, contested });
 
   if (facts?.onlyLegal) return done('forced', false);
   // La teoría manda salvo que el motor vea un error claro (p. ej. el «mate del loco» está en la lista)

@@ -25,6 +25,7 @@ import {
   type SideEval,
 } from '../game/review';
 import { classIcon } from '../ui/class-icons';
+import { CALIBRATION, performance } from '../game/performance';
 import { EvalBar, EvalGraph, formatEval, type WhiteEval } from '../ui/analysis';
 import { eloOf } from '../data/results';
 
@@ -591,6 +592,15 @@ export class ReviewPage {
             return `<b class="summary-acc num">${s.moves ? fmt(s.accuracy, 1) : '–'}</b>`;
           })
           .join('')}
+        <span class="summary-label">${t.review.performance}</span>
+        ${sides
+          .map((c) => {
+            const p = performance(of(c));
+            const text = !p ? '–' : `${p.range === 'below' ? '<' : p.range === 'above' ? '>' : '≈'} ${fmt(p.elo, 0)}`;
+            return `<span class="summary-elo num">${text}</span>`;
+          })
+          .join('')}
+        <p class="summary-note">${t.review.performanceNote(fmt(CALIBRATION.r, 2))}</p>
         ${PHASES.map((phase) => {
           const values = sides.map((c) => phaseAccuracy(of(c), phasesOf(c))[phase]);
           if (values.every((v) => v === null)) return '';

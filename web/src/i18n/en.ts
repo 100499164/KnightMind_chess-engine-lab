@@ -443,6 +443,9 @@ export const en: Dict = {
     evaluation: 'Evaluation',
     moves: 'Moves',
     accuracy: 'Accuracy',
+    performance: 'Performance',
+    performanceNote: (r: string) =>
+      `Relative lab Elo estimated from accuracy in contested positions (correlation ${r} with the engine tournament). A rough guide, not a FIDE or server rating.`,
     noMoves: 'I cannot find any moves. Paste a game in PGN or a list such as “1. e4 e5 2. Nf3”.',
     badFen: 'The starting position (FEN header) is not valid.',
     badMove: (num: string, san: string, ambiguous: boolean) =>

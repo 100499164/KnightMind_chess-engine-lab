@@ -458,6 +458,9 @@ export const es = {
     evaluation: 'Evaluación',
     moves: 'Jugadas',
     accuracy: 'Precisión',
+    performance: 'Rendimiento',
+    performanceNote: (r: string) =>
+      `Elo relativo del laboratorio estimado con la precisión en posiciones disputadas (correlación ${r} con el torneo de los motores). Orientativo: no es un Elo de FIDE ni de ningún servidor.`,
     noMoves: 'No encuentro ninguna jugada. Pega una partida en PGN o una lista como «1. e4 e5 2. Nf3».',
     badFen: 'La posición inicial (cabecera FEN) no es válida.',
     badMove: (num: string, san: string, ambiguous: boolean) =>
