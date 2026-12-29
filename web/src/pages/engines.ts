@@ -1,7 +1,7 @@
 // Índice de motores (#/motores) y ficha de cada uno (#/motores/:id).
 import { t } from '../i18n';
 import { ENGINE_CONTENT, contentFor, type EngineContent } from '../data/engines';
-import { explainerSection } from './explainers';
+import { explainerSection } from '../explainers/studio';
 import evolution from '../data/evolution.json';
 import { MAX_ELO, RESULTS, resultFor } from '../data/results';
 import { metaFor } from '../engine/meta';

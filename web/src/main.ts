@@ -21,7 +21,7 @@ import { Rules, START_FEN } from './engine/rules';
 import { loadSettings } from './game/settings';
 import { LandingPage } from './pages/landing';
 import { renderEnginePage, renderEnginesIndex } from './pages/engines';
-import { Explainer } from './pages/explainers';
+import { Explainer } from './explainers/studio';
 import { REVIEW_HANDOFF_KEY, ReviewPage } from './pages/review';
 import { PuzzlesPage } from './pages/puzzles';
 import { SetupDialog, type SetupOptions } from './pages/setup';

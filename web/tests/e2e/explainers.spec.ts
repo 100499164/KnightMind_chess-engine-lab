@@ -3,6 +3,8 @@ import { expect, test } from './fixtures';
 
 const index = (sq: string) => (Number(sq[1]) - 1) * 8 + 'abcdefgh'.indexOf(sq[0]);
 const cell = (page: Page, sq: string) => page.locator(`.explainer-board .square[data-square="${index(sq)}"]`);
+const say = (page: Page) => page.locator('.studio-say');
+const step = (page: Page, n: number) => page.locator(`.studio-step[data-step="${n - 1}"]`);
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('intro-seen', '1'));
@@ -12,64 +14,82 @@ test.beforeEach(async ({ page }) => {
 async function open(page: Page, id: string) {
   await page.goto(`#/motores/${id}`);
   await page.locator('#explainer').scrollIntoViewIfNeeded();
+  await expect(page.locator('.studio-step')).not.toHaveCount(0, { timeout: 20_000 });
+  await expect(page.locator('.studio')).not.toHaveClass(/loading/, { timeout: 30_000 });
+  await expect(page.locator('.studio-stage')).not.toBeEmpty();
 }
 
-test('alpha-beta prunes the same tree minimax searches', async ({ page }) => {
-  await open(page, 'alphabeta');
-  const event = page.locator('.xp-event');
-  await expect(event).toContainText('Terminado', { timeout: 15_000 });
-  await expect(page.locator('.xp-node.pruned')).not.toHaveCount(0);
+const ENGINES: { id: string; steps: number; first: RegExp }[] = [
+  { id: 'policy', steps: 4, first: /12 capas/ },
+  { id: 'mcts', steps: 5, first: /Selección/ },
+  { id: 'alphabeta', steps: 4, first: /ventana/ },
+  { id: 'nnue', steps: 4, first: /entradas encendidas/ },
+];
 
-  // Recorrer paso a paso desde el principio
-  await page.locator('[data-act="reset"]').click();
-  await expect(event).toContainText('(−∞, +∞)');
-  await page.locator('[data-act="next"]').click();
-  await expect(event).toContainText('ventana');
+for (const e of ENGINES) {
+  test(`${e.id}: the walkthrough steps through the position`, async ({ page }) => {
+    await open(page, e.id);
+    await expect(page.locator('.studio-step')).toHaveCount(e.steps);
+    await expect(step(page, 1)).toHaveAttribute('aria-selected', 'true');
+    await expect(say(page)).toContainText(e.first);
 
-  // Con el peor orden se visitan al menos tantos nodos y el valor no cambia
-  const value = (await event.textContent()) ?? '';
-  await page.locator('[data-act="end"]').click();
-  const best = await event.textContent();
-  await page.locator('[data-order="bad"]').click();
-  await expect(page.locator('.xp-counters')).toContainText('Con el mejor orden');
-  await expect(event).toContainText(best!.match(/Valor de la raíz [^;]+/)![0]);
-  expect(value).not.toBe('');
+    // Cada paso cambia la narración y el escenario
+    const seen = new Set<string>();
+    for (let i = 1; i <= e.steps; i++) {
+      if (i > 1) await page.locator('[data-act="next"]').click();
+      await expect(step(page, i)).toHaveAttribute('aria-selected', 'true');
+      await expect(page.locator('.studio-count')).toContainText(`Paso ${i} de ${e.steps}`);
+      seen.add((await say(page).innerHTML()) + (await page.locator('.studio-stage').innerHTML()));
+    }
+    expect(seen.size).toBe(e.steps);
+    await expect(page.locator('[data-act="next"]')).toBeDisabled();
 
-  // Una jugada en el tablero analiza la nueva posición
+    // El tablero dibuja algo en algún paso
+    const marks = page.locator('.explainer-board line.arrow, .explainer-board .heat');
+    let drawn = 0;
+    for (let i = 1; i <= e.steps && !drawn; i++) {
+      await step(page, i).click();
+      drawn = await marks.count();
+    }
+    expect(drawn).toBeGreaterThan(0);
+  });
+}
+
+test('the keyboard moves between steps', async ({ page }) => {
+  await open(page, 'policy');
+  await step(page, 1).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(step(page, 2)).toHaveAttribute('aria-selected', 'true');
+  await expect(step(page, 2)).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  await expect(step(page, 2)).toHaveAttribute('aria-selected', 'true');
+});
+
+test('playing a move reruns the walkthrough on the new position', async ({ page }) => {
+  await open(page, 'policy');
+  await step(page, 2).click();
+  await expect(say(page)).toContainText('De 33 jugadas legales');
   await cell(page, 'e1').click();
   await cell(page, 'g1').click();
-  await expect(event).toContainText('Terminado');
+  await expect(say(page)).not.toContainText('De 33 jugadas legales', { timeout: 20_000 });
+  await expect(step(page, 2)).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('[data-undo]')).toBeEnabled();
+  await expect(page.locator('.explainer-presets .chip[aria-pressed="true"]')).toHaveCount(0);
+  await page.locator('[data-undo]').click();
+  await expect(say(page)).toContainText('De 33 jugadas legales', { timeout: 20_000 });
 });
 
-test('MCTS shows the tree growing iteration by iteration', async ({ page }) => {
-  await open(page, 'mcts');
-  await expect(page.locator('.xp-iter')).toContainText('2000', { timeout: 15_000 });
-  await page.locator('.xp-slider').fill('0');
-  await expect(page.locator('.xp-iter')).toContainText('1 iteración');
-  await expect(page.locator('.xp-phases li')).toHaveCount(4);
-  await expect(page.locator('.explainer-board line.arrow.policy')).not.toHaveCount(0);
-});
-
-test('NNUE paints what each piece is worth', async ({ page }) => {
+test('the play button walks through the whole tour', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
   await open(page, 'nnue');
-  await expect(page.locator('.explainer-board .heat')).toHaveCount(30, { timeout: 15_000 });
-  await expect(page.locator('.xp-grid[data-side="white"] i')).toHaveCount(256);
-  await page.locator('[data-preset="2"]').click();
-  await expect(page.locator('.explainer-board .heat')).toHaveCount(7);
-});
-
-test('the policy network draws its favourite moves', async ({ page }) => {
-  await open(page, 'policy');
-  await expect(page.locator('.xp-policy li')).toHaveCount(8, { timeout: 15_000 });
-  await expect(page.locator('.explainer-board line.arrow.policy')).toHaveCount(5);
-  await expect(page.locator('.xp-value')).toContainText('33 jugadas legales');
-  await page.locator('[data-preset="2"]').click();
-  await expect(page.locator('.xp-value')).not.toContainText('33 jugadas legales');
-});
-
-test('engines without an explainer show none', async ({ page }) => {
-  await page.goto('#/motores/random');
-  await expect(page.locator('.engine-title')).toBeVisible();
-  await expect(page.locator('#explainer')).toHaveCount(0);
+  await page.locator('[data-act="play"]').click();
+  await expect(page.locator('[data-act="play"]')).toHaveAttribute('aria-label', 'Pausa');
+  for (let i = 2; i <= 4; i++) {
+    await page.clock.runFor(4500);
+    await expect(step(page, i)).toHaveAttribute('aria-selected', 'true');
+  }
+  await page.clock.runFor(4500);
+  await expect(page.locator('[data-act="play"]')).toHaveAttribute('aria-label', 'Reproducir el recorrido');
 });
