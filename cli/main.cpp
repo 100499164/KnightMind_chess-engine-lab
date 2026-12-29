@@ -10,6 +10,7 @@
 
 #include "cli/arena.h"
 #include "cli/calibrate.h"
+#include "cli/puzzles.h"
 #include "cli/datagen.h"
 #include "cli/evolve.h"
 #include "cli/tournament.h"
@@ -41,6 +42,7 @@ void usage() {
                  "  chess_cli evolve [--pop N] [--gens N] [--games N] [--nodes N] [--threads T] [--out genoma.txt] [--log evolucion.json]\n"
                  "  chess_cli tournament [--engines a,b,c] [--games N] [--movetime ms] [--threads T] [--out resultados.json]\n"
                  "  chess_cli calibrate [--games N] [--movetime ms] [--nodes N] [--threads T] [--skip random] [--out accuracy-elo.json]\n"
+                 "  chess_cli puzzles [--count N] [--movetime ms] [--nodes N] [--threads T] [--seed S] [--out puzzles.json]\n"
                  "  chess_cli datagen [--out fichero] [--games N] [--threads T] [--nodes N] [--seed S] [--format nnue|policy] [--engine id]\n";
 }
 
@@ -249,6 +251,7 @@ int main(int argc, char** argv) {
     if (cmd == "evolve") return cmdEvolve(args);
     if (cmd == "tournament") return cmdTournament(args);
     if (cmd == "calibrate") return cmdCalibrate(args);
+    if (cmd == "puzzles") return cmdPuzzles(args);
     if (cmd == "datagen") {
         DatagenOptions opt;
         opt.outPath = cliOption(args, "--out", opt.outPath);
