@@ -54,6 +54,23 @@ test('engine pages are in English', async ({ page }) => {
   }
 });
 
+test('every engine walkthrough is in English', async ({ page }) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const id of ['random', 'greedy', 'policy', 'minimax', 'mcts', 'alphazero', 'pns', 'alphabeta', 'evolved', 'nnue']) {
+    await page.goto(`#/motores/${id}`);
+    await page.locator('#explainer').scrollIntoViewIfNeeded();
+    await expect(page.locator('.studio-step')).not.toHaveCount(0, { timeout: 20_000 });
+    await expect(page.locator('.studio')).not.toHaveClass(/loading/, { timeout: 30_000 });
+    const steps = await page.locator('.studio-step').count();
+    for (let i = 0; i < steps; i++) {
+      await page.locator(`.studio-step[data-step="${i}"]`).click();
+      await expect(page.locator('.studio-count')).toHaveText(`Step ${i + 1} of ${steps}`);
+      expect(await spanishIn(page), `${id} step ${i + 1}`).toEqual([]);
+    }
+  }
+});
+
 test('the setup dialog and the game are in English', async ({ page }) => {
   await openSetup(page);
   expect(await spanishIn(page)).toEqual([]);
