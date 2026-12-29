@@ -338,7 +338,7 @@ export const en: Dict = {
     closingEngines: 'See the engines',
     replayIntro: 'Watch the intro again',
     footerTag: 'A chess engine lab in C++, WebAssembly and PyTorch.',
-    footerPieces: '“cburnett” pieces by Colin M. L. Burnett (GPLv2+ / CC BY-SA 3.0).',
+    footerPieces: '“cburnett” pieces by Colin M. L. Burnett (GPLv2+ / CC BY-SA 3.0). Opening names from lichess (CC0).',
     arch: {
       label:
         'Architecture: the TypeScript interface uses the rules in WebAssembly and sends searches to a Web Worker; both run the C++ core, which embeds the networks trained with PyTorch.',
@@ -407,6 +407,7 @@ export const en: Dict = {
       mistake: 'Mistake',
       blunder: 'Blunder',
     },
+    opening: 'Opening',
     depths: [
       ['Fast', '0.3 s per move'],
       ['Deep', '1 s per move'],

@@ -6,6 +6,7 @@ import { mascotSvg, setMood, type Mood } from '../brand/mascot';
 import { CancelledError, EngineClient } from '../engine/client';
 import { START_FEN, type Rules } from '../engine/rules';
 import type { Color, LegalMove, SearchInfo } from '../engine/types';
+import { bookInfo, loadOpenings, type BookInfo } from '../game/openings';
 import { parsePgn, resolveSans, writePgn } from '../game/pgn';
 import {
   CLASS_INFO,
@@ -71,6 +72,7 @@ export class ReviewPage {
   private cursor = 0;
   private analyzing = false;
   private orientation: Color = 'white';
+  private book: BookInfo = { bookPlies: 0, opening: null };
 
   constructor(
     private readonly host: HTMLElement,
@@ -176,7 +178,8 @@ export class ReviewPage {
               <div class="panel-body"><div id="review-graph"></div></div>
             </section>
             <section class="panel">
-              <div class="panel-head"><span class="panel-title">${t.review.moves}</span></div>
+              <div class="panel-head"><span class="panel-title">${t.review.moves}</span>
+                <span class="review-opening" id="review-opening" title="${t.review.opening}" hidden></span></div>
               <div class="panel-body"><div class="moves review-moves" id="review-moves"></div></div>
             </section>
           </aside>
@@ -286,6 +289,15 @@ export class ReviewPage {
     this.evals = terminal.map((t) => t);
     this.bests = terminal.map(() => null);
     this.reviews = plies.map(() => null);
+    this.book = { bookPlies: 0, opening: null };
+    this.renderOpening();
+    const fens = [startFen, ...plies.map((p) => p.fen)];
+    void loadOpenings().then((openings) => {
+      if (this.plies !== plies) return;  // se cargó otra partida mientras tanto
+      this.book = bookInfo(openings, fens, startFen === START_FEN);
+      this.renderOpening();
+      this.renderAnalysis();
+    });
     this.q('#review-layout').hidden = false;
     this.q<HTMLButtonElement>('#review-export').disabled = true;
     this.renderPlayers();
@@ -409,6 +421,13 @@ export class ReviewPage {
     const top: Color = this.orientation === 'white' ? 'black' : 'white';
     this.q('#review-top').innerHTML = row(top);
     this.q('#review-bottom').innerHTML = row(top === 'white' ? 'black' : 'white') + `<span class="review-result">${esc(this.result)}</span>`;
+  }
+
+  private renderOpening() {
+    const el = this.q('#review-opening');
+    const o = this.book.opening;
+    el.hidden = !o;
+    el.innerHTML = o ? `<b>${o.eco}</b> ${esc(o.name)}` : '';
   }
 
   private renderMoves() {

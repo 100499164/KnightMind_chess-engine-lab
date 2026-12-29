@@ -353,7 +353,7 @@ export const es = {
     closingEngines: 'Ver los motores',
     replayIntro: 'Ver la presentación otra vez',
     footerTag: 'Laboratorio de motores de ajedrez en C++, WebAssembly y PyTorch.',
-    footerPieces: 'Piezas «cburnett» de Colin M. L. Burnett (GPLv2+ / CC BY-SA 3.0).',
+    footerPieces: 'Piezas «cburnett» de Colin M. L. Burnett (GPLv2+ / CC BY-SA 3.0). Nombres de aperturas de lichess (CC0).',
     arch: {
       label:
         'Arquitectura: la interfaz en TypeScript usa las reglas en WebAssembly y envía las búsquedas a un Web Worker; ambos ejecutan el núcleo C++, al que se incrustan las redes entrenadas con PyTorch.',
@@ -422,6 +422,7 @@ export const es = {
       mistake: 'Error',
       blunder: 'Error grave',
     },
+    opening: 'Apertura',
     depths: [
       ['Rápido', '0,3 s por jugada'],
       ['Profundo', '1 s por jugada'],

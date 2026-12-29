@@ -204,3 +204,20 @@
 .review-layout {
   scroll-margin-top: var(--nav-h);
 }
+
+/* Nombre de la apertura (lista de lichess) junto al título de las jugadas */
+.review-opening {
+  min-width: 0;
+  margin-left: var(--space-3);
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.review-opening b {
+  margin-right: 4px;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-weight: 600;
+}
