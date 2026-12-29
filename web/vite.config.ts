@@ -35,7 +35,9 @@ export default defineConfig({
   // Rutas relativas para poder servir la web desde GitHub Pages (subcarpeta del repo)
   base: './',
   worker: { format: 'es' },
-  build: { target: 'es2022' },
+  // La tabla de aperturas (~700 KB, 86 KB comprimida) ya va en su propio fragmento y se carga solo en el
+  // análisis de partidas: el aviso de tamaño no aporta nada
+  build: { target: 'es2022', chunkSizeWarningLimit: 800 },
   plugins: [serviceWorker()],
   test: {
     include: ['tests/unit/**/*.test.ts'],

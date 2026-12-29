@@ -5,7 +5,7 @@ import { Board } from '../board/board';
 import { mascotSvg, setMood, type Mood } from '../brand/mascot';
 import { CancelledError, EngineClient } from '../engine/client';
 import { START_FEN, type Rules } from '../engine/rules';
-import type { Color, LegalMove, SearchInfo } from '../engine/types';
+import type { AnalysisLine, Color, LegalMove, MoveFacts } from '../engine/types';
 import { bookInfo, loadOpenings, type BookInfo } from '../game/openings';
 import { parsePgn, resolveSans, writePgn } from '../game/pgn';
 import {
@@ -67,7 +67,9 @@ export class ReviewPage {
   private turns: Color[] = []; // bando que mueve en cada posición
   // Resultados del análisis, por posición (0 = inicial) y por jugada
   private evals: (SideEval | null)[] = [];
-  private bests: ({ uci: string; san: string } | null)[] = [];
+  private bests: (AnalysisLine | null)[] = [];
+  private seconds: (AnalysisLine | null)[] = [];
+  private facts: (MoveFacts | null)[] = [];
   private reviews: (MoveReview | null)[] = [];
   private cursor = 0;
   private analyzing = false;
@@ -288,6 +290,8 @@ export class ReviewPage {
     this.turns = turns;
     this.evals = terminal.map((t) => t);
     this.bests = terminal.map(() => null);
+    this.seconds = terminal.map(() => null);
+    this.facts = plies.map(() => null);
     this.reviews = plies.map(() => null);
     this.book = { bookPlies: 0, opening: null };
     this.renderOpening();
@@ -296,6 +300,7 @@ export class ReviewPage {
       if (this.plies !== plies) return;  // se cargó otra partida mientras tanto
       this.book = bookInfo(openings, fens, startFen === START_FEN);
       this.renderOpening();
+      this.plies.forEach((_, k) => this.reviewPly(k));
       this.renderAnalysis();
     });
     this.q('#review-layout').hidden = false;
@@ -328,20 +333,20 @@ export class ReviewPage {
         if (token !== this.token) return;
         this.progress(i, total);
         if (!this.terminal[i]) {
-          let last: SearchInfo | null = null;
-          const res = await this.client.search({
-            startFen: this.startFen,
-            moves: ucis.slice(0, i),
-            engine: ENGINE,
-            movetimeMs,
-            onInfo: (info) => (last = info),
-          });
+          // Dos tercios del tiempo para la mejor jugada y el resto para la segunda (¿era la única buena?)
+          const res = await this.client.analyze(this.startFen, ucis.slice(0, i), Math.round((movetimeMs * 2) / 3), Math.round(movetimeMs / 3));
           if (token !== this.token) return;
-          const info = last as SearchInfo | null;
-          this.evals[i] = info ? { cp: info.score, mate: info.mate } : { cp: 0, mate: null };
-          this.bests[i] = { uci: res.best, san: res.san };
+          const best = res.best;
+          this.evals[i] = best ? { cp: best.score, mate: best.mate } : { cp: 0, mate: null };
+          this.bests[i] = best;
+          this.seconds[i] = res.second;
         }
-        if (i > 0) this.reviewPly(i - 1);
+        if (i > 0) {
+          const k = i - 1;
+          this.facts[k] = await this.client.facts(this.startFen, ucis.slice(0, k), ucis[k], this.bests[k]?.pv ?? [], this.bests[i]?.pv ?? []);
+          if (token !== this.token) return;
+          this.reviewPly(k);
+        }
         this.renderAnalysis();
       }
       this.progress(total, total);
@@ -361,10 +366,19 @@ export class ReviewPage {
     const before = this.evals[k];
     const next = this.evals[k + 1];
     if (!before || !next) return;
+    const second = this.seconds[k];
+    const prev = k > 0 ? this.plies[k - 1].move : null;
+    const move = this.plies[k].move;
+    const prevCls = k > 0 ? this.reviews[k - 1]?.cls : undefined;
     this.reviews[k] = reviewMove({
       before,
       after: flip(next),
-      isBest: this.bests[k]?.uci === this.plies[k].move.uci,
+      isBest: this.bests[k]?.uci === move.uci,
+      second: second ? { cp: second.score, mate: second.mate } : null,
+      book: k < this.book.bookPlies,
+      recapture: !!prev && prev.capture && prev.to === move.to,
+      opponentErred: prevCls === 'mistake' || prevCls === 'blunder' || prevCls === 'miss',
+      facts: this.facts[k],
     });
   }
 
@@ -531,6 +545,8 @@ export class ReviewPage {
             text = t.review.say.blunder(bestSan) + evalText;
             mood = 'sad';
             break;
+          default:
+            text = evalText.trim();
         }
       }
     }

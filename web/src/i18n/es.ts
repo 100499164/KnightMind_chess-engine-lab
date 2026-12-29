@@ -416,12 +416,19 @@ export const es = {
 
   review: {
     classes: {
+      brilliant: 'Brillante',
+      great: 'Genial',
       best: 'Mejor',
+      excellent: 'Excelente',
       good: 'Buena',
+      book: 'Teoría',
+      forced: 'Forzada',
       inaccuracy: 'Imprecisión',
       mistake: 'Error',
+      miss: 'Fallo',
       blunder: 'Error grave',
     },
+    phases: { opening: 'Apertura', middlegame: 'Medio juego', endgame: 'Final' },
     opening: 'Apertura',
     depths: [
       ['Rápido', '0,3 s por jugada'],

@@ -401,12 +401,19 @@ export const en: Dict = {
 
   review: {
     classes: {
+      brilliant: 'Brilliant',
+      great: 'Great',
       best: 'Best',
+      excellent: 'Excellent',
       good: 'Good',
+      book: 'Book',
+      forced: 'Forced',
       inaccuracy: 'Inaccuracy',
       mistake: 'Mistake',
+      miss: 'Miss',
       blunder: 'Blunder',
     },
+    phases: { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' },
     opening: 'Opening',
     depths: [
       ['Fast', '0.3 s per move'],
