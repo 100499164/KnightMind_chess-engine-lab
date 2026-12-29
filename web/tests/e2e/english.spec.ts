@@ -19,7 +19,8 @@ async function spanishIn(page: Page): Promise<string[]> {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const parent = n.parentElement;
-      if (!parent || parent.closest('script, style, textarea')) continue;
+      // <noscript> solo se muestra sin JavaScript y avisa en los dos idiomas
+      if (!parent || parent.closest('script, style, textarea, noscript')) continue;
       const text = n.textContent!.trim();
       if (text && re.test(text)) out.push(text);
     }
