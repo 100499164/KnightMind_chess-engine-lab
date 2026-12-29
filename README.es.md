@@ -38,9 +38,18 @@ funciona en el navegador, sin servidor.
   intro animada, se apoya en el tablero de la portada (sus ojos siguen al ratón y habla si le haces clic), comenta en directo la partida entre motores
   y te acompaña en la tuya: piensa cuando piensa el motor, avisa de los errores grandes, se le enciende la
   bombilla con las pistas y celebra o se lamenta al final.
-- **Análisis de partidas**: pega un PGN o analiza la partida que acabas de jugar. NNUE evalúa cada
-  posición, clasifica cada jugada (mejor, buena, imprecisión, error, error grave) a partir de la
-  probabilidad de ganar que pierde, calcula la precisión de cada bando y exporta el PGN anotado.
+- **Análisis de partidas**: pega un PGN o analiza la partida que acabas de jugar. NNUE busca la mejor y
+  la segunda mejor jugada de cada posición (una búsqueda que excluye jugadas de la raíz dice si una
+  jugada era la única buena) y el C++ saca los hechos de cada jugada: capturas, piezas que quedan
+  colgando (intercambio estático), horquillas, sacrificios, mates. Con eso, cada jugada recibe su clase
+  (brillante, genial, mejor, excelente, buena, teoría, forzada, imprecisión, error, fallo, error grave),
+  con su icono en el tablero y una frase que explica por qué. Las aperturas se nombran con la lista de
+  lichess, la línea del motor se puede reproducir en el tablero, hay botones para saltar entre los
+  momentos clave, el resumen da la precisión por fases y un rendimiento estimado, y cada error se puede
+  **reintentar** en el tablero.
+- **Problemas tácticos**: 300 problemas sacados de partidas entre los motores (`chess_cli puzzles`),
+  con la solución comprobada jugada a jugada por NNUE para que cada jugada sea la única buena. Filtros
+  por tema y dificultad, una puntuación que se mueve como el Elo y una racha guardadas en el navegador.
 - **Explicadores interactivos** en la ficha de cada motor, trazados por funciones C++ aparte
   (`engines/explain.cpp`): el árbol alfa-beta paso a paso con sus ventanas y podas, el árbol de MCTS
   creciendo iteración a iteración, lo que aporta cada pieza según la NNUE y la política de la ResNet
@@ -58,6 +67,10 @@ funciona en el navegador, sin servidor.
   entera, motores y redes incluidos, en la primera visita.
 
 ![Partida motor contra motor con el análisis en directo](docs/play.png)
+
+![Análisis de la partida de la Ópera: el sacrificio de dama de Morphy, clasificado como brillante, con su icono en el tablero, la explicación y el resumen](docs/review.png)
+
+![La página de problemas](docs/puzzles.png)
 
 ## Los motores
 
@@ -213,7 +226,16 @@ chess_cli match nnue alphabeta --games 40 --movetime 100
 chess_cli eval "r3k2r/p1ppqpb1/..."                 # evaluación clásica, NNUE y evolutiva
 chess_cli chess960 518                              # FEN de la posición Chess960 nº 518
 chess_cli tournament --games 30 --movetime 1000     # escalera Elo → web/src/data/results.json
+chess_cli analyze --movetime 1000 --fen "..."       # mejor y segunda mejor jugada, en JSON
+chess_cli facts e2e4 --fen "..."                    # hechos de una jugada: piezas colgando, horquillas…
+chess_cli calibrate --games 16 --movetime 100       # precisión del análisis → recta de Elo, web/src/data/accuracy-elo.json
+chess_cli puzzles --count 300                       # saca problemas → web/src/data/puzzles.json
 ```
+
+El rendimiento estimado del análisis sale de `chess_cli calibrate`: cada motor juega contra sí mismo,
+NNUE analiza las partidas con las mismas fórmulas que la web y se ajusta una recta entre la precisión en
+posiciones disputadas (20–80 % de ganar) y el Elo del torneo (r = 0,93). Es un Elo relativo a este
+laboratorio, no de FIDE.
 
 ## Tests
 
@@ -227,12 +249,17 @@ chess_cli tournament --games 30 --movetime 1000     # escalera Elo → web/src/d
   posiciones aleatorias.
 - **Explicadores**: el árbol alfa-beta da el mismo valor que minimax, la ordenación cambia los nodos
   visitados y las fotos de MCTS y las aportaciones de la NNUE son coherentes.
+- **Hechos del análisis**: valores de intercambio estático, una dama colgando, una horquilla de caballo,
+  un sacrificio griego (y un cambio normal que no lo es) y una búsqueda con jugadas excluidas en la raíz
+  que nunca las devuelve.
 - **Web, tests unitarios (Vitest)**: notación española e inglesa del modo a ciegas, reloj con
   temporizadores simulados, persistencia de las opciones, resultados del torneo, lectura de PGN,
-  clasificación de jugadas y diccionarios con la misma forma en los dos idiomas.
+  clasificación de jugadas (un caso por clase), explicaciones, búsqueda de aperturas, rendimiento
+  estimado, puntuación y elección de problemas, y diccionarios con la misma forma en los dos idiomas.
 - **Web, extremo a extremo (Playwright)**: intro, navegación, opciones de partida, pistas, deshacer,
   derrota por tiempo con reloj simulado, modo a ciegas con voz simulada, enroque de Chess960 arrastrando,
-  análisis de partidas, explicadores, desbordamiento en móvil de cada página, partida **sin conexión** y
+  análisis de partidas (la teoría y el sacrificio brillante de dama de la partida de la Ópera, la línea
+  del motor, reintentar un mate que se escapó), problemas resueltos con clics, explicadores, desbordamiento en móvil de cada página, partida **sin conexión** y
   ni una palabra en español con el navegador en inglés. Cualquier error de consola hace
   fallar la prueba.
 - **CI** con GitHub Actions: tests nativos; compilación WebAssembly, tests unitarios y de extremo a
@@ -252,7 +279,8 @@ core/       reglas: bitboards, ataques (magic bitboards), posición, generador l
 engines/    los diez motores, evaluación clásica y evolutiva, tabla de transposición, explicadores
 nn/         inferencia NNUE y ResNet
 bindings/   interfaz embind para WebAssembly
-cli/        chess_cli: perft, search, match, eval, datagen, evolve, tournament, chess960
+cli/        chess_cli: perft, search, match, eval, datagen, evolve, tournament, chess960, analyze, facts,
+            calibrate, puzzles
 tests/      tests del núcleo y de los motores (C++)
 training/   scripts de entrenamiento en PyTorch
 nets/       redes entrenadas (embebidas en el binario al compilar)
@@ -261,7 +289,9 @@ web/        interfaz en TypeScript + Vite; web/tests con los tests unitarios y d
 
 ## Créditos
 
-Piezas «cburnett» de Colin M. L. Burnett (GPLv2+ / CC BY-SA 3.0), vía lichess.
+Piezas «cburnett» de Colin M. L. Burnett (GPLv2+ / CC BY-SA 3.0), vía lichess. Nombres de aperturas de
+[lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0), convertidos en una
+tabla de posiciones con `npm run openings`.
 
 ## Licencia
 

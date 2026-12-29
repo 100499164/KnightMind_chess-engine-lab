@@ -33,9 +33,17 @@ compiled to **WebAssembly** and run in a Web Worker, so everything happens in th
 - **Blindfold mode**: no board and no move list. The engine announces its move as text and aloud (Web
   Speech) and you type yours in Spanish or English algebraic notation, with autocompletion, warnings
   for illegal or ambiguous moves, and square queries as a hint.
-- **Game review**: paste a PGN or review the game you just played. NNUE evaluates every position,
-  classifies every move (best, good, inaccuracy, mistake, blunder) by the winning chances it gives away,
-  computes each side's accuracy and exports an annotated PGN.
+- **Game review**: paste a PGN or review the game you just played. NNUE finds the best and the
+  second-best move in every position (a root-move exclusion search tells whether a move was the only
+  good one), and C++ extracts the facts of each move: captures, pieces left hanging (static exchange
+  evaluation), forks, sacrifices, mates. From that, every move gets a class (brilliant, great, best,
+  excellent, good, book, forced, inaccuracy, mistake, miss, blunder) with its own icon on the board and
+  a sentence explaining why. Openings are named from the lichess list, the engine line can be played on
+  the board, buttons jump between key moments, the summary gives accuracy by phase and a performance
+  estimate, and every mistake can be **retried** on the board.
+- **Tactical puzzles**: 300 puzzles mined from games between the engines (`chess_cli puzzles`), each
+  solution checked move by move by NNUE so every move is the only good one. Theme and difficulty
+  filters, a rating that moves like Elo, and a streak kept in the browser.
 - **Interactive explainers** on each engine's page, traced by separate C++ functions
   (`engines/explain.cpp`): the alpha-beta tree step by step with its windows and cut-offs, the MCTS tree
   growing iteration by iteration, what each piece is worth to the NNUE, and the ResNet's policy drawn as
@@ -57,6 +65,10 @@ compiled to **WebAssembly** and run in a Web Worker, so everything happens in th
   engines and networks included, on the first visit.
 
 ![Engine vs engine game with live analysis](docs/play.png)
+
+![Reviewing the Opera game: Morphy's queen sacrifice, classed as brilliant, with its icon on the board, the explanation and the summary](docs/review.png)
+
+![The puzzles page](docs/puzzles.png)
 
 ## The engines
 
@@ -210,7 +222,15 @@ chess_cli match nnue alphabeta --games 40 --movetime 100
 chess_cli eval "r3k2r/p1ppqpb1/..."                 # classical, NNUE and evolved evaluation
 chess_cli chess960 518                              # FEN of Chess960 position no. 518
 chess_cli tournament --games 30 --movetime 1000     # Elo ladder → web/src/data/results.json
+chess_cli analyze --movetime 1000 --fen "..."       # best and second-best move, as JSON
+chess_cli facts e2e4 --fen "..."                    # facts of a move: hanging pieces, forks, sacrifices…
+chess_cli calibrate --games 16 --movetime 100       # review accuracy → Elo line, web/src/data/accuracy-elo.json
+chess_cli puzzles --count 300                       # mine puzzles → web/src/data/puzzles.json
 ```
+
+The performance estimate in the review comes from `chess_cli calibrate`: every engine plays itself, NNUE
+reviews the games with the web's formulas, and a line is fitted from accuracy in contested positions
+(20–80 % to win) to tournament Elo (r = 0.93). It is a rating relative to this lab, not a FIDE one.
 
 ## Tests
 
@@ -223,12 +243,16 @@ chess_cli tournament --games 30 --movetime 1000     # Elo ladder → web/src/dat
   positions.
 - **Explainers**: the alpha-beta tree gives the same value as minimax, move ordering changes the nodes
   visited, and the MCTS snapshots and NNUE contributions are consistent.
+- **Review facts**: static exchange values, a hanging queen, a knight fork, a Greek-gift sacrifice (and a
+  plain trade that is not one), and a search with excluded root moves that never returns them.
 - **Web unit tests (Vitest)**: blindfold Spanish and English notation, the clock with fake timers,
-  option persistence, tournament results, PGN parsing, move classification and dictionaries with the
-  same shape in both languages.
+  option persistence, tournament results, PGN parsing, move classification (one case per class),
+  move explanations, opening lookup, the performance estimate, puzzle rating and selection, and
+  dictionaries with the same shape in both languages.
 - **Web end-to-end tests (Playwright)**: intro, navigation, game options, hints, takebacks, loss on time
-  with a fake clock, blindfold mode with fake speech, Chess960 castling by dragging, game review,
-  explainers, mobile overflow on every page, an **offline** game, and not a single Spanish word with an
+  with a fake clock, blindfold mode with fake speech, Chess960 castling by dragging, game review (the
+  Opera game's book moves and brilliant queen sacrifice, the engine line, retrying a missed mate),
+  puzzles solved by clicking, explainers, mobile overflow on every page, an **offline** game, and not a single Spanish word with an
   English browser. Any console error fails the test.
 - **CI** with GitHub Actions: native tests; WebAssembly build, web unit and end-to-end tests; a
   **Lighthouse** audit (accessibility ≥ 95); and automatic deployment to GitHub Pages.
@@ -247,7 +271,8 @@ core/       rules: bitboards, attacks (magic bitboards), position, legal generat
 engines/    the ten engines, classical and evolved evaluation, transposition table, explainers
 nn/         NNUE and ResNet inference
 bindings/   embind interface for WebAssembly
-cli/        chess_cli: perft, search, match, eval, datagen, evolve, tournament, chess960
+cli/        chess_cli: perft, search, match, eval, datagen, evolve, tournament, chess960, analyze, facts,
+            calibrate, puzzles
 tests/      core and engine tests (C++)
 training/   PyTorch training scripts
 nets/       trained networks (embedded in the binary at build time)
@@ -256,7 +281,9 @@ web/        TypeScript + Vite interface; web/tests holds the unit and end-to-end
 
 ## Credits
 
-"cburnett" pieces by Colin M. L. Burnett (GPLv2+ / CC BY-SA 3.0), via lichess.
+"cburnett" pieces by Colin M. L. Burnett (GPLv2+ / CC BY-SA 3.0), via lichess. Opening names from
+[lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0), turned into a
+position table by `npm run openings`.
 
 ## License
 
