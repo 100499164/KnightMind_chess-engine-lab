@@ -276,13 +276,13 @@
   color: var(--accent);
   font-weight: 700;
 }
-.review-actions {
+.coach-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
 }
-.review-actions:not(:has(> :not([hidden]))) {
+.coach-actions:not(:has(> :not([hidden]))) {
   display: none;
 }
 

@@ -216,7 +216,7 @@ export class ReviewPage {
                 <p class="review-class" id="review-class"></p>
                 <p class="review-comment" id="review-comment"></p>
                 <p class="review-line" id="review-line-moves" hidden></p>
-                <div class="review-actions">
+                <div class="coach-actions">
                   <button type="button" class="btn small" id="review-line" hidden>${t.review.showLine}</button>
                   <button type="button" class="btn small primary" id="review-retry" hidden>${t.review.retry.button}</button>
                   <button type="button" class="btn small" data-retry="hint" hidden>${t.review.retry.hint}</button>
