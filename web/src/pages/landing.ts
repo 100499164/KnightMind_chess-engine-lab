@@ -408,6 +408,8 @@ export class LandingPage {
               ['#/jugar', 'focus'],
               ['#/jugar?modo=eve', 'think'],
               ['#/jugar?modo=ciegas', 'smug'],
+              ['#/analisis', 'idea'],
+              ['#/puzles', 'wow'],
             ] as [string, Mood][]
           )
             .map(

@@ -79,6 +79,16 @@ test('the review page is in English', async ({ page }) => {
   expect(await spanishIn(page)).toEqual([]);
 });
 
+test('the puzzles page is in English', async ({ page }) => {
+  await page.goto('#/puzles');
+  await expect(page.locator('#puzzle-title')).toContainText('Your move');
+  expect(await spanishIn(page)).toEqual([]);
+  // También al terminar, con los temas y la dificultad a la vista
+  await page.locator('#puzzle-solution').click();
+  await expect(page.locator('#puzzle-title')).toHaveText('Solution');
+  expect(await spanishIn(page)).toEqual([]);
+});
+
 test('the language switch reloads the page in Spanish', async ({ page }) => {
   await page.goto('#/motores');
   await page.locator('#lang-switch').click();

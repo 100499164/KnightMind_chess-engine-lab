@@ -10,6 +10,7 @@ import './styles/pages.css';
 import './styles/mascot.css';
 import './styles/intro.css';
 import './styles/review.css';
+import './styles/puzzles.css';
 import './styles/explainers.css';
 
 import { App } from './app';
@@ -22,6 +23,7 @@ import { LandingPage } from './pages/landing';
 import { renderEnginePage, renderEnginesIndex } from './pages/engines';
 import { Explainer } from './pages/explainers';
 import { REVIEW_HANDOFF_KEY, ReviewPage } from './pages/review';
+import { PuzzlesPage } from './pages/puzzles';
 import { SetupDialog, type SetupOptions } from './pages/setup';
 import { navigate, onRouteChange, type Route } from './router';
 import { introSeen, playIntro } from './ui/intro';
@@ -148,6 +150,7 @@ function main() {
   setupTheme();
   const landing = new LandingPage($('#view-home'));
   const reviewPage = new ReviewPage($('#view-review'), () => Rules.create());
+  const puzzlesPage = new PuzzlesPage($('#view-puzzles'), () => Rules.create());
   let explainer: Explainer | null = null;
   let firstPlay = true;
   let firstRoute = true;
@@ -163,6 +166,7 @@ function main() {
     document.querySelectorAll<HTMLElement>('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === navKey));
     if (route.view !== 'home') landing.leave();
     if (route.view !== 'review') reviewPage.leave();
+    if (route.view !== 'puzzles') puzzlesPage.leave();
     explainer?.dispose();
     explainer = null;
     const wasFirst = firstRoute;
@@ -189,6 +193,10 @@ function main() {
       case 'review':
         window.scrollTo({ top: 0 });
         void reviewPage.enter();
+        break;
+      case 'puzzles':
+        window.scrollTo({ top: 0 });
+        void puzzlesPage.enter();
         break;
       case 'play': {
         window.scrollTo({ top: 0 });

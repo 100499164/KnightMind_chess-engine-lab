@@ -32,7 +32,7 @@ test('the main call to action opens a new game', async ({ page }) => {
 test('no horizontal overflow on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const engines = ['random', 'greedy', 'policy', 'minimax', 'mcts', 'alphazero', 'pns', 'alphabeta', 'evolved', 'nnue'];
-  for (const route of ['#/', '#/motores', ...engines.map((id) => `#/motores/${id}`), '#/jugar']) {
+  for (const route of ['#/', '#/motores', ...engines.map((id) => `#/motores/${id}`), '#/jugar', '#/analisis', '#/puzles']) {
     await page.goto(route);
     await page.waitForLoadState('networkidle');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

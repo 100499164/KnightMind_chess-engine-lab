@@ -748,8 +748,15 @@
 /* ------------------------------------------------------------ Modos */
 .modes {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 14px;
+}
+/* Tres modos de juego arriba y, debajo, analizar y problemas a lo ancho */
+.modes > .mode-card {
+  grid-column: span 2;
+}
+.modes > .mode-card:nth-child(n + 4) {
+  grid-column: span 3;
 }
 .mode-card {
   --mx: 50%;
@@ -891,6 +898,10 @@
   .method,
   .modes {
     grid-template-columns: 1fr;
+  }
+  .modes > .mode-card,
+  .modes > .mode-card:nth-child(n + 4) {
+    grid-column: auto;
   }
   .arch {
     padding: var(--space-4);

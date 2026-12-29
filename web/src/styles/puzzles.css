@@ -1,0 +1,108 @@
+/* ============================================================ Problemas tácticos */
+/* Cabecera compacta: aquí lo importante es que el tablero quepa entero en pantalla */
+.puzzles-head {
+  padding: var(--space-6) 0 0;
+  gap: var(--space-2);
+}
+.puzzles-head .page-title {
+  font-size: clamp(30px, 3.4vw, 46px);
+}
+.puzzles-head .section-lead {
+  max-width: 76ch;
+  font-size: 15px;
+}
+.puzzle-layout {
+  --board-size: min(max(calc(100vh - var(--nav-h) - 300px), 380px), calc(100vw - 520px), 720px);
+  padding-top: var(--space-5);
+}
+.puzzle-main {
+  grid-template-columns: var(--board-size);
+}
+.puzzle-main > .player,
+.puzzle-main > .board-controls {
+  grid-column: 1;
+}
+.puzzle-filters {
+  justify-content: space-between;
+}
+.puzzle-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.puzzle-stats {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 12px;
+  padding: 16px 18px;
+}
+.puzzle-stats > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+.puzzle-stats b {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+.puzzle-rating b {
+  color: var(--accent-2);
+  font-size: 32px;
+}
+.puzzle-stat-label {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.puzzle-delta {
+  min-height: 1.2em;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+}
+.puzzle-delta.up {
+  color: var(--cls-best);
+}
+.puzzle-delta.down {
+  color: var(--cls-blunder);
+}
+
+.puzzle-info {
+  display: grid;
+  gap: 10px;
+  padding: 14px 18px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.puzzle-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.theme-tag {
+  display: inline-block;
+  padding: 1px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+@media (max-width: 1000px) {
+  .puzzle-layout {
+    --board-size: min(calc(100vw - 32px), 640px);
+  }
+  /* Bajo el tablero, lo primero es lo que dice la mascota */
+  .puzzle-coach {
+    order: -1;
+  }
+}

@@ -5,7 +5,8 @@ export type Route =
   | { view: 'engines' }
   | { view: 'engine'; id: string }
   | { view: 'play'; params: URLSearchParams }
-  | { view: 'review' };
+  | { view: 'review' }
+  | { view: 'puzzles' };
 
 export function parseRoute(hash: string): Route {
   const [path, query = ''] = hash.replace(/^#/, '').split('?');
@@ -15,6 +16,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'motores') return { view: 'engines' };
   if (parts[0] === 'jugar') return { view: 'play', params };
   if (parts[0] === 'analisis') return { view: 'review' };
+  if (parts[0] === 'puzles') return { view: 'puzzles' };
   return { view: 'home' };
 }
 

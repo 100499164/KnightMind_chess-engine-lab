@@ -487,12 +487,22 @@ main {
   .site-nav {
     gap: var(--space-3);
   }
+  .nav-links {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
   .nav-links a {
-    padding: 8px 8px;
+    padding: 8px 7px;
+    white-space: nowrap;
   }
   .nav-links a.active::after {
-    left: 8px;
-    right: 8px;
+    left: 7px;
+    right: 7px;
+  }
+  /* El logotipo ya lleva a la portada: en móvil sobra el enlace y deja sitio a las demás secciones */
+  .nav-links a[data-nav='home'] {
+    display: none;
   }
   /* Se oculta a la vista pero sigue dando nombre al enlace */
   .brand-name {
@@ -512,6 +522,19 @@ main {
   }
 }
 
+@media (max-width: 420px) {
+  .site-nav {
+    gap: var(--space-2);
+  }
+  .nav-links a {
+    padding: 8px 5px;
+    font-size: 13.5px;
+  }
+  .nav-links a.active::after {
+    left: 5px;
+    right: 5px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
