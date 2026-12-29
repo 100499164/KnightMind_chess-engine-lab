@@ -25,7 +25,10 @@ const ENGINES: { id: string; steps: number; first: RegExp }[] = [
   { id: 'policy', steps: 4, first: /12 capas/ },
   { id: 'minimax', steps: 5, first: /sus propias jugadas/ },
   { id: 'mcts', steps: 5, first: /Selección/ },
+  { id: 'alphazero', steps: 4, first: /política reparte/ },
+  { id: 'pns', steps: 4, first: /fuerce el mate/ },
   { id: 'alphabeta', steps: 4, first: /ventana/ },
+  { id: 'evolved', steps: 4, first: /suma de términos/ },
   { id: 'nnue', steps: 4, first: /entradas encendidas/ },
 ];
 
@@ -93,6 +96,17 @@ test('Minimax backs values up to the root and Alpha-Beta prunes the same tree', 
   await step(page, 2).click();
   await page.locator('.studio-scrub').fill('0');
   await expect(say(page)).toContainText('(−∞, +∞)');
+});
+
+test('Mate Hunter proves the mate and draws it', async ({ page }) => {
+  await open(page, 'pns');
+  await step(page, 4).click();
+  await expect(say(page)).toContainText('Mate en 2');
+  await expect(say(page)).toContainText('Bxf7#');
+  await expect(page.locator('.explainer-board line.arrow.best')).toHaveCount(1);
+  // Sin mate forzado, lo dice
+  await page.locator('.explainer-presets .chip', { hasText: 'Italiana' }).click();
+  await expect(say(page)).toContainText('No hay mate forzado', { timeout: 30_000 });
 });
 
 test('playing a move reruns the walkthrough on the new position', async ({ page }) => {

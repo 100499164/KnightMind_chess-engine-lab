@@ -52,7 +52,10 @@ const SCRIPTS: Record<string, () => Promise<{ script: AnyScript }>> = {
   policy: () => import('./scripts/policy'),
   minimax: () => import('./scripts/minimax'),
   mcts: () => import('./scripts/mcts'),
+  alphazero: () => import('./scripts/alphazero'),
+  pns: () => import('./scripts/pns'),
   alphabeta: () => import('./scripts/alphabeta'),
+  evolved: () => import('./scripts/evolved'),
   nnue: () => import('./scripts/nnue'),
 };
 
