@@ -248,6 +248,9 @@ export function lineChart(xs: number[], series: Series[], opts: { upTo?: number;
   // Rótulos al final de cada línea, separados para que no se pisen
   ends.sort((a, b) => a.y - b.y);
   for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 13);
+  // Si la pila se sale por debajo del eje (todas las líneas abajo, al principio), se sube entera
+  const overflow = ends.length ? ends.at(-1)!.y - (H - pad.b) : 0;
+  if (overflow > 0) for (const e of ends) e.y -= overflow;
   const lastX = X(xs[n - 1]);
   const labels = ends.map((e) => `<text class="xv-end ${e.cls}" x="${lastX + 8}" y="${e.y + 4}">${e.label}</text>`).join('');
   return `<svg class="xv-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${opts.yLabel}">${grid}${lines}${labels}</svg>`;
