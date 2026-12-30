@@ -395,13 +395,6 @@
 .home-section {
   counter-increment: home-section;
 }
-/* Las secciones bajo el primer pantallazo no se maquetan hasta acercarse: la lista con sus diez diagramas
-   pesaba en la carga del móvil */
-.home-section,
-.signoff {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 1200px;
-}
 .home-section .section-head {
   padding-top: var(--space-5);
   border-top: 1px solid var(--line-2);
