@@ -16,9 +16,10 @@ export interface DiagramArrow {
 const sq = (name: string) => ({ x: name.charCodeAt(0) - 97, y: 7 - (Number(name[1]) - 1) });
 
 export function diagramSvg(fen: string, arrows: DiagramArrow[], label: string): string {
-  let squares = '';
-  for (let r = 0; r < 8; r++)
-    for (let f = 0; f < 8; f++) squares += `<rect x="${f}" y="${r}" width="1" height="1" class="${(r + f) % 2 ? 'dk' : 'lt'}"/>`;
+  // Un fondo claro y las 32 casillas oscuras en un único path: diez diagramas en una página son mucho DOM
+  let dark = '';
+  for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) if ((r + f) % 2) dark += `M${f} ${r}h1v1h-1z`;
+  const squares = `<rect width="8" height="8" class="lt"/><path d="${dark}" class="dk"/>`;
   let pieces = '';
   for (const [index, code] of parsePlacement(fen)) {
     const x = index % 8;
