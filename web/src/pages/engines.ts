@@ -33,23 +33,23 @@ export function renderEnginePage(root: HTMLElement, id: string): boolean {
   const i = ENGINE_CONTENT.indexOf(e);
   const prev = ENGINE_CONTENT[i - 1];
   const next = ENGINE_CONTENT[i + 1];
+  const diagram = DIAGRAMS[id];
+  const caption = t.engines.diagrams[id] ?? '';
   root.innerHTML = `
     <article class="engine-page" style="--engine-accent:${m.accent}">
       <header class="engine-hero container">
-        <a class="crumb" href="#/motores">${t.engines.all}</a>
-        <span class="engine-family">${String(i + 1).padStart(2, '0')} · ${m.family}</span>
-        <h1 class="engine-title display">${e.name}</h1>
-        <p class="engine-tagline display">${e.tagline}</p>
-        <div class="hero-actions">
-          <a class="btn primary large" href="#/jugar?rival=${e.id}">${t.engines.playAgainst(e.name)} <span class="arrow-right">→</span></a>
-          <a class="btn large" href="#/jugar?modo=eve&blancas=${e.id}">${t.engines.compete}</a>
+        <div class="engine-hero-text">
+          <a class="crumb" href="#/motores">${t.engines.all}</a>
+          <span class="engine-family">${String(i + 1).padStart(2, '0')} · ${m.family}</span>
+          <h1 class="engine-title display">${e.name}</h1>
+          <p class="engine-tagline">${e.tagline}</p>
+          <div class="hero-actions">
+            <a class="btn primary large" href="#/jugar?rival=${e.id}">${t.engines.playAgainst(e.name)} <span class="arrow-right">→</span></a>
+            <a class="text-link" href="#/jugar?modo=eve&blancas=${e.id}">${t.engines.compete} <span class="arrow-right">→</span></a>
+          </div>
         </div>
+        ${diagram ? `<figure class="engine-diagram">${diagramSvg(diagram.fen, diagram.arrows, `${e.name}: ${caption}`)}<figcaption>${caption}</figcaption></figure>` : ''}
       </header>
-
-      <section class="container facts-row">
-        ${resultFor(id) ? `<div><span>${t.engines.tournamentElo}</span><b>${resultFor(id)!.elo} <small>${t.engines.of(MAX_ELO)}</small></b></div>` : ''}
-        ${e.facts.map((f) => `<div><span>${f.label}</span><b>${f.value}</b></div>`).join('')}
-      </section>
 
       <section class="container engine-body">
         <div class="engine-prose">
@@ -58,13 +58,19 @@ export function renderEnginePage(root: HTMLElement, id: string): boolean {
             <p>${t.engines.evoNote(evolution.generations[1]?.gen ?? 1, evolution.settings.anchorGames, evolution.settings.nodes)}</p>
             <div id="evo-chart"></div></figure>` : ''}
           <div class="verdict">
-            <div><span class="verdict-label">${t.engines.strong}</span><p>${e.strong}</p></div>
-            <div><span class="verdict-label">${t.engines.weak}</span><p>${e.weak}</p></div>
+            <div><span class="verdict-label"><b class="mark good" aria-hidden="true">!</b>${t.engines.strong}</span><p>${e.strong}</p></div>
+            <div><span class="verdict-label"><b class="mark bad" aria-hidden="true">?</b>${t.engines.weak}</span><p>${e.weak}</p></div>
           </div>
         </div>
-        <aside class="engine-code">
-          <span class="panel-title">${t.engines.algorithm}</span>
-          <pre><code>${escape(e.pseudo)}</code></pre>
+        <aside class="engine-side">
+          <dl class="spec engine-spec" aria-label="${t.landing.specLabel}">
+            ${resultFor(id) ? `<div><dt>${t.engines.tournamentElo}</dt><dd class="num">${resultFor(id)!.elo} <small>${t.engines.of(MAX_ELO)}</small></dd></div>` : ''}
+            ${e.facts.map((f) => `<div><dt>${f.label}</dt><dd class="num">${f.value}</dd></div>`).join('')}
+          </dl>
+          <figure class="engine-code">
+            <pre tabindex="0"><code>${escape(e.pseudo)}</code></pre>
+            <figcaption>${t.engines.algorithm}</figcaption>
+          </figure>
         </aside>
       </section>
 
