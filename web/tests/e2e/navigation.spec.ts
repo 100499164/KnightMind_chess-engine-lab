@@ -5,11 +5,11 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('intro-seen', '1'));
 });
 
-test('home shows the live game and the Elo ladder', async ({ page }) => {
+test('home shows the live game and the tournament standings', async ({ page }) => {
   await page.goto('#/');
   await expect(page.locator('.hero-title')).toBeVisible();
   await expect(page.locator('#live-players')).toContainText('Elo');
-  await expect(page.locator('.ladder-row')).toHaveCount(10);
+  await expect(page.locator('#view-home .standings tbody tr')).toHaveCount(10);
   // La partida en directo avanza
   await expect(page.locator('#live-moves')).not.toBeEmpty({ timeout: 15_000 });
 });

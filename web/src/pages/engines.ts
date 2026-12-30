@@ -1,5 +1,5 @@
 // Índice de motores (#/motores) y ficha de cada uno (#/motores/:id).
-import { t } from '../i18n';
+import { fmt, t } from '../i18n';
 import { ENGINE_CONTENT, contentFor, type EngineContent } from '../data/engines';
 import { explainerSection } from '../explainers/studio';
 import evolution from '../data/evolution.json';
@@ -99,6 +99,45 @@ function pagerLink(e: EngineContent, label: string, cls: string): string {
 function eloFact(id: string): string {
   const r = resultFor(id);
   return r ? `<span><small>Elo</small>${r.elo}</span>` : '';
+}
+
+/**
+ * Clasificación del torneo como una tabla de verdad, al estilo de las de un libro de ajedrez: puesto, motor
+ * con su idea en una línea, familia, puntos y Elo con una barra fina del color del motor. Cada fila lleva a
+ * la ficha. Con `fact` añade la cifra clave de cada motor (índice de motores).
+ */
+export function standingsTable({ fact = false } = {}): string {
+  const sorted = [...RESULTS.engines].sort((a, b) => b.elo - a.elo);
+  const rows = sorted
+    .map((r, i) => {
+      const e = contentFor(r.id);
+      if (!e) return '';
+      const m = metaFor(r.id);
+      const key = e.facts[0];
+      const points = r.points % 1 ? fmt(r.points, 1) : String(r.points);
+      return `<tr style="--engine-accent:${m.accent}; --elo:${Math.max(0.8, (r.elo / MAX_ELO) * 100).toFixed(1)}%">
+          <td class="st-rank">${i + 1}</td>
+          <th scope="row" class="st-engine"><a class="st-name display" href="#/motores/${r.id}">${e.name}</a><span class="st-idea">${e.tagline}</span></th>
+          <td class="st-family">${m.family}</td>
+          ${fact ? `<td class="st-fact">${key ? `<small>${key.label}</small>${key.value}` : ''}</td>` : ''}
+          <td class="st-points num">${points}<small>/${r.games}</small></td>
+          <td class="st-elo num"><span class="st-bar" aria-hidden="true"><i></i></span>${r.elo}</td>
+        </tr>`;
+    })
+    .join('');
+  const s = t.engines.standings;
+  return `<table class="standings${fact ? ' with-fact' : ''}">
+      <caption class="visually-hidden">${s.caption}</caption>
+      <thead><tr>
+        <th scope="col" class="st-rank"><abbr title="${s.rankTitle}">${s.rank}</abbr></th>
+        <th scope="col">${t.common.engine}</th>
+        <th scope="col" class="st-family">${s.family}</th>
+        ${fact ? `<th scope="col" class="st-fact">${s.fact}</th>` : ''}
+        <th scope="col" class="st-points">${t.common.points}</th>
+        <th scope="col" class="st-elo">Elo</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
 }
 
 export const TOURNAMENT_NOTE = () => t.engines.tournamentNote(RESULTS.gamesPerPair, RESULTS.movetimeMs);

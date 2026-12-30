@@ -1,17 +1,16 @@
-// Página de inicio: KnightMind apoyado en un tablero donde dos motores juegan en directo mientras él lo
-// comenta, seguido de la galería de motores, cómo está hecho y la escalera Elo.
+// Página de inicio, maquetada como una revista de ajedrez: la partida en directo comentada por KnightMind,
+// la clasificación del torneo, cómo está hecho y un índice de lo que se puede hacer.
 import { fmt, t } from '../i18n';
 import { Board } from '../board/board';
 import { mascotSvg, setMood, type Mood } from '../brand/mascot';
 import { ENGINE_CONTENT } from '../data/engines';
 import { RESULTS, eloOf } from '../data/results';
-import { renderLadder } from '../ui/charts';
-import { TOURNAMENT_NOTE, countWord } from './engines';
+import { TOURNAMENT_NOTE, countWord, standingsTable } from './engines';
 import { CancelledError, EngineClient } from '../engine/client';
 import { metaFor } from '../engine/meta';
 import { Rules, START_FEN } from '../engine/rules';
 import { formatEval } from '../ui/analysis';
-import { observeCounters, observeReveals, reducedMotion, spotlight } from '../ui/motion';
+import { observeCounters, observeReveals, reducedMotion } from '../ui/motion';
 
 // Parejas y aperturas del tablero en directo: variadas y entre motores que dan partidas vistosas
 const MATCHUPS: [string, string][] = [
@@ -66,12 +65,7 @@ export class LandingPage {
 
   constructor(private readonly root: HTMLElement) {
     root.innerHTML = this.template();
-    renderLadder(
-      root.querySelector<HTMLElement>('#ladder')!,
-      RESULTS.engines.map((e) => ({ ...e, name: name(e.id) })),
-    );
     this.setupHeroMascot();
-    spotlight(root, '.engine-card, .mode-card');
     observeReveals(root);
     observeCounters(root);
     document.addEventListener('visibilitychange', () => {
@@ -295,39 +289,30 @@ export class LandingPage {
   // ------------------------------------------------------------------ Plantilla
 
   private template(): string {
-    const strongest = [...RESULTS.engines].sort((a, b) => b.elo - a.elo)[0];
-    const ticker = ENGINE_CONTENT.map((e) => {
-      const m = metaFor(e.id);
-      return `<span class="tick" style="--engine-accent:${m.accent}"><i></i>${e.name}<small>${m.family}</small><b class="num">${eloOf(e.id)}</b></span>`;
-    }).join('');
-
-    const cards = ENGINE_CONTENT.map((e, i) => {
-      const m = metaFor(e.id);
-      const elo = eloOf(e.id);
-      return `
-        <a class="engine-card reveal" href="#/motores/${e.id}" style="--engine-accent:${m.accent}; --d:${(i % 5) * 60}ms; --elo:${Math.max(2, (elo / strongest.elo) * 100).toFixed(1)}%">
-          <span class="card-top"><span class="card-num num">${String(i + 1).padStart(2, '0')}</span><span class="card-family">${m.family}</span></span>
-          <span class="card-name display">${e.name}</span>
-          <span class="card-tagline">${e.tagline}</span>
-          <span class="card-elo"><span class="card-bar"><i></i></span><b class="num">${elo}</b><small>Elo</small></span>
-        </a>`;
-    }).join('');
+    // Ficha técnica: cifras medidas en este mismo proyecto, como el cuadro de datos de un libro
+    const spec: [string, string, string][] = [
+      [t.landing.spec[0], String(N), `data-count="${N}"`],
+      [t.landing.spec[1], '2 M', 'data-count="2" data-suffix=" M"'],
+      [t.landing.spec[2], `${fmt(25.5, 1)} M`, 'data-count="25.5" data-decimals="1" data-suffix=" M"'],
+      [t.landing.spec[3], String(TOTAL_GAMES), `data-count="${TOTAL_GAMES}"`],
+      [t.landing.spec[4], '0', ''],
+    ];
+    const roman = ['i', 'ii', 'iii'];
 
     return `
       <section class="hero">
-        <div class="hero-bg" aria-hidden="true"><div class="hero-floor"></div></div>
         <div class="hero-inner container">
           <div class="hero-copy">
-            <span class="pill reveal"><i></i>${t.landing.pill(N)}</span>
+            <p class="byline reveal">${t.landing.byline} <span aria-hidden="true">·</span> C++20 → WebAssembly</p>
             <h1 class="hero-title display reveal" style="--d:80ms">${t.landing.heroTitle(cap(countWord(N)))}</h1>
             <p class="hero-lead reveal" style="--d:160ms">${t.landing.heroLead}</p>
             <div class="hero-actions reveal" style="--d:240ms">
               <a class="btn primary large" href="#/jugar">${t.landing.playNow} <span class="arrow-right">→</span></a>
-              <a class="btn large" href="#/motores">${t.landing.meetEngines}</a>
+              <a class="text-link" href="#/motores">${t.landing.meetEngines} <span class="arrow-right">→</span></a>
             </div>
-            <ul class="hero-badges reveal" style="--d:320ms">
-              ${t.landing.badges.map((b) => `<li>${b}</li>`).join('')}
-            </ul>
+            <dl class="spec reveal" style="--d:320ms" aria-label="${t.landing.specLabel}">
+              ${spec.map(([k, v, count]) => `<div><dt>${k}</dt><dd class="num" ${count}>${v}</dd></div>`).join('')}
+            </dl>
           </div>
 
           <figure class="hero-stage reveal" style="--d:120ms">
@@ -347,39 +332,29 @@ export class LandingPage {
             <div id="live-moves" class="live-moves num"></div>
           </figure>
         </div>
-        <a class="scroll-cue" href="#motores" aria-label="${t.landing.scrollCue}"><span></span></a>
       </section>
 
-      <div class="ticker" aria-hidden="true"><div class="ticker-track">${ticker}${ticker}</div></div>
-
-      <section class="section container home-stats">
-        <div class="stat reveal"><b class="num" data-count="${N}">${N}</b><span>${t.landing.stats[0]}</span></div>
-        <div class="stat reveal" style="--d:80ms"><b class="num" data-count="2" data-suffix=" M">2 M</b><span>${t.landing.stats[1]}</span></div>
-        <div class="stat reveal" style="--d:160ms"><b class="num" data-count="25.5" data-decimals="1" data-suffix=" M">${fmt(25.5, 1)} M</b><span>${t.landing.stats[2]}</span></div>
-        <div class="stat reveal" style="--d:240ms"><b class="num" data-count="${TOTAL_GAMES}">${TOTAL_GAMES}</b><span>${t.landing.stats[3]}</span></div>
-      </section>
-
-      <section class="section container" id="motores">
+      <section class="section container home-section" id="motores">
         <header class="section-head reveal">
           <span class="eyebrow">${t.landing.enginesEyebrow}</span>
           <h2 class="section-title display">${t.landing.enginesTitle}</h2>
-          <p class="section-lead">${t.landing.enginesLead}</p>
+          <p class="section-lead">${t.landing.enginesLead(TOTAL_GAMES)}</p>
         </header>
-        <div class="engine-cards">${cards}</div>
+        <div class="reveal">${standingsTable()}</div>
+        <p class="footnote">${TOURNAMENT_NOTE()}</p>
       </section>
 
-      <section class="section container">
+      <section class="section container home-section">
         <header class="section-head reveal">
           <span class="eyebrow">${t.landing.howEyebrow}</span>
           <h2 class="section-title display">${t.landing.howTitle}</h2>
         </header>
-        <div class="method">
-          ${[ICONS.chip, ICONS.browser, ICONS.net]
+        <div class="columns">
+          ${t.landing.method
             .map(
-              (icon, i) => `<article class="reveal" style="--d:${i * 100}ms">
-            <span class="method-icon" aria-hidden="true">${icon}</span>
-            <h3 class="display">${t.landing.method[i][0]}</h3>
-            <p>${t.landing.method[i][1]}</p>
+              ([title, text], i) => `<article class="reveal" style="--d:${i * 100}ms">
+            <h3><span class="col-num">${roman[i]}.</span> ${title}</h3>
+            <p>${text}</p>
           </article>`,
             )
             .join('')}
@@ -387,52 +362,32 @@ export class LandingPage {
         ${architectureSvg()}
       </section>
 
-      <section class="section container">
-        <header class="section-head reveal">
-          <span class="eyebrow">${t.landing.ladderEyebrow}</span>
-          <h2 class="section-title display">${t.landing.ladderTitle}</h2>
-          <p class="section-lead">${t.landing.ladderLead(TOTAL_GAMES)}</p>
-        </header>
-        <div id="ladder" class="reveal"></div>
-        <p class="ladder-note">${TOURNAMENT_NOTE()}</p>
-      </section>
-
-      <section class="section container">
+      <section class="section container home-section">
         <header class="section-head reveal">
           <span class="eyebrow">${t.landing.modesEyebrow}</span>
           <h2 class="section-title display">${t.landing.modesTitle}</h2>
         </header>
-        <div class="modes">
-          ${(
-            [
-              ['#/jugar', 'focus'],
-              ['#/jugar?modo=eve', 'think'],
-              ['#/jugar?modo=ciegas', 'smug'],
-              ['#/analisis', 'idea'],
-              ['#/puzles', 'wow'],
-            ] as [string, Mood][]
-          )
+        <ul class="contents">
+          ${['#/jugar', '#/jugar?modo=eve', '#/jugar?modo=ciegas', '#/analisis', '#/puzles']
             .map(
-              ([href, mood], i) => `<a class="mode-card reveal" href="${href}" style="--d:${i * 100}ms">
-            ${mascotSvg({ mood, className: 'mode-mascot' })}
-            <h3 class="display">${t.landing.modes[i][0]}</h3>
-            <p>${t.landing.modes[i][1]}</p>
-            <span class="mode-go">${t.landing.modes[i][2]} <span class="arrow-right">→</span></span>
-          </a>`,
+              (href, i) => `<li class="reveal" style="--d:${(i % 2) * 80}ms"><a href="${href}">
+            <span class="contents-title display">${t.landing.modes[i][0]}</span>
+            <span class="contents-text">${t.landing.modes[i][1]}</span>
+            <span class="contents-go" aria-hidden="true">→</span>
+          </a></li>`,
             )
             .join('')}
-        </div>
+        </ul>
       </section>
 
-      <section class="closing container reveal">
-        <div class="closing-glow" aria-hidden="true"></div>
-        ${mascotSvg({ mood: 'happy', className: 'closing-mascot' })}
-        <h2 class="display">${t.landing.closingTitle}</h2>
-        <p>${t.landing.closingText(cap(countWord(N)))}</p>
-        <div class="hero-actions">
-          <a class="btn primary large" href="#/jugar">${t.landing.closingPlay} <span class="arrow-right">→</span></a>
-          <a class="btn large" href="#/motores">${t.landing.closingEngines}</a>
-        </div>
+      <section class="container signoff reveal">
+        <p>${t.landing.signoff(countWord(N))}</p>
+        <p class="signoff-by">— ${t.landing.signoffBy}</p>
+        <p class="signoff-links">
+          <a class="text-link" href="#/jugar">${t.landing.signoffPlay} <span class="arrow-right">→</span></a>
+          <a class="text-link" href="#/motores">${t.landing.signoffEngines} <span class="arrow-right">→</span></a>
+          <a class="text-link" href="https://github.com/100499164/ChessEngine" rel="noopener">${t.landing.repo} <span class="arrow-right">↗</span></a>
+        </p>
       </section>
 
       <footer class="site-footer container">
@@ -442,12 +397,6 @@ export class LandingPage {
       </footer>`;
   }
 }
-
-const ICONS = {
-  chip: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/></svg>',
-  browser: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/><path d="M10 13l-2 2 2 2M14 13l2 2-2 2"/></svg>',
-  net: '<svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 7l3.5 3.5M7 17l3.5-3.5M13.5 10.5L17 7M13.5 13.5L17 17"/></svg>',
-};
 
 function architectureSvg(): string {
   const a = t.landing.arch;
@@ -487,5 +436,6 @@ function architectureSvg(): string {
         <path d="M690 228 H608" class="arch-line" marker-end="url(#arch-arrow)" />
         <text x="649" y="218" class="arch-s arch-mid">${a.weights}</text>
       </svg>
+      <figcaption>${t.landing.figCaption}</figcaption>
     </figure>`;
 }
