@@ -261,16 +261,19 @@ reviews the games with the web's formulas, and a line is fitted from accuracy in
 - **Web end-to-end tests (Playwright)**: intro, navigation, game options, hints, takebacks, loss on time
   with a fake clock, blindfold mode with fake speech, Chess960 castling by dragging, game review (the
   Opera game's book moves and brilliant queen sacrifice, the engine line, retrying a missed mate),
-  puzzles solved by clicking, explainers, mobile overflow on every page, an **offline** game, and not a single Spanish word with an
-  English browser. Any console error fails the test.
+  puzzles solved by clicking, explainers, mobile overflow on every page, an **offline** game, not a single Spanish word with an
+  English browser, and an **axe** accessibility audit (WCAG 2.1 AA) of every page in both languages. Any
+  console error fails the test.
 - **CI** with GitHub Actions: native tests; WebAssembly build, web unit and end-to-end tests; a
-  **Lighthouse** audit (accessibility ≥ 95); and automatic deployment to GitHub Pages.
+  **Lighthouse** audit of every page that fails the build below 100 in accessibility, 95 in best
+  practices and SEO, or 90 in performance; and automatic deployment to GitHub Pages.
 
 ```bash
 cd web
 npm test            # unit tests
 npm run build       # needs the compiled WebAssembly module
 npm run test:e2e    # Playwright against the built site
+npm run screenshots # regenerates the images in docs/ (English) and docs/es/ (Spanish) from the preview server
 ```
 
 ## Layout

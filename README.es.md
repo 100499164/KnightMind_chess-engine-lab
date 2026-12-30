@@ -14,9 +14,9 @@ funciona en el navegador, sin servidor.
 
 **[▶ Jugar online](https://100499164.github.io/ChessEngine/)** · se puede instalar como app y funciona sin conexión
 
-![La intro: unos láseres trazan el tablero, se alza la escalera Elo de los motores, se juegan unas jugadas y aparece KnightMind](docs/intro.webp)
+![La intro: unos láseres trazan el tablero, se alza la escalera Elo de los motores, se juegan unas jugadas y aparece KnightMind](docs/es/intro.webp)
 
-![Página de inicio con una partida en directo entre dos motores](docs/screenshot.png)
+![Página de inicio con una partida en directo entre dos motores](docs/es/screenshot.png)
 
 ## Características
 
@@ -70,13 +70,13 @@ funciona en el navegador, sin servidor.
 - **App instalable que funciona sin conexión** (PWA): un service worker escrito a mano guarda la web
   entera, motores y redes incluidos, en la primera visita.
 
-![Partida motor contra motor con el análisis en directo](docs/play.png)
+![Partida motor contra motor con el análisis en directo](docs/es/play.png)
 
-![Análisis de la partida de la Ópera: el sacrificio de dama de Morphy, clasificado como brillante, con su icono en el tablero, la explicación y el resumen](docs/review.png)
+![Análisis de la partida de la Ópera: el sacrificio de dama de Morphy, clasificado como brillante, con su icono en el tablero, la explicación y el resumen](docs/es/review.png)
 
-![La página de problemas](docs/puzzles.png)
+![La página de problemas](docs/es/puzzles.png)
 
-![El recorrido de Greedy: se come el peón de d5 con la dama creyendo que gana un peón y no ve la respuesta que le deja ocho peones y medio por debajo](docs/explainer.png)
+![El recorrido de Greedy: se come el peón de d5 con la dama creyendo que gana un peón y no ve la respuesta que le deja ocho peones y medio por debajo](docs/es/explainer.png)
 
 ## Los motores
 
@@ -134,7 +134,7 @@ al ser más lenta por nodo (3 MB de pesos frente a 386 KB), perdía con un 31 % 
 entrenada con las 25,5 M posiciones. Lo más probable es que su menor error de validación saliera de
 memorizar posiciones de las mismas partidas, que caían a ambos lados de la división aleatoria.
 
-![Selección de rival](docs/setup.png)
+![Selección de rival](docs/es/setup.png)
 
 ## Arquitectura
 
@@ -268,17 +268,20 @@ laboratorio, no de FIDE.
 - **Web, extremo a extremo (Playwright)**: intro, navegación, opciones de partida, pistas, deshacer,
   derrota por tiempo con reloj simulado, modo a ciegas con voz simulada, enroque de Chess960 arrastrando,
   análisis de partidas (la teoría y el sacrificio brillante de dama de la partida de la Ópera, la línea
-  del motor, reintentar un mate que se escapó), problemas resueltos con clics, explicadores, desbordamiento en móvil de cada página, partida **sin conexión** y
-  ni una palabra en español con el navegador en inglés. Cualquier error de consola hace
+  del motor, reintentar un mate que se escapó), problemas resueltos con clics, explicadores, desbordamiento en móvil de cada página, partida **sin conexión**,
+  ni una palabra en español con el navegador en inglés y una auditoría de accesibilidad con **axe** (WCAG 2.1 AA)
+  de cada página en los dos idiomas. Cualquier error de consola hace
   fallar la prueba.
 - **CI** con GitHub Actions: tests nativos; compilación WebAssembly, tests unitarios y de extremo a
-  extremo de la web; auditoría **Lighthouse** (accesibilidad ≥ 95) y despliegue automático en GitHub Pages.
+  extremo de la web; auditoría **Lighthouse** de cada página que hace fallar la compilación por debajo de 100 en
+  accesibilidad, 95 en buenas prácticas y SEO o 90 en rendimiento, y despliegue automático en GitHub Pages.
 
 ```bash
 cd web
 npm test            # tests unitarios
 npm run build       # requiere el módulo WebAssembly compilado
 npm run test:e2e    # Playwright contra la versión compilada
+npm run screenshots # regenera las imágenes de docs/ (inglés) y docs/es/ (español) desde el servidor de vista previa
 ```
 
 ## Estructura
