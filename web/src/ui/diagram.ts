@@ -46,12 +46,15 @@ export function diagramSvg(fen: string, arrows: DiagramArrow[], label: string): 
       ]
         .map(([x, y]) => `${x.toFixed(3)},${y.toFixed(3)}`)
         .join(' ');
-      // El número va en mitad de la flecha: en el destino taparía la pieza o se saldría del tablero
-      const [mx, my] = [(x1 + base.x) / 2, (y1 + base.y) / 2];
+      // El número de la jugada va en la esquina de la casilla de origen, junto a la pieza que mueve, como en
+      // los libros: en mitad de las flechas se amontonaban y tapaban las cortas
+      const [tx, ty] = [from.x + 0.21, from.y + 0.21];
       const tag = a.label
-        ? `<circle cx="${mx.toFixed(3)}" cy="${my.toFixed(3)}" r="0.3" class="tag"/><text transform="translate(${mx.toFixed(3)} ${(my + 0.13).toFixed(3)}) scale(0.01)">${a.label}</text>`
+        ? `<circle cx="${tx}" cy="${ty}" r="0.2" class="tag"/><text transform="translate(${tx} ${ty + 0.1}) scale(0.01)">${a.label}</text>`
         : '';
-      return `<g class="arrow ${a.kind}"><line x1="${x1}" y1="${y1}" x2="${base.x.toFixed(3)}" y2="${base.y.toFixed(3)}" stroke-width="${w.toFixed(3)}"/><polygon points="${pts}"/>${tag}</g>`;
+      // En una línea de varias jugadas, cada una algo más tenue que la anterior
+      const fade = a.label ? ` opacity="${Math.max(0.5, 1 - (Number(a.label) - 1) * 0.2).toFixed(2)}"` : '';
+      return `<g class="arrow ${a.kind}"${fade}><line x1="${x1}" y1="${y1}" x2="${base.x.toFixed(3)}" y2="${base.y.toFixed(3)}" stroke-width="${w.toFixed(3)}"/><polygon points="${pts}"/>${tag}</g>`;
     })
     .join('');
   return `<svg class="diagram" viewBox="0 0 8 8" role="img" aria-label="${label}">${squares}${pieces}${lines}</svg>`;

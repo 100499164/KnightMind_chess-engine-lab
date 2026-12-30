@@ -541,6 +541,17 @@
 .diagram .best .tag {
   fill: #1f9e54;
 }
+/* Insignia del número: un aro del color del marco la despega de la pieza que tiene debajo */
+.diagram .tag {
+  stroke: var(--frame);
+  stroke-width: 0.06;
+}
+/* En los diagramas pequeños de la lista los números no se leen: el orden lo da la intensidad de las flechas
+   (cada jugada más tenue) y el pie de foto */
+.standings .diagram .tag,
+.standings .diagram text {
+  display: none;
+}
 .diagram .reply line {
   stroke: #d23f41;
 }
@@ -557,7 +568,7 @@
 }
 .diagram text {
   font-family: var(--sans);
-  font-size: 38px;
+  font-size: 29px;
   font-weight: 700;
   text-anchor: middle;
   fill: #fff;
