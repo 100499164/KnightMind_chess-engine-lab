@@ -326,6 +326,13 @@ export const en: Dict = {
       ['Review a game', 'Paste a PGN: every move gets its class, from brilliant to blunder, with an explanation and the engine line.'],
       ['Tactical puzzles', 'Three hundred puzzles taken from games between the engines, with your rating and streak.'],
     ],
+    vignettes: {
+      thinks: (nodes: string) => `AlphaZero-lite, ${nodes} positions:`,
+      voice: '“Knight to f3.”',
+      yourMove: 'Your move',
+      whiteToMove: 'White to move',
+      blackToMove: 'Black to move',
+    },
     signoff: (n: string) =>
       `KnightMind is a personal project: ${n} engines, a tournament between them and the tools to watch them think. The code, the tournament data and the training runs are in the repository.`,
     signoffBy: 'Daniel Robles Ruiz',

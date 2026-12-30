@@ -341,6 +341,13 @@ export const es = {
       ['Analizar una partida', 'Pega un PGN: cada jugada recibe su clase, de brillante a error grave, con la explicación y la línea del motor.'],
       ['Problemas tácticos', 'Trescientos problemas sacados de partidas entre los motores, con tu puntuación y tu racha.'],
     ],
+    vignettes: {
+      thinks: (nodes: string) => `AlphaZero-lite, ${nodes} posiciones:`,
+      voice: '«Caballo a efe tres.»',
+      yourMove: 'Tu jugada',
+      whiteToMove: 'Juegan blancas',
+      blackToMove: 'Juegan negras',
+    },
     signoff: (n: string) =>
       `KnightMind es un proyecto personal: ${n} motores, un torneo entre ellos y las herramientas para verlos pensar. El código, los datos del torneo y los entrenamientos están en el repositorio.`,
     signoffBy: 'Daniel Robles Ruiz',

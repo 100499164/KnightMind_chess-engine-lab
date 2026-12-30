@@ -11,6 +11,7 @@ import { metaFor } from '../engine/meta';
 import { Rules, START_FEN } from '../engine/rules';
 import { formatEval } from '../ui/analysis';
 import { observeCounters, observeReveals, reducedMotion } from '../ui/motion';
+import { modeVignettes } from '../ui/vignettes';
 
 // Parejas y aperturas del tablero en directo: variadas y entre motores que dan partidas vistosas
 const MATCHUPS: [string, string][] = [
@@ -298,6 +299,7 @@ export class LandingPage {
       [t.landing.spec[4], '0', ''],
     ];
     const roman = ['i', 'ii', 'iii'];
+    const vignettes = modeVignettes();
 
     return `
       <section class="hero">
@@ -367,13 +369,13 @@ export class LandingPage {
           <span class="eyebrow">${t.landing.modesEyebrow}</span>
           <h2 class="section-title display">${t.landing.modesTitle}</h2>
         </header>
-        <ul class="contents">
+        <ul class="modes-list">
           ${['#/jugar', '#/jugar?modo=eve', '#/jugar?modo=ciegas', '#/analisis', '#/puzles']
             .map(
-              (href, i) => `<li class="reveal" style="--d:${(i % 2) * 80}ms"><a href="${href}">
-            <span class="contents-title display">${t.landing.modes[i][0]}</span>
-            <span class="contents-text">${t.landing.modes[i][1]}</span>
-            <span class="contents-go" aria-hidden="true">→</span>
+              (href, i) => `<li class="reveal" style="--d:${i * 70}ms"><a href="${href}">
+            <span class="mode-vignette" aria-hidden="true">${vignettes[i]}</span>
+            <span class="mode-title display">${withArrow(t.landing.modes[i][0])}</span>
+            <span class="mode-text">${t.landing.modes[i][1]}</span>
           </a></li>`,
             )
             .join('')}
@@ -396,6 +398,12 @@ export class LandingPage {
         <span>${t.landing.footerPieces}</span>
       </footer>`;
   }
+}
+
+/** Pega la flecha a la última palabra del título para que nunca baje sola de línea. */
+function withArrow(title: string): string {
+  const cut = title.lastIndexOf(' ');
+  return `${title.slice(0, cut + 1)}<span class="nowrap">${title.slice(cut + 1)} <span class="mode-go" aria-hidden="true">→</span></span>`;
 }
 
 function architectureSvg(): string {
