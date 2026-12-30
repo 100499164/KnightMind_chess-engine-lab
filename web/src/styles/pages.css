@@ -176,27 +176,85 @@
   white-space: normal;
   text-align: right;
 }
-.engine-code {
-  min-width: 0;
-  margin: 0;
-  padding-left: var(--space-4);
-  border-left: 2px solid var(--engine-accent);
+/* Pseudocódigo como en un libro de texto: filetes arriba y abajo, cabecera "Algoritmo N", líneas numeradas,
+   una guía vertical por nivel de sangría y los comentarios en cursiva tras un ▷ */
+.algo {
+  --step: 1.6em;
+  --gutter: 2.6em;
+  margin: var(--space-3) 0 0;
+  border-top: 1.5px solid var(--line-3);
+  border-bottom: 1.5px solid var(--line-3);
 }
-.engine-code pre {
-  margin: 0;
-  overflow-x: auto;
-  font-family: var(--mono);
-  font-size: 12.5px;
-  line-height: 1.75;
+.algo-head {
+  padding: 10px 0 9px;
+  border-bottom: 1px solid var(--line-2);
+  font-family: var(--serif);
+  font-size: 17px;
   color: var(--text-2);
 }
-.engine-code figcaption {
-  margin-top: 12px;
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 15px;
+.algo-head b {
+  margin-right: 6px;
+  font-weight: 620;
+  color: var(--text);
+}
+.algo-lines {
+  list-style: none;
+  margin: 0;
+  padding: 12px 0 14px;
+  counter-reset: algo;
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--text-2);
+}
+.algo-lines li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 1.4em;
+  padding-left: calc(var(--gutter) + var(--lv) * var(--step));
+  counter-increment: algo;
+  /* Guías de sangría: una línea fina por nivel, alineada con la primera letra del bloque padre */
+  background: repeating-linear-gradient(to right, var(--line-2) 0 1px, transparent 1px var(--step)) var(--gutter) 0 /
+    calc(var(--lv) * var(--step)) 100% no-repeat;
+  background-position-x: calc(var(--gutter) + 0.3em);
+}
+.algo-lines li::before {
+  content: counter(algo);
+  position: absolute;
+  left: 0;
+  width: 1.6em;
+  text-align: right;
+  font-size: 11px;
   color: var(--muted);
 }
+.algo-code {
+  white-space: pre-wrap;
+}
+.algo .kw {
+  font-weight: 700;
+  color: var(--text);
+}
+.algo .fn {
+  color: var(--text);
+}
+.algo .n {
+  color: var(--engine-accent);
+}
+.algo-note {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15.5px;
+  color: var(--muted);
+}
+.algo-note::before {
+  content: '▷ ';
+  font-style: normal;
+  font-size: 0.8em;
+  color: var(--line-3);
+}
+
 .engine-pager {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -235,6 +293,13 @@
   }
   .engine-side {
     position: static;
+  }
+  .algo {
+    --gutter: 2.2em;
+    --step: 1.2em;
+  }
+  .algo-lines {
+    font-size: 13px;
   }
 }
 @media (max-width: 760px) {

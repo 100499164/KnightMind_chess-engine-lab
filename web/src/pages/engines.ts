@@ -7,11 +7,11 @@ import { MAX_ELO, RESULTS, resultFor } from '../data/results';
 import { metaFor } from '../engine/meta';
 import { renderEvolution } from '../ui/charts';
 import { diagramSvg } from '../ui/diagram';
+import { pseudoHtml } from '../ui/pseudo';
 import { DIAGRAMS } from '../data/diagrams';
 
 export const countWord = (n: number) => t.engines.numbers[n] ?? String(n);
 
-const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export function renderEnginesIndex(root: HTMLElement) {
   root.innerHTML = `
@@ -54,6 +54,10 @@ export function renderEnginePage(root: HTMLElement, id: string): boolean {
       <section class="container engine-body">
         <div class="engine-prose">
           ${e.body.map((p) => `<p>${p}</p>`).join('')}
+          <figure class="algo" aria-labelledby="algo-title">
+            <figcaption id="algo-title" class="algo-head"><b>${t.engines.algorithmLabel} ${i + 1}</b> ${t.engines.algorithm(e.name)}</figcaption>
+            ${pseudoHtml(e.pseudo)}
+          </figure>
           ${id === 'evolved' ? `<figure class="engine-figure"><h2>${t.engines.evoTitle}</h2>
             <p>${t.engines.evoNote(evolution.generations[1]?.gen ?? 1, evolution.settings.anchorGames, evolution.settings.nodes)}</p>
             <div id="evo-chart"></div></figure>` : ''}
@@ -67,10 +71,6 @@ export function renderEnginePage(root: HTMLElement, id: string): boolean {
             ${resultFor(id) ? `<div><dt>${t.engines.tournamentElo}</dt><dd class="num">${resultFor(id)!.elo} <small>${t.engines.of(MAX_ELO)}</small></dd></div>` : ''}
             ${e.facts.map((f) => `<div><dt>${f.label}</dt><dd class="num">${f.value}</dd></div>`).join('')}
           </dl>
-          <figure class="engine-code">
-            <pre tabindex="0"><code>${escape(e.pseudo)}</code></pre>
-            <figcaption>${t.engines.algorithm}</figcaption>
-          </figure>
         </aside>
       </section>
 

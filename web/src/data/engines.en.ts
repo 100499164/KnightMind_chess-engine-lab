@@ -31,8 +31,7 @@ return moves[random(0, len(moves))]`,
     ],
     pseudo: `for m in legal_moves(pos):
     if gives_mate(m): return m
-return argmax(legal_moves(pos),
-              λm: material(pos.play(m)) + noise)`,
+return argmax(legal_moves(pos), λm: material(pos.play(m)) + noise)`,
     facts: [
       { label: 'Depth', value: '1 ply' },
       { label: 'Evaluation', value: 'Material captured' },
@@ -51,8 +50,7 @@ return argmax(legal_moves(pos),
       'Comparing it with AlphaZero-lite separates what the network brings from what the search brings: it is the same network, with exactly the same weights. In the tournament it loses all 30 games against it.',
     ],
     pseudo: `policy, value = resnet(pos)   # one evaluation
-best = argmax(legal_moves(pos),
-              λm: policy[m.from, m.to])
+best = argmax(legal_moves(pos), λm: policy[m.from, m.to])
 return best`,
     facts: [
       { label: 'Search', value: 'None · 1 evaluation' },
@@ -196,10 +194,11 @@ return alphabeta(pos)          # no proven mate`,
 for gen in range(200):
     # 6 random opponents, each opening with both colours
     fitness = play(pop, rivals=6, nodes=2500)
-    elite = best(pop, fitness, 2)
-    pop = elite + [mutate(cross(tournament(pop),
-                                tournament(pop)))
-                   for _ in range(46)]`,
+    children = []
+    repeat 46 times:
+        a, b = tournament(pop), tournament(pop)
+        children.append(mutate(cross(a, b)))
+    pop = best(pop, fitness, 2) + children  # the best 2 pass on unchanged`,
     facts: [
       { label: 'Genome', value: '45 integer weights' },
       { label: 'Evolution', value: '48 individuals · 200 generations' },

@@ -364,7 +364,8 @@ export const en: Dict = {
       `Measured every ${every} generations over ${games} games at ${nodes} nodes per move. 50% means drawing level with it.`,
     strong: 'What it does well',
     weak: 'What it misses',
-    algorithm: 'The algorithm, in a few lines',
+    algorithmLabel: 'Algorithm',
+    algorithm: (name: string) => `${name}, in a few lines`,
     standings: {
       caption: 'Round-robin tournament standings',
       rank: 'No.',

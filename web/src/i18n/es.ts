@@ -379,7 +379,8 @@ export const es = {
       `Medida cada ${every} generaciones en ${games} partidas a ${nodes} nodos por jugada. El 50 % es empatar con ella.`,
     strong: 'Lo que hace bien',
     weak: 'Lo que se le escapa',
-    algorithm: 'El algoritmo, en pocas líneas',
+    algorithmLabel: 'Algoritmo',
+    algorithm: (name: string) => `${name}, en pocas líneas`,
     standings: {
       caption: 'Clasificación del torneo todos contra todos',
       rank: 'N.º',
