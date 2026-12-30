@@ -219,7 +219,8 @@ function main() {
         if (p.get('modo') === 'eve') open({ mode: 'eve', white: p.get('blancas') ?? undefined });
         else if (p.get('modo') === 'ciegas') open({ mode: 'blind', rival: p.get('rival') ?? undefined });
         else if (p.get('rival')) open({ mode: 'hve', rival: p.get('rival')! });
-        else if (!gameStarted) open();
+        // «Nueva partida» de la cabecera abre siempre el diálogo; «Jugar» solo hasta la primera partida
+        else if (p.has('nueva') || !gameStarted) open();
         // Limpia los parámetros para que recargar no vuelva a abrir el diálogo
         if ([...p.keys()].length) history.replaceState(null, '', '#/jugar');
         break;

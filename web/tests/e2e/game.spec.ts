@@ -81,3 +81,14 @@ test('resigning asks for a second click and ends the game as a loss', async ({ p
   await expect(page.locator('.gameover-title')).toHaveText(/Black wins|Ganan las negras/);
   await expect(page.locator('#btn-end')).toBeHidden();
 });
+
+test('the header button opens the new game dialog after a game has been played', async ({ page }) => {
+  await openSetup(page);
+  await startGame(page);
+  await expect(page.locator('#setup[open]')).toHaveCount(0);
+  await page.locator('.nav-cta').click();
+  await expect(page.locator('#setup[open]')).toBeVisible();
+  await page.locator('#setup-cancel').click();
+  await page.locator('.nav-cta').click();
+  await expect(page.locator('#setup[open]')).toBeVisible();
+});
