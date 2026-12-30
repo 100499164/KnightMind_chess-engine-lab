@@ -59,13 +59,3 @@ export function observeCounters(root: ParentNode) {
   });
 }
 
-/** Expone la posición del puntero dentro de cada tarjeta como --mx/--my (para un halo que la sigue). */
-export function spotlight(root: ParentNode, selector: string) {
-  root.querySelectorAll<HTMLElement>(selector).forEach((card) => {
-    card.addEventListener('pointermove', (e) => {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${e.clientX - r.left}px`);
-      card.style.setProperty('--my', `${e.clientY - r.top}px`);
-    });
-  });
-}

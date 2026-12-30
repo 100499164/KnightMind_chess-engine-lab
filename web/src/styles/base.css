@@ -456,20 +456,6 @@ main {
   width: 120px;
   height: 120px;
 }
-.spinner {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 2px solid var(--line-2);
-  border-top-color: var(--accent);
-  animation: spin 0.9s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .toast {
   position: fixed;
   left: 50%;

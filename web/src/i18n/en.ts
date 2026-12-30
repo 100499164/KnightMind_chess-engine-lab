@@ -294,7 +294,6 @@ export const en: Dict = {
     live: 'Live',
     liveScore: 'Evaluation of the engine that moved last',
     greet: 'Say hi to KnightMind',
-    scrollCue: 'Scroll down to the engines',
     spec: ['Engines', 'Nodes per second, in the browser', 'Self-play positions for training', 'Tournament games', 'Chess libraries used'],
     specLabel: 'Technical sheet',
     enginesEyebrow: 'The engines',
@@ -402,8 +401,6 @@ export const en: Dict = {
   },
 
   charts: {
-    points: (pct: string) => `points · ${pct}%`,
-    ladderCaption: 'Relative Elo of each engine in the tournament',
     pieces: ['P', 'N', 'B', 'R', 'Q'],
     evoTitle: (from: number, to: number) => `Score against the classical evaluation by generation: from ${from}% to ${to}%`,
     evoRef: 'classical evaluation (50%)',

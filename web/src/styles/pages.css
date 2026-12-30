@@ -321,69 +321,6 @@
   text-align: left;
 }
 
-/* Escalera Elo */
-.ladder-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line-2);
-}
-.ladder-row {
-  display: grid;
-  grid-template-columns: minmax(150px, 220px) 150px minmax(120px, 1fr) 64px;
-  gap: var(--space-4);
-  align-items: center;
-  padding: 11px 0;
-  border-bottom: 1px solid var(--line);
-  outline: none;
-}
-.ladder-row:hover,
-.ladder-row:focus-visible {
-  background: linear-gradient(90deg, transparent, var(--surface) 20%, var(--surface) 80%, transparent);
-}
-.ladder-name {
-  font-size: 19px;
-  font-weight: 600;
-  color: var(--text);
-  text-decoration: none;
-}
-.ladder-name:hover {
-  color: var(--accent-2);
-}
-.ladder-family {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--engine-accent);
-}
-.ladder-track {
-  height: 12px;
-  display: block;
-}
-.ladder-track i {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  border-radius: 0 4px 4px 0;
-  transition: filter 0.15s;
-}
-.ladder-row:hover .ladder-track i,
-.ladder-row:focus-visible .ladder-track i {
-  filter: brightness(1.15);
-}
-.ladder-elo {
-  text-align: right;
-  font-size: 15px;
-  color: var(--text);
-}
-.ladder-note {
-  margin-top: 14px;
-  font-size: 13px;
-  color: var(--muted);
-  max-width: 70ch;
-}
-
 /* Curva de la evolución */
 .evo-svg {
   width: 100%;
@@ -447,20 +384,6 @@
   font-size: 13px;
   margin-bottom: var(--space-4);
 }
-@media (max-width: 760px) {
-  .ladder-row {
-    grid-template-columns: 1fr 56px;
-    gap: 6px 12px;
-  }
-  .ladder-family {
-    display: none;
-  }
-  .ladder-track {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-}
-
 /* ============================================================ Clasificación del torneo */
 /* Una tabla de verdad, como las clasificaciones de un libro de torneos: filetes finos y el color del motor
    solo en su barra de Elo */

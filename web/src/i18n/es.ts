@@ -309,7 +309,6 @@ export const es = {
     live: 'En directo',
     liveScore: 'Evaluación del último motor que ha jugado',
     greet: 'Saludar a KnightMind',
-    scrollCue: 'Bajar a los motores',
     spec: ['Motores', 'Nodos por segundo, en el navegador', 'Posiciones de autojuego para entrenar', 'Partidas de torneo', 'Librerías de ajedrez usadas'],
     specLabel: 'Ficha técnica',
     enginesEyebrow: 'Los motores',
@@ -417,8 +416,6 @@ export const es = {
   },
 
   charts: {
-    points: (pct: string) => `puntos · ${pct} %`,
-    ladderCaption: 'Elo relativo de cada motor en el torneo',
     pieces: ['P', 'C', 'A', 'T', 'D'],
     evoTitle: (from: number, to: number) => `Puntuación contra la evaluación clásica por generación: de ${from} % a ${to} %`,
     evoRef: 'evaluación clásica (50 %)',

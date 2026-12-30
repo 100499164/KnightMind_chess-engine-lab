@@ -2,7 +2,6 @@
 // SVG a mano, una sola serie por gráfica (color de acento), etiquetas directas, tooltip al pasar el
 // ratón o al enfocar con el teclado, y una tabla con los mismos datos para quien no vea la gráfica.
 import { fmt, t } from '../i18n';
-import { metaFor } from '../engine/meta';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -63,71 +62,6 @@ function table(caption: string, head: string[], rows: string[][]): HTMLDetailsEl
   }
   d.append(s, tbl);
   return d;
-}
-
-// ------------------------------------------------------------------ Escalera Elo
-
-export interface LadderEntry {
-  id: string;
-  name: string;
-  elo: number;
-  points: number;
-  games: number;
-}
-
-/** Barras horizontales ordenadas de más fuerte a más débil, con su Elo escrito al final. */
-export function renderLadder(host: HTMLElement, entries: LadderEntry[]) {
-  host.classList.add('chart', 'ladder');
-  const sorted = [...entries].sort((a, b) => b.elo - a.elo);
-  const max = Math.max(...sorted.map((e) => e.elo), 1);
-  const list = document.createElement('ol');
-  list.className = 'ladder-list';
-  const tip = tooltip(host);
-  sorted.forEach((e, i) => {
-    const li = document.createElement('li');
-    li.className = 'ladder-row';
-    li.tabIndex = 0;
-    li.style.setProperty('--engine-accent', metaFor(e.id).accent);
-    li.style.setProperty('--i', String(i));
-    const name = document.createElement('a');
-    name.className = 'ladder-name display';
-    name.href = `#/motores/${e.id}`;
-    name.textContent = e.name;
-    const family = document.createElement('span');
-    family.className = 'ladder-family';
-    family.textContent = metaFor(e.id).family;
-    const track = document.createElement('span');
-    track.className = 'ladder-track';
-    const bar = document.createElement('i');
-    bar.style.width = `${Math.max(0.6, (e.elo / max) * 100)}%`;
-    track.appendChild(bar);
-    const value = document.createElement('span');
-    value.className = 'ladder-elo num';
-    value.textContent = String(e.elo);
-    li.append(name, family, track, value);
-    const show = () => {
-      const r = li.getBoundingClientRect();
-      const h = host.getBoundingClientRect();
-      const pct = e.games ? fmt((e.points / e.games) * 100, 1) : '0';
-      tip.show(r.left - h.left + r.width * 0.62, r.top - h.top, [
-        [`${e.elo} Elo`, e.name],
-        [`${fmt(e.points, e.points % 1 ? 1 : 0)} / ${e.games}`, t.charts.points(pct)],
-      ]);
-    };
-    li.addEventListener('pointerenter', show);
-    li.addEventListener('focus', show);
-    li.addEventListener('pointerleave', () => tip.hide());
-    li.addEventListener('blur', () => tip.hide());
-    list.appendChild(li);
-  });
-  host.appendChild(list);
-  host.appendChild(
-    table(
-      t.charts.ladderCaption,
-      [t.common.engine, 'Elo', t.common.points, t.common.games],
-      sorted.map((e) => [e.name, String(e.elo), fmt(e.points, e.points % 1 ? 1 : 0), String(e.games)]),
-    ),
-  );
 }
 
 // ------------------------------------------------------------------ Curva de la evolución
