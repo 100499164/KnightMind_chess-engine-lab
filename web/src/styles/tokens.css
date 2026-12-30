@@ -1,4 +1,5 @@
-/* Sistema de diseño KnightMind: azul noche y cian. Titulares Sora, texto Inter, cifras mono. */
+/* Sistema de diseño KnightMind: azul noche y cian. Titulares en serifa (Newsreader), interfaz Inter y Sora,
+   cifras y notación mono. */
 :root {
   color-scheme: dark;
 
@@ -28,6 +29,7 @@
 
   /* Tipografía */
   --display: 'Sora Variable', 'Segoe UI', system-ui, sans-serif;
+  --serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
   --sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --mono: 'JetBrains Mono Variable', 'Cascadia Code', Consolas, monospace;
   --fs-hero: clamp(42px, 6vw, 88px);
@@ -47,9 +49,9 @@
   --space-7: 48px;
   --space-8: 72px;
   --space-9: 112px;
-  --r-sm: 8px;
-  --r: 12px;
-  --r-lg: 18px;
+  --r-sm: 5px;
+  --r: 6px;
+  --r-lg: 8px;
   --content: 1240px;
   --nav-h: 64px;
 

@@ -61,17 +61,16 @@ h4 {
 }
 
 .display {
-  font-family: var(--display);
-  font-weight: 640;
-  letter-spacing: -0.035em;
+  font-family: var(--serif);
+  font-weight: 560;
+  letter-spacing: -0.012em;
 }
+/* El énfasis de un titular es cursiva, como en un libro: sin degradados */
 .display em,
 em.display {
-  font-style: normal;
-  background: var(--grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-style: italic;
+  font-weight: 420;
+  color: inherit;
 }
 
 p {
@@ -89,20 +88,21 @@ a {
 
 .eyebrow {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 10px;
-  font-family: var(--mono);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--accent);
+  font-family: var(--serif);
+  font-size: 16px;
+  font-variant: small-caps;
+  text-transform: lowercase;
+  letter-spacing: 0.06em;
+  color: var(--text-2);
 }
 .eyebrow::before {
   content: '';
+  align-self: center;
   width: 24px;
   height: 1px;
-  background: currentColor;
-  opacity: 0.6;
+  background: var(--line-3);
 }
 
 .num {
@@ -154,16 +154,14 @@ button {
   cursor: default;
 }
 .btn.primary {
-  background: linear-gradient(135deg, #7df3ff, #22d3ee 45%, #2aa4ff);
+  background: var(--accent);
   border-color: transparent;
   color: var(--accent-ink);
-  font-weight: 650;
-  box-shadow: 0 6px 22px -10px rgba(34, 211, 238, 0.7);
+  font-weight: 620;
 }
 .btn.primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #a5f7ff, #4fe0f5 45%, #4cb4ff);
+  background: var(--accent-2);
   border-color: transparent;
-  box-shadow: 0 10px 30px -8px rgba(34, 211, 238, 0.8);
 }
 .btn.ghost {
   border-color: transparent;
