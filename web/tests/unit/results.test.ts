@@ -7,10 +7,10 @@ describe('tournament results', () => {
     expect(eloOf('does-not-exist')).toBe(-1);
   });
 
-  it('sorts engines from weakest to strongest', () => {
+  it('sorts engines from strongest to weakest', () => {
     const ids = byStrength(RESULTS.engines, (e) => e.id).map((e) => e.id);
-    expect(ids[0]).toBe('random');
-    expect(eloOf(ids[ids.length - 1])).toBe(MAX_ELO);
+    expect(eloOf(ids[0])).toBe(MAX_ELO);
+    expect(ids[ids.length - 1]).toBe('random');
   });
 
   it('returns pair results from either side', () => {

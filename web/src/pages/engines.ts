@@ -1,6 +1,6 @@
 // Índice de motores (#/motores) y ficha de cada uno (#/motores/:id).
 import { fmt, t } from '../i18n';
-import { ENGINE_CONTENT, contentFor, type EngineContent } from '../data/engines';
+import { ENGINE_CONTENT, RANKED, contentFor, rankOf, type EngineContent } from '../data/engines';
 import { explainerSection } from '../explainers/studio';
 import evolution from '../data/evolution.json';
 import { MAX_ELO, RESULTS, resultFor } from '../data/results';
@@ -34,13 +34,14 @@ export function renderEnginePage(root: HTMLElement, id: string): boolean {
   const prev = ENGINE_CONTENT[i - 1];
   const next = ENGINE_CONTENT[i + 1];
   const diagram = DIAGRAMS[id];
+  const rank = rankOf(id);
   const caption = t.engines.diagrams[id] ?? '';
   root.innerHTML = `
     <article class="engine-page" style="--engine-accent:${m.accent}">
       <header class="engine-hero container">
         <div class="engine-hero-text">
           <a class="crumb" href="#/motores">${t.engines.all}</a>
-          <span class="engine-family"><abbr title="${t.engines.standings.rankTitle}">${t.engines.standings.rank}</abbr> ${i + 1} · ${m.family}</span>
+          <span class="engine-family">${rank ? `<abbr title="${t.engines.standings.rankTitle}">${t.engines.standings.rank}</abbr> ${rank} · ` : ''}${m.family}</span>
           <h1 class="engine-title display">${e.name}</h1>
           <p class="engine-tagline">${e.tagline}</p>
           <div class="hero-actions">
@@ -55,7 +56,7 @@ export function renderEnginePage(root: HTMLElement, id: string): boolean {
         <div class="engine-prose">
           ${e.body.map((p) => `<p>${p}</p>`).join('')}
           <figure class="algo" aria-labelledby="algo-title">
-            <figcaption id="algo-title" class="algo-head"><b>${t.engines.algorithmLabel} ${i + 1}</b> ${t.engines.algorithm(e.name)}</figcaption>
+            <figcaption id="algo-title" class="algo-head"><b>${t.engines.algorithmLabel}${rank ? ` ${rank}` : ''}</b> ${t.engines.algorithm(e.name)}</figcaption>
             ${pseudoHtml(e.pseudo)}
           </figure>
           ${id === 'evolved' ? `<figure class="engine-figure"><h2>${t.engines.evoTitle}</h2>
@@ -97,25 +98,21 @@ function pagerLink(e: EngineContent, label: string, cls: string): string {
  * con una barra fina del color del motor. Toda la fila lleva a la ficha.
  */
 export function standingsTable(): string {
-  const sorted = [...RESULTS.engines].sort((a, b) => b.elo - a.elo);
-  const rows = sorted
-    .map((r, i) => {
-      const e = contentFor(r.id);
-      if (!e) return '';
-      const m = metaFor(r.id);
-      const d = DIAGRAMS[r.id];
-      const caption = t.engines.diagrams[r.id] ?? '';
-      const points = r.points % 1 ? fmt(r.points, 1) : String(r.points);
-      return `<tr style="--engine-accent:${m.accent}; --elo:${Math.max(0.8, (r.elo / MAX_ELO) * 100).toFixed(1)}%">
-          <td class="st-rank">${i + 1}</td>
-          <td class="st-diagram">${d ? diagramSvg(d.fen, d.arrows, `${e.name}: ${caption}`) : ''}</td>
-          <th scope="row" class="st-engine"><a class="st-name display" href="#/motores/${r.id}">${e.name}</a><span class="st-idea">${e.tagline}</span>${caption ? `<span class="st-move">${caption}</span>` : ''}</th>
-          <td class="st-family">${m.family}</td>
-          <td class="st-points num">${points}<small>/${r.games}</small></td>
-          <td class="st-elo num"><span class="st-bar" aria-hidden="true"><i></i></span>${r.elo}</td>
-        </tr>`;
-    })
-    .join('');
+  const rows = RANKED.map((e, i) => {
+    const r = resultFor(e.id)!;
+    const m = metaFor(r.id);
+    const d = DIAGRAMS[r.id];
+    const caption = t.engines.diagrams[r.id] ?? '';
+    const points = r.points % 1 ? fmt(r.points, 1) : String(r.points);
+    return `<tr style="--engine-accent:${m.accent}; --elo:${Math.max(0.8, (r.elo / MAX_ELO) * 100).toFixed(1)}%">
+        <td class="st-rank">${i + 1}</td>
+        <td class="st-diagram">${d ? diagramSvg(d.fen, d.arrows, `${e.name}: ${caption}`) : ''}</td>
+        <th scope="row" class="st-engine"><a class="st-name display" href="#/motores/${r.id}">${e.name}</a><span class="st-idea">${e.tagline}</span>${caption ? `<span class="st-move">${caption}</span>` : ''}</th>
+        <td class="st-family">${m.family}</td>
+        <td class="st-points num">${points}<small>/${r.games}</small></td>
+        <td class="st-elo num"><span class="st-bar" aria-hidden="true"><i></i></span>${r.elo}</td>
+      </tr>`;
+  }).join('');
   const s = t.engines.standings;
   return `<table class="standings">
       <caption class="visually-hidden">${s.caption}</caption>

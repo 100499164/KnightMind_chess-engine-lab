@@ -36,6 +36,15 @@ const rank = (id: string) => {
 };
 ENGINE_CONTENT.sort((a, b) => rank(b.id) - rank(a.id));
 
+/** Motores que jugaron el torneo, en el orden de la web: su posición aquí es su puesto. */
+export const RANKED: EngineContent[] = ENGINE_CONTENT.filter((e) => eloOf(e.id) >= 0);
+
+/** Puesto en el torneo (1 = el más fuerte), el mismo en la lista, en la ficha y en su algoritmo; undefined si no lo jugó. */
+export function rankOf(id: string): number | undefined {
+  const i = RANKED.findIndex((e) => e.id === id);
+  return i < 0 ? undefined : i + 1;
+}
+
 export function contentFor(id: string): EngineContent | undefined {
   return ENGINE_CONTENT.find((e) => e.id === id);
 }
