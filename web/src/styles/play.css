@@ -55,16 +55,17 @@
   background: #0a0f1c;
 }
 .player-name {
-  font-family: var(--display);
-  font-size: 18px;
-  font-weight: 620;
-  letter-spacing: -0.025em;
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 540;
+  letter-spacing: -0.01em;
 }
 .player-family {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-family: var(--serif);
+  font-size: 14px;
+  font-variant: small-caps;
+  text-transform: lowercase;
+  letter-spacing: 0.05em;
   color: var(--player-accent);
 }
 .player-material {
@@ -132,35 +133,38 @@
 }
 
 /* ============================================================ Panel lateral */
+/* Columna lateral como la página de un libro: secciones separadas por filetes, sin tarjetas */
 .side {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 0;
   min-width: 0;
   position: sticky;
   top: calc(var(--nav-h) + 24px);
 }
 .panel {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  box-shadow: var(--shadow);
+  border-top: 1px solid var(--line-2);
+}
+.side > .panel:first-child,
+.side > [hidden]:first-child + .panel {
+  border-top: 0;
 }
 .panel-head {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  padding: 14px 18px 0;
+  align-items: baseline;
+  padding: 16px 0 0;
 }
 .panel-title {
-  font-family: var(--mono);
-  font-size: var(--fs-micro);
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  color: var(--muted);
+  font-family: var(--serif);
+  font-size: 15px;
+  font-variant: small-caps;
+  text-transform: lowercase;
+  letter-spacing: 0.05em;
+  color: var(--text-2);
 }
 .panel-body {
-  padding: 14px 18px 18px;
+  padding: 12px 0 22px;
 }
 
 .analysis-head {
@@ -171,20 +175,21 @@
   margin-bottom: 14px;
 }
 .analysis-score {
-  font-family: var(--display);
-  font-size: 44px;
-  font-weight: 640;
+  font-family: var(--serif);
+  font-size: 48px;
+  font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .analysis-score.mate {
   color: var(--accent-2);
 }
 .analysis-engine {
-  font-size: 12.5px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15px;
   color: var(--engine-accent);
-  font-weight: 560;
   text-align: right;
 }
 .stats {
@@ -207,10 +212,10 @@
   padding-left: 0;
 }
 .stats span {
-  font-size: 10px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 13.5px;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
 }
 .stats b {
   font-family: var(--mono);
@@ -224,11 +229,11 @@
 }
 .pv-label {
   display: block;
-  font-size: 10px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 13.5px;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 .pv-moves {
   font-family: var(--mono);
@@ -236,21 +241,23 @@
   word-spacing: 3px;
 }
 .analysis-empty {
+  font-family: var(--serif);
+  font-style: italic;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 15.5px;
 }
 
 /* Pestañas */
 .tabs {
   display: flex;
-  gap: 4px;
-  padding: 10px 12px 0;
+  gap: 22px;
+  padding: 10px 0 0;
   border-bottom: 1px solid var(--line);
 }
 .tab {
   border: 0;
   background: none;
-  padding: 8px 10px 10px;
+  padding: 8px 0 10px;
   color: var(--muted);
   font-size: 13.5px;
   font-weight: 520;
@@ -267,14 +274,14 @@
 .tab.active::after {
   content: '';
   position: absolute;
-  left: 10px;
-  right: 10px;
+  left: 0;
+  right: 0;
   bottom: -1px;
-  height: 1px;
+  height: 2px;
   background: var(--accent);
 }
 .tab-panel {
-  padding: 14px 18px 18px;
+  padding: 14px 0 18px;
 }
 
 #graph {
@@ -335,14 +342,15 @@
   grid-template-columns: 40px 1fr 1fr;
   align-items: center;
 }
-.move-row:nth-child(odd) {
-  background: rgba(255, 255, 255, 0.018);
+.move-row {
+  border-bottom: 1px solid var(--line);
 }
 .move-num {
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 12px;
-  padding-left: 6px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 14px;
+  padding-left: 2px;
 }
 .move {
   padding: 5px 8px;
@@ -354,8 +362,9 @@
   background: var(--surface-2);
 }
 .move.current {
-  background: var(--accent-soft);
   color: var(--accent-2);
+  box-shadow: inset 0 -2px var(--accent);
+  border-radius: 0;
 }
 .move.empty {
   cursor: default;
@@ -383,9 +392,9 @@
 }
 .engine-info-item b {
   display: block;
-  font-family: var(--display);
-  font-size: 19px;
-  font-weight: 620;
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 540;
   margin: 3px 0 5px;
 }
 .engine-info-item p {
@@ -434,18 +443,20 @@
   color: #fff;
 }
 .goal-panel {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
-  background: linear-gradient(180deg, var(--accent-soft), transparent 80%), var(--surface);
+  border-left: 2px solid var(--accent);
+  padding-left: 16px;
 }
 #goal b {
   display: block;
-  font-size: 22px;
-  font-weight: 620;
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 540;
   margin-bottom: 4px;
 }
 #goal p {
   color: var(--text-2);
-  font-size: 14px;
+  font-family: var(--serif);
+  font-size: 16px;
 }
 
 /* ============================================================ Diálogo de nueva partida */
@@ -613,32 +624,13 @@
   letter-spacing: 0;
   margin-left: 8px;
 }
-/* Controles segmentados de esta pantalla: opciones de texto, la elegida subrayada */
+/* En el diálogo las opciones van en una fila propia y algo más grandes */
 .setup .segmented {
   display: flex;
-  flex-wrap: wrap;
   gap: 4px 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
 }
 .setup .seg {
-  padding: 4px 0 6px;
-  border-radius: 0;
-  border-bottom: 2px solid transparent;
-  color: var(--muted);
   font-size: 15px;
-  font-weight: 500;
-  transition: color 0.15s, border-color 0.15s;
-}
-.setup .seg:hover {
-  color: var(--text);
-}
-.setup .seg.active {
-  background: none;
-  color: var(--text);
-  border-bottom-color: var(--accent);
 }
 .setup-actions {
   display: flex;
@@ -1524,43 +1516,26 @@
 }
 
 /* ============================================================ KnightMind comenta */
+/* Lo que dice la mascota va en serif junto a ella, sin bocadillo */
 .coach {
   display: grid;
-  grid-template-columns: 68px 1fr;
+  grid-template-columns: 48px 1fr;
   gap: 14px;
   align-items: center;
-  padding: 14px 16px 14px 12px;
-  background:
-    radial-gradient(240px 120px at 0% 50%, rgba(34, 211, 238, 0.1), transparent 70%),
-    var(--surface);
+  padding: 4px 0 18px;
 }
 .coach-mascot .mascot {
-  width: 68px;
-  height: 68px;
+  width: 48px;
+  height: 48px;
 }
 .coach-text {
   position: relative;
   margin: 0;
-  padding: 10px 14px;
-  min-height: 44px;
-  border-radius: 14px;
-  background: var(--surface-2);
-  border: 1px solid var(--line-2);
-  font-size: 14px;
-  line-height: 1.45;
-}
-.coach-text::before {
-  content: '';
-  position: absolute;
-  left: -7px;
-  top: 50%;
-  width: 12px;
-  height: 12px;
-  margin-top: -6px;
-  background: inherit;
-  border: inherit;
-  border-width: 0 0 1px 1px;
-  transform: rotate(45deg);
+  min-height: 1.4em;
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.4;
+  color: var(--text);
 }
 .coach-text.pop {
   animation: coach-pop 0.35s var(--spring);

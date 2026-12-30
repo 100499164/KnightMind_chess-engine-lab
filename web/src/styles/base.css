@@ -277,31 +277,29 @@ input[type='range'] {
 }
 
 /* Control segmentado */
+/* Controles segmentados: opciones de texto, la elegida subrayada (como las pestañas) */
 .segmented {
   display: inline-flex;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-sm);
-  padding: 3px;
-  gap: 2px;
-  background: var(--bg-2);
+  flex-wrap: wrap;
+  gap: 4px 22px;
 }
 .seg {
   border: 0;
+  border-bottom: 2px solid transparent;
   background: transparent;
-  padding: 7px 14px;
-  border-radius: 4px;
-  color: var(--text-2);
+  padding: 4px 0 6px;
+  color: var(--muted);
   cursor: pointer;
-  font-weight: 520;
-  font-size: 13.5px;
-  transition: background 0.15s, color 0.15s;
+  font-weight: 500;
+  font-size: 14px;
+  transition: color 0.15s, border-color 0.15s;
 }
 .seg:hover {
   color: var(--text);
 }
 .seg.active {
-  background: var(--surface-3);
   color: var(--text);
+  border-bottom-color: var(--accent);
 }
 
 /* ============================================================ Navegación del sitio */

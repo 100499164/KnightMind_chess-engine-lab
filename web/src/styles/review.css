@@ -8,16 +8,17 @@
 .review-input {
   display: grid;
   gap: 12px;
-  padding: 20px 22px;
+  padding: 18px 0 0;
   margin-bottom: var(--space-6);
   max-width: 980px;
 }
 .review-label {
-  font-family: var(--mono);
-  font-size: var(--fs-micro);
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  color: var(--muted);
+  font-family: var(--serif);
+  font-size: 15px;
+  font-variant: small-caps;
+  text-transform: lowercase;
+  letter-spacing: 0.05em;
+  color: var(--text-2);
 }
 .review-input textarea {
   width: 100%;
@@ -56,7 +57,9 @@
 }
 .review-note {
   color: var(--muted);
-  font-size: 13px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 14.5px;
 }
 
 /* Clases de jugada: el color identifica la clase, y siempre va con su signo y su nombre */
@@ -136,23 +139,23 @@
 /* La mascota comenta la jugada seleccionada */
 .review-coach {
   display: grid;
-  grid-template-columns: 86px 1fr;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
+  grid-template-columns: 56px 1fr;
+  align-items: start;
+  gap: 16px;
+  padding: 4px 0 20px;
 }
 .review-mascot .mascot {
-  width: 86px;
-  height: 86px;
+  width: 56px;
+  height: 56px;
 }
 .review-class {
   display: flex;
   gap: 8px;
   align-items: center;
   margin-bottom: 4px;
-  font-family: var(--display);
-  font-size: 17px;
-  font-weight: 650;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 540;
 }
 .review-class .cls-icon {
   width: 22px;
@@ -160,8 +163,9 @@
 }
 .review-comment {
   color: var(--text-2);
-  font-size: 14px;
-  line-height: 1.5;
+  font-family: var(--serif);
+  font-size: 16.5px;
+  line-height: 1.45;
 }
 
 .progress-row {
@@ -174,15 +178,15 @@
   margin-bottom: 10px;
 }
 .progress {
-  height: 4px;
-  border-radius: 2px;
+  height: 2px;
+  border-radius: 0;
   background: var(--surface-3);
   overflow: hidden;
 }
 .progress i {
   display: block;
   height: 100%;
-  background: var(--grad);
+  background: var(--accent);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.25s var(--ease);
@@ -212,10 +216,11 @@
 }
 .summary-acc {
   justify-self: end;
-  font-family: var(--display);
-  font-size: 28px;
-  font-weight: 680;
-  letter-spacing: -0.03em;
+  font-family: var(--serif);
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .summary-count {
   justify-self: end;
