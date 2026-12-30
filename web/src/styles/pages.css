@@ -44,6 +44,9 @@
   letter-spacing: 0.06em;
   color: var(--text-2);
 }
+.engine-hero .engine-family abbr {
+  text-decoration: none;
+}
 .engine-title {
   font-size: clamp(56px, 9vw, 128px);
   font-weight: 540;

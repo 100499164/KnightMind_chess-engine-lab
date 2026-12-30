@@ -40,9 +40,9 @@ export function eloOf(id: string): number {
 
 export const MAX_ELO = Math.max(...RESULTS.engines.map((e) => e.elo));
 
-/** Ordena de más débil a más fuerte según el torneo. */
+/** Ordena de más fuerte a más débil según el torneo, el mismo orden que la lista de motores. */
 export function byStrength<T>(items: T[], id: (t: T) => string): T[] {
-  return [...items].sort((x, y) => eloOf(id(x)) - eloOf(id(y)));
+  return [...items].sort((x, y) => eloOf(id(y)) - eloOf(id(x)));
 }
 
 export function pairResult(a: string, b: string): PairResult | undefined {

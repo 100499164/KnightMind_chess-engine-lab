@@ -27,7 +27,7 @@ export class Rules {
     return new Rules(await loadModule());
   }
 
-  /** Motores disponibles, de más débil a más fuerte (el mismo orden que el registro en C++). */
+  /** Motores disponibles en el orden de la web: de más fuerte a más débil según el torneo. */
   engines(): EngineDescriptor[] {
     return ENGINE_CONTENT.map((e) => ({ id: e.id, name: e.name, description: e.tagline }));
   }

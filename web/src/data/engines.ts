@@ -28,12 +28,13 @@ export interface EngineContent {
 const CONTENT: Record<Lang, EngineContent[]> = { es: ENGINES_ES, en: ENGINES_EN };
 export const ENGINE_CONTENT: EngineContent[] = [...CONTENT[lang]];
 
-// De más débil a más fuerte según el torneo; los que no lo jugaron, al final en su orden
+// Un único orden en toda la web, el del torneo: de más fuerte a más débil (el n.º 1 es el mismo en la lista,
+// en su ficha y al elegir rival). Los que no lo jugaron, al final en su orden
 const rank = (id: string) => {
   const e = eloOf(id);
-  return e < 0 ? Number.MAX_SAFE_INTEGER : e;
+  return e < 0 ? Number.MIN_SAFE_INTEGER : e;
 };
-ENGINE_CONTENT.sort((a, b) => rank(a.id) - rank(b.id));
+ENGINE_CONTENT.sort((a, b) => rank(b.id) - rank(a.id));
 
 export function contentFor(id: string): EngineContent | undefined {
   return ENGINE_CONTENT.find((e) => e.id === id);
