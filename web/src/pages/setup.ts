@@ -107,7 +107,7 @@ export class SetupDialog {
     return `
       <form method="dialog" class="setup-form">
         <aside class="setup-aside">
-          <h2><span class="setup-mascot">${mascotSvg({ mood: 'focus' })}</span>${t.setup.title}</h2>
+          <h2 tabindex="-1" autofocus><span class="setup-mascot">${mascotSvg({ mood: 'focus' })}</span>${t.setup.title}</h2>
           <ol class="steps">${STEPS.map((s, i) => `<li><button type="button" data-step="${i}"><span class="num">${i + 1}</span>${s}</button></li>`).join('')}</ol>
           <div class="setup-summary" id="setup-summary"></div>
         </aside>

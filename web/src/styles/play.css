@@ -469,26 +469,31 @@
   grid-template-columns: 260px minmax(0, 1fr);
   height: min(720px, calc(100vh - 34px));
 }
+/* Nueva partida con la misma gramática que el resto de la web: titulares en serif, etiquetas en versalitas,
+   opciones de texto subrayadas y filetes en lugar de tarjetas */
 .setup-aside {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   padding: 30px 26px;
-  background: var(--bg-2);
   border-right: 1px solid var(--line);
 }
 .setup h2 {
   display: grid;
   gap: 10px;
-  font-family: var(--display);
-  font-size: 30px;
-  font-weight: 700;
-  letter-spacing: -0.035em;
+  font-family: var(--serif);
+  font-size: 34px;
+  font-weight: 540;
+  letter-spacing: -0.02em;
   line-height: 1.05;
 }
+/* Al abrir, el foco empieza en el título (no en el primer paso, que mostraría el anillo de foco) */
+.setup h2:focus {
+  outline: none;
+}
 .setup-mascot .mascot {
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   margin-left: -6px;
 }
 .steps {
@@ -496,43 +501,55 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 2px;
+  gap: 0;
+  border-top: 1px solid var(--line);
 }
 .steps button {
+  position: relative;
   width: 100%;
   display: flex;
-  align-items: center;
-  gap: 12px;
+  align-items: baseline;
+  gap: 10px;
   border: 0;
+  border-bottom: 1px solid var(--line);
   background: none;
-  padding: 9px 10px;
-  border-radius: var(--r-sm);
-  color: var(--text-2);
-  font-size: 14px;
+  padding: 11px 0 11px 14px;
+  color: var(--muted);
+  font-size: 14.5px;
   cursor: pointer;
   text-align: left;
-  transition: background 0.15s, color 0.15s;
+  transition: color 0.15s;
+}
+.steps button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background: transparent;
+  transition: background 0.15s;
 }
 .steps button .num {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1px solid var(--line-2);
-  font-size: 11px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 17px;
+  color: var(--muted);
+}
+.steps button .num::after {
+  content: '.';
 }
 .steps button:hover {
   color: var(--text);
 }
 .steps button.active {
-  background: var(--surface-2);
   color: var(--text);
 }
-.steps button.active .num {
+.steps button.active::before {
   background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+}
+.steps button.active .num {
+  color: var(--accent);
 }
 .setup-summary {
   margin-top: auto;
@@ -545,14 +562,13 @@
   gap: 12px;
 }
 .setup-summary dt {
-  font-family: var(--mono);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 14px;
   color: var(--muted);
 }
 .setup-summary dd {
-  margin: 2px 0 0;
+  margin: 0;
   font-size: 13.5px;
   color: var(--text);
   line-height: 1.4;
@@ -568,18 +584,52 @@
   padding: 30px 32px 10px;
 }
 .setup h3 {
-  font-family: var(--mono);
-  font-size: var(--fs-micro);
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  color: var(--muted);
-  margin: 26px 0 12px;
-  font-weight: 500;
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 400;
+  font-variant: small-caps;
+  text-transform: lowercase;
+  letter-spacing: 0.05em;
+  color: var(--text-2);
+  margin: 28px 0 10px;
+}
+.setup-step > h3:first-child {
+  margin-top: 0;
 }
 .setup h3 .num {
-  color: var(--text-2);
+  font-family: var(--mono);
+  font-variant: normal;
+  font-size: 13px;
+  color: var(--text);
   letter-spacing: 0;
-  margin-left: 6px;
+  margin-left: 8px;
+}
+/* Controles segmentados de esta pantalla: opciones de texto, la elegida subrayada */
+.setup .segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.setup .seg {
+  padding: 4px 0 6px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+  transition: color 0.15s, border-color 0.15s;
+}
+.setup .seg:hover {
+  color: var(--text);
+}
+.setup .seg.active {
+  background: none;
+  color: var(--text);
+  border-bottom-color: var(--accent);
 }
 .setup-actions {
   display: flex;
@@ -594,68 +644,96 @@
 }
 .setup-note {
   margin-top: 18px;
-  font-size: 13px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15px;
   color: var(--muted);
 }
 
+/* Rivales: la lista del catálogo de motores, en dos columnas con filetes; el elegido lleva el filete
+   lateral y el nombre en su color */
 .engine-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
+  border-top: 1px solid var(--line-2);
 }
 .engine-card {
   --engine-accent: var(--accent);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: baseline;
   text-align: left;
-  padding: 14px 16px;
-  border-radius: var(--r);
-  border: 1px solid var(--line);
-  background: var(--bg-2);
+  padding: 12px 0 12px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--text);
   cursor: pointer;
-  transition: border-color 0.18s var(--ease), background 0.18s, transform 0.18s var(--ease);
+  transition: background 0.15s;
+}
+.engine-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 2px;
+  background: transparent;
+  transition: background 0.15s;
 }
 .engine-card:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--engine-accent) 55%, var(--line));
+  background: rgba(255, 255, 255, 0.025);
 }
-.engine-card.active {
-  border-color: var(--engine-accent);
-  background: color-mix(in srgb, var(--engine-accent) 8%, var(--bg-2));
+.engine-card.active::before {
+  background: var(--engine-accent);
+}
+.engine-card .engine-family {
+  grid-column: 1 / -1;
+  font-family: var(--serif);
+  font-size: 13.5px;
+  font-variant: small-caps;
+  text-transform: lowercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
 }
 .engine-name {
-  font-family: var(--display);
-  font-size: 20px;
-  font-weight: 620;
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 540;
   letter-spacing: -0.01em;
 }
+.engine-card.active .engine-name {
+  color: var(--engine-accent);
+}
 .engine-desc {
+  grid-column: 1 / -1;
+  margin-top: 2px;
   font-size: 12.5px;
   color: var(--text-2);
   line-height: 1.5;
-  flex: 1;
 }
 .strength {
+  grid-column: 2;
+  grid-row: 2;
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 8px;
-  font-size: 11px;
-  color: var(--muted);
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-2);
 }
 .strength-bar {
-  flex: 1;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--surface-3);
+  width: 56px;
+  height: 2px;
+  background: var(--line-2);
   overflow: hidden;
 }
 .strength-bar i {
   display: block;
   height: 100%;
   background: var(--engine-accent);
-  border-radius: 0 2px 2px 0;
 }
 .eve-grid {
   display: grid;
@@ -673,45 +751,52 @@
   color: var(--text-2);
 }
 .vs {
-  font-family: var(--display);
-  font-style: normal;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 17px;
   color: var(--muted);
   padding-bottom: 9px;
 }
 
-/* Opciones en tarjetas (reloj) */
+/* Relojes: columnas separadas por filetes, como una tabla de horarios; el elegido subrayado */
 .choices {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--line-2);
 }
 .choice {
   display: grid;
   gap: 2px;
   text-align: left;
-  padding: 14px 16px;
-  border-radius: var(--r);
-  border: 1px solid var(--line);
-  background: var(--bg-2);
+  padding: 14px 16px 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--text-2);
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: color 0.15s;
 }
 .choice b {
-  font-family: var(--display);
-  font-size: 19px;
-  font-weight: 620;
+  justify-self: start;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 540;
+  border-bottom: 2px solid transparent;
+  transition: border-color 0.15s;
 }
 .choice span {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--muted);
 }
 .choice:hover {
-  border-color: var(--line-2);
+  color: var(--text);
 }
 .choice.active {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 8%, var(--bg-2));
+  color: var(--text);
+}
+.choice.active b {
+  border-bottom-color: var(--accent);
 }
 .custom-clock {
   display: grid;
@@ -748,16 +833,19 @@
   display: grid;
   gap: 3px;
   text-align: left;
-  padding: 12px 14px;
-  border-radius: var(--r);
-  border: 1px solid var(--line);
-  background: var(--bg-2);
+  padding: 10px 0 10px 14px;
+  border: 0;
+  border-left: 2px solid var(--line-2);
+  background: none;
+  color: var(--text-2);
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s, color 0.15s;
 }
 .training-item b {
-  font-weight: 560;
-  font-size: 14px;
+  font-family: var(--serif);
+  font-weight: 540;
+  font-size: 17px;
+  color: var(--text);
 }
 .training-item span {
   font-size: 12.5px;
@@ -765,11 +853,10 @@
   line-height: 1.4;
 }
 .training-item:hover {
-  border-color: var(--line-2);
+  border-left-color: var(--line-3);
 }
 .training-item.active {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 8%, var(--bg-2));
+  border-left-color: var(--accent);
 }
 .c960 {
   display: flex;
@@ -839,14 +926,27 @@
   .steps {
     grid-template-columns: repeat(4, auto);
     justify-content: start;
+    gap: 18px;
+    border-top: 0;
   }
   .steps button {
     font-size: 0;
     gap: 0;
-    padding: 6px;
+    padding: 4px 0;
+    border-bottom: 2px solid transparent;
+  }
+  .steps button::before {
+    display: none;
+  }
+  .steps button.active {
+    border-bottom-color: var(--accent);
   }
   .steps button .num {
-    font-size: 11px;
+    font-size: 18px;
+  }
+  .engine-cards,
+  .choices {
+    grid-template-columns: 1fr;
   }
   .setup-summary {
     display: none;
