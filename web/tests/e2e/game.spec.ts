@@ -58,3 +58,12 @@ test('training positions show their goal', async ({ page }) => {
   await expect(page.locator('#goal-panel')).toBeVisible();
   await expect(page.locator('#goal-panel')).toContainText(/mate/i);
 });
+
+test('cancelling the first new game dialog goes back instead of starting a game', async ({ page }) => {
+  await page.goto('#/motores');
+  await page.locator('.standings:visible').first().waitFor();
+  await page.evaluate(() => (location.hash = '#/jugar'));
+  await expect(page.locator('#setup[open]')).toBeVisible({ timeout: 20_000 });
+  await page.locator('#setup-cancel').click();
+  await expect(page).toHaveURL(/#\/motores$/);
+});

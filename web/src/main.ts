@@ -72,6 +72,10 @@ function setupTheme() {
 // ------------------------------------------------------------------ Vista de juego (carga diferida)
 
 let playReady: Promise<(opts?: SetupOptions) => void> | null = null;
+// Hasta que el usuario empieza su primera partida, la de fondo es solo decorado: cancelar el diálogo
+// vuelve a la página anterior en vez de dejarla a la vista como si la hubiera elegido
+let gameStarted = false;
+let backHash = '#/';
 
 function ensurePlay() {
   playReady ??= (async () => {
@@ -93,8 +97,12 @@ function ensurePlay() {
         resolveFen,
         (config) => {
           if (!app.newGame(config)) toast(t.play.invalidFen);
+          else gameStarted = true;
         },
         (n) => scratch.chess960Fen(n),
+        () => {
+          if (!gameStarted) navigate(backHash);
+        },
       );
       $('#btn-new').addEventListener('click', () => setup.open());
       $('#gameover-new').addEventListener('click', () => setup.open());
@@ -151,7 +159,6 @@ function main() {
   const reviewPage = new ReviewPage($('#view-review'), () => Rules.create());
   const puzzlesPage = new PuzzlesPage($('#view-puzzles'), () => Rules.create());
   let explainer: Explainer | null = null;
-  let firstPlay = true;
   let firstRoute = true;
   // La presentación sale al entrar por la portada, una vez por sesión, y se puede repetir desde el pie
   document.getElementById('replay-intro')?.addEventListener('click', () => {
@@ -161,6 +168,7 @@ function main() {
 
   onRouteChange(async (route: Route) => {
     document.querySelectorAll<HTMLElement>('main > .view').forEach((v) => (v.hidden = v.dataset.view !== route.view));
+    if (route.view !== 'play') backHash = location.hash || '#/';
     const navKey = route.view === 'engine' ? 'engines' : route.view;
     document.querySelectorAll<HTMLElement>('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === navKey));
     if (route.view !== 'home') landing.leave();
@@ -211,8 +219,7 @@ function main() {
         if (p.get('modo') === 'eve') open({ mode: 'eve', white: p.get('blancas') ?? undefined });
         else if (p.get('modo') === 'ciegas') open({ mode: 'blind', rival: p.get('rival') ?? undefined });
         else if (p.get('rival')) open({ mode: 'hve', rival: p.get('rival')! });
-        else if (firstPlay) open();
-        firstPlay = false;
+        else if (!gameStarted) open();
         // Limpia los parámetros para que recargar no vuelva a abrir el diálogo
         if ([...p.keys()].length) history.replaceState(null, '', '#/jugar');
         break;

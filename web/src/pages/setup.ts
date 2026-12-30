@@ -54,6 +54,8 @@ export class SetupDialog {
     private readonly resolveFen: (p: TrainingPosition) => string | null,
     private readonly onStart: (config: GameConfig) => void,
     private readonly chess960Fen: (n: number) => string,
+    /** Se llama al cerrar sin empezar (Cancelar o Escape). */
+    private readonly onCancel: () => void = () => {},
   ) {
     this.dialog = document.querySelector<HTMLDialogElement>('#setup')!;
     this.dialog.innerHTML = this.template();
@@ -279,7 +281,12 @@ export class SetupDialog {
       this.renderSummary();
       this.q('#movetime-label').textContent = `${fmt(this.settings.movetimeMs / 1000, 1)} s`;
     });
-    this.q('#setup-cancel').addEventListener('click', () => d.close());
+    this.q('#setup-cancel').addEventListener('click', () => {
+      d.close();
+      this.onCancel();
+    });
+    // Escape cierra el diálogo nativo: cuenta como cancelar
+    d.addEventListener('cancel', () => this.onCancel());
     this.q('#setup-back').addEventListener('click', () => this.go(-1));
     this.q('#setup-next').addEventListener('click', () => this.go(1));
     this.q('#n960-random').addEventListener('click', () => {
