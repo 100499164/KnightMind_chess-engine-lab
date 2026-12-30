@@ -169,7 +169,7 @@ export class Explainer {
           </div>
           <p class="explainer-hint">${t.explain.hint}</p>
         </div>
-        <div class="studio-script panel" tabindex="-1">
+        <div class="studio-script" tabindex="-1">
           <div class="studio-steps" role="tablist" aria-label="${t.explain.stepsLabel}">${steps}</div>
           <div class="studio-narration">
             ${mascotSvg({ mood: 'think', className: 'studio-mascot', compact: true })}
