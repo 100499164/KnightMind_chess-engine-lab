@@ -1,9 +1,12 @@
 // Diálogo de nueva partida en cuatro pasos: modo y rival, tiempo, ayudas y posición inicial.
 import { fmt, t } from '../i18n';
 import { mascotSvg } from '../brand/mascot';
-import { contentFor } from '../data/engines';
+import { rankOf } from '../data/engines';
+import { aidsPreview, clockDial, colorIcon, positionPreview, rivalShowcase } from '../ui/setup-visuals';
+import { diagramSvg } from '../ui/diagram';
+import { DIAGRAMS } from '../data/diagrams';
 import { TRAINING_POSITIONS, type TrainingPosition } from '../data/positions';
-import { MAX_ELO, byStrength, eloOf } from '../data/results';
+import { byStrength, eloOf } from '../data/results';
 import { metaFor } from '../engine/meta';
 import { START_FEN } from '../engine/rules';
 import type { EngineDescriptor } from '../engine/types';
@@ -74,24 +77,20 @@ export class SetupDialog {
   // ------------------------------------------------------------------ Plantilla
 
   private template(): string {
+    // Lista compacta de rivales; el elegido se muestra en grande al lado (#rival-show)
     const cards = byStrength(this.engines, (e) => e.id)
       .map((e) => {
-        const m = metaFor(e.id);
         const elo = eloOf(e.id);
-        return `<button type="button" class="engine-card" data-engine="${e.id}" style="--engine-accent:${m.accent}">
-            <span class="engine-family">${m.family}</span>
+        return `<button type="button" class="engine-card" data-engine="${e.id}" style="--engine-accent:${metaFor(e.id).accent}">
+            <span class="ec-rank">${rankOf(e.id) ?? ''}</span>
             <span class="engine-name">${e.name}</span>
-            <span class="engine-desc">${contentFor(e.id)?.tagline ?? e.description}</span>
-            <span class="strength" title="${t.setup.strengthTitle}">
-              <span class="strength-bar"><i style="width:${elo > 0 ? Math.max(3, (elo / MAX_ELO) * 100) : 3}%"></i></span>
-              <span class="num">${elo >= 0 ? `${elo} Elo` : '—'}</span>
-            </span>
+            <span class="ec-elo num" title="${t.setup.strengthTitle}">${elo >= 0 ? elo : '—'}</span>
           </button>`;
       })
       .join('');
     const options = this.engines.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
     const clocks = CLOCK_PRESETS.map(
-      (p) => `<button type="button" class="choice" data-clock="${p.id}"><b>${p.label}</b><span>${p.detail}</span></button>`,
+      (p) => `<button type="button" class="choice" data-clock="${p.id}">${clockDial(p)}<b>${p.label}</b><span>${p.detail}</span></button>`,
     ).join('');
     const aids = (Object.keys(AID_LABELS) as (keyof Aids)[])
       .map((k) => `<label class="switch"><span>${AID_LABELS[k]}</span><input type="checkbox" data-aid="${k}" /></label>`)
@@ -133,12 +132,15 @@ export class SetupDialog {
             </div>
             <div data-mode-panel="hve blind">
               <h3>${t.setup.chooseRival}</h3>
-              <div class="engine-cards">${cards}</div>
+              <div class="rival-pick">
+                <div class="engine-cards">${cards}</div>
+                <div class="rival-show" id="rival-show" aria-live="polite"></div>
+              </div>
               <h3>${t.setup.playAs}</h3>
-              <div class="segmented" id="color-choice">
-                <button type="button" class="seg" data-color="white">${t.common.white}</button>
-                <button type="button" class="seg" data-color="random">${t.setup.random}</button>
-                <button type="button" class="seg" data-color="black">${t.common.black}</button>
+              <div class="color-choice" id="color-choice">
+                <button type="button" class="color-btn" data-color="white">${colorIcon('white')}<span>${t.common.white}</span></button>
+                <button type="button" class="color-btn" data-color="random">${colorIcon('random')}<span>${t.setup.random}</span></button>
+                <button type="button" class="color-btn" data-color="black">${colorIcon('black')}<span>${t.common.black}</span></button>
               </div>
             </div>
             <div data-mode-panel="eve">
@@ -146,6 +148,9 @@ export class SetupDialog {
                 <label>${t.common.white}<select id="eve-white">${options}</select></label>
                 <span class="vs">${t.common.vs}</span>
                 <label>${t.common.black}<select id="eve-black">${options}</select></label>
+                <div class="eve-show" id="eve-show-white"></div>
+                <span></span>
+                <div class="eve-show" id="eve-show-black"></div>
               </div>
             </div>
           </section>
@@ -165,6 +170,7 @@ export class SetupDialog {
           </section>
 
           <section class="setup-step" data-panel-step="2">
+            <div class="aids-layout"><div>
             <h3>${t.setup.profile}</h3>
             <div class="segmented">
               <button type="button" class="seg" data-aid-preset="training">${t.setup.training}</button>
@@ -184,9 +190,13 @@ export class SetupDialog {
               <button type="button" class="seg" data-hints="3">${t.setup.hintsThree}</button>
               <button type="button" class="seg" data-hints="-1">${t.setup.hintsUnlimited}</button>
             </div>
+            </div>
+            <figure class="aids-preview" id="aids-preview-box"><div id="aids-preview"></div><figcaption>${t.setup.previewCaption}</figcaption></figure>
+            </div>
           </section>
 
           <section class="setup-step" data-panel-step="3">
+            <div class="start-layout"><div>
             <div class="segmented">
               <button type="button" class="seg" data-start="initial">${t.setup.startInitial}</button>
               <button type="button" class="seg" data-start="chess960">Chess960</button>
@@ -199,12 +209,14 @@ export class SetupDialog {
                 <label>${t.setup.c960Number}<input type="number" id="n960" min="0" max="959" step="1" /></label>
                 <button type="button" class="btn" id="n960-random">${t.setup.c960Random}</button>
               </div>
-              <div class="c960-rank" id="c960-rank" aria-label="${t.setup.c960Rank}"></div>
             </div>
             <div data-start-panel="training" class="training-list">${groups}</div>
             <div data-start-panel="fen">
               <h3>${t.setup.fenTitle}</h3>
               <input type="text" id="start-fen" placeholder="${START_FEN}" spellcheck="false" />
+            </div>
+            </div>
+            <div id="start-preview"></div>
             </div>
           </section>
 
@@ -256,10 +268,13 @@ export class SetupDialog {
     d.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement;
       if (t.id === 'movetime') this.settings.movetimeMs = Number(t.value);
-      if (t.id === 'start-fen') this.fen = t.value;
+      if (t.id === 'start-fen') {
+        this.fen = t.value;
+        this.renderStartPreview();
+      }
       if (t.id === 'n960') {
         this.n960 = Math.max(0, Math.min(959, Math.floor(Number(t.value) || 0)));
-        this.renderRank();
+        this.renderStartPreview();
       }
       this.renderSummary();
       this.q('#movetime-label').textContent = `${fmt(this.settings.movetimeMs / 1000, 1)} s`;
@@ -307,6 +322,9 @@ export class SetupDialog {
     this.all('[data-color]').forEach((b) => b.classList.toggle('active', b.dataset.color === this.color));
     this.q<HTMLSelectElement>('#eve-white').value = this.eveWhite;
     this.q<HTMLSelectElement>('#eve-black').value = this.eveBlack;
+    this.q('#rival-show').innerHTML = rivalShowcase(this.rival, rankOf(this.rival));
+    this.q('#eve-show-white').innerHTML = this.eveCard(this.eveWhite);
+    this.q('#eve-show-black').innerHTML = this.eveCard(this.eveBlack);
 
     this.all('[data-clock]').forEach((b) => b.classList.toggle('active', b.dataset.clock === s.clockPreset));
     this.q('#custom-clock').hidden = s.clockPreset !== 'custom';
@@ -326,26 +344,49 @@ export class SetupDialog {
     this.all('[data-aid]').forEach((i) => ((i as HTMLInputElement).checked = s.aids[i.dataset.aid as keyof Aids]));
     this.q<HTMLInputElement>('#allow-undo').checked = s.allowUndo;
     this.all('[data-hints]').forEach((b) => b.classList.toggle('active', Number(b.dataset.hints) === s.hints));
+    this.q('#aids-preview-box').hidden = this.mode === 'blind';
+    this.q('#aids-preview').innerHTML = aidsPreview(s.aids);
 
     this.all('[data-start]').forEach((b) => b.classList.toggle('active', b.dataset.start === this.start));
     this.all('[data-start-panel]').forEach((p) => (p.hidden = p.dataset.startPanel !== this.start));
     this.all('[data-training]').forEach((b) => b.classList.toggle('active', b.dataset.training === this.training));
     this.q<HTMLInputElement>('#n960').value = String(this.n960);
-    this.renderRank();
+    this.renderStartPreview();
 
     this.q('#setup-back').hidden = this.step === 0;
     this.q('#setup-next').hidden = this.step === STEPS.length - 1;
     this.renderSummary();
   }
 
-  /** Vista previa de la primera fila blanca de la posición de Chess960 elegida. */
-  private renderRank() {
-    const rank = this.chess960Fen(this.n960).split('/')[7].split(' ')[0];
-    this.q('#c960-rank').innerHTML = [...rank]
-      .map((p, i) => `<span class="c960-sq ${i % 2 ? 'light' : 'dark'}"><img src="${import.meta.env.BASE_URL}pieces/cburnett/w${p}.svg" alt="${p}" /></span>`)
-      .join('');
-    this.renderSummary();
+  /** Rival de una partida motor contra motor: su diagrama pequeño, el nombre en su color y el Elo. */
+  private eveCard(id: string): string {
+    const d = DIAGRAMS[id];
+    const name = this.engines.find((e) => e.id === id)?.name ?? id;
+    const elo = eloOf(id);
+    return `<div style="--engine-accent:${metaFor(id).accent}">${d ? diagramSvg(d.fen, d.mini ?? d.arrows, name) : ''}
+      <b>${name}</b><span class="num">${elo >= 0 ? `${elo} Elo` : ''}</span></div>`;
   }
+
+  /** Tablero de la posición con la que empezará la partida. */
+  private renderStartPreview() {
+    let fen = START_FEN;
+    let label = t.setup.startInitial;
+    if (this.start === 'chess960') {
+      fen = this.chess960Fen(this.n960);
+      label = t.setup.c960Label(this.n960);
+    } else if (this.start === 'training') {
+      const p = TRAINING_POSITIONS.find((x) => x.id === this.training)!;
+      fen = this.resolveFen(p) ?? START_FEN;
+      label = p.title;
+    } else if (this.start === 'fen') {
+      // Solo se dibuja si la colocación tiene pinta de FEN (8 filas); si no, se queda la inicial
+      const placement = this.fen.trim().split(' ')[0] ?? '';
+      if (placement.split('/').length === 8) fen = this.fen.trim();
+      label = t.setup.customFen;
+    }
+    this.q('#start-preview').innerHTML = positionPreview(fen, label);
+  }
+
 
   private renderSummary() {
     const s = this.settings;

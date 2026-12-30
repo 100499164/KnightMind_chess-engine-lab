@@ -11,6 +11,7 @@
 export const PLAY = {
   fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
   hint: 'e1g1',
+  hintSan: 'O-O',
   evalCp: 10,
 };
 
