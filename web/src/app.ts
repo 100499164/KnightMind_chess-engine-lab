@@ -80,6 +80,7 @@ export class App {
   private status: EndStatus | null = null;
   private forcedEnd: EndStatus | null = null; // fin por tiempo o por abandono
   private stopped = false; // motor contra motor detenido a mano: sin resultado
+  private away = false; // la vista de juego está oculta (el usuario está en otra página)
   private endConfirm: ReturnType<typeof setTimeout> | null = null; // abandonar pide un segundo clic
   private clock: ChessClock | null = null;
   private hintsLeft = 0;
@@ -297,6 +298,27 @@ export class App {
     };
     playSound('end');
     this.advance();
+  }
+
+  /** Al salir de Jugar la partida se congela: ni el reloj ni los motores siguen en otra página. */
+  leave() {
+    if (this.away) return;
+    this.away = true;
+    if (this.status?.result !== 'ongoing' || this.stopped) return;
+    this.cancelSearch();
+    this.clock?.pause();
+    // Motor contra motor vuelve en pausa, para que la partida no avance sin que la veas
+    if (this.isEngineVsEngine && !this.paused) {
+      this.paused = true;
+      this.coach.paused(true);
+    }
+  }
+
+  /** De vuelta en Jugar: el reloj y el motor siguen donde se quedaron. */
+  enter() {
+    if (!this.away) return;
+    this.away = false;
+    if (this.status?.result === 'ongoing' && !this.stopped) this.advance();
   }
 
   /**

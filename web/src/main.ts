@@ -75,6 +75,7 @@ let playReady: Promise<(opts?: SetupOptions) => void> | null = null;
 // Hasta que el usuario empieza su primera partida, la de fondo es solo decorado: cancelar el diálogo
 // vuelve a la página anterior en vez de dejarla a la vista como si la hubiera elegido
 let gameStarted = false;
+let playApp: App | null = null;
 let backHash = '#/';
 
 function ensurePlay() {
@@ -84,6 +85,7 @@ function ensurePlay() {
     try {
       const rules = await Rules.create();
       const app = new App(rules);
+      playApp = app;
       // Las aperturas de entrenamiento se guardan como jugadas: se reproducen para obtener la FEN
       const scratch = await Rules.create();
       const resolveFen = (p: TrainingPosition) => {
@@ -174,6 +176,7 @@ function main() {
     if (route.view !== 'home') landing.leave();
     if (route.view !== 'review') reviewPage.leave();
     if (route.view !== 'puzzles') puzzlesPage.leave();
+    if (route.view !== 'play') playApp?.leave();
     explainer?.dispose();
     explainer = null;
     const wasFirst = firstRoute;
@@ -215,6 +218,7 @@ function main() {
           toast(t.play.wasmFailed);
           return;
         }
+        playApp?.enter();
         const p = route.params;
         if (p.get('modo') === 'eve') open({ mode: 'eve', white: p.get('blancas') ?? undefined });
         else if (p.get('modo') === 'ciegas') open({ mode: 'blind', rival: p.get('rival') ?? undefined });

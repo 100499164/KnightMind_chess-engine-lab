@@ -92,3 +92,24 @@ test('the header button opens the new game dialog after a game has been played',
   await page.locator('.nav-cta').click();
   await expect(page.locator('#setup[open]')).toBeVisible();
 });
+
+test('leaving the play page freezes the clock until you come back', async ({ page }) => {
+  await openSetup(page);
+  await page.locator('[data-engine="random"]').click();
+  await page.locator('[data-step="1"]').click();
+  await page.locator('[data-clock="blitz"]').click();
+  await startGame(page);
+  const clock = page.locator('.clock[data-clock="white"]');
+  // 3:00 en formato m:ss: se pasa a segundos para comparar
+  const seconds = async () => {
+    const [m, s] = (await clock.innerText()).split(':').map(Number);
+    return m * 60 + s;
+  };
+  await page.waitForTimeout(500);
+  const before = await seconds();
+  await page.evaluate(() => (location.hash = '#/motores'));
+  await page.waitForTimeout(3000);
+  await page.evaluate(() => (location.hash = '#/jugar'));
+  await expect(page.locator('#view-play')).toBeVisible();
+  expect(before - (await seconds())).toBeLessThan(2);
+});
