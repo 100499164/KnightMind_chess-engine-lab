@@ -106,7 +106,7 @@ export function standingsTable(): string {
     const points = r.points % 1 ? fmt(r.points, 1) : String(r.points);
     return `<tr style="--engine-accent:${m.accent}; --elo:${Math.max(0.8, (r.elo / MAX_ELO) * 100).toFixed(1)}%">
         <td class="st-rank">${i + 1}</td>
-        <td class="st-diagram">${d ? diagramSvg(d.fen, d.arrows, `${e.name}: ${caption}`) : ''}</td>
+        <td class="st-diagram">${d ? diagramSvg(d.fen, d.mini ?? d.arrows, `${e.name}: ${caption}`) : ''}</td>
         <th scope="row" class="st-engine"><a class="st-name display" href="#/motores/${r.id}">${e.name}</a><span class="st-idea">${e.tagline}</span>${caption ? `<span class="st-move">${caption}</span>` : ''}</th>
         <td class="st-family">${m.family}</td>
         <td class="st-points num">${points}<small>/${r.games}</small></td>

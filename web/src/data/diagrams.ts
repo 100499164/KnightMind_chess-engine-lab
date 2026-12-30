@@ -7,6 +7,8 @@ import type { DiagramArrow } from '../ui/diagram';
 export interface EngineDiagram {
   fen: string;
   arrows: DiagramArrow[];
+  /** Flechas para el diagrama pequeño de la lista, si las de la ficha son demasiadas para ese tamaño. */
+  mini?: DiagramArrow[];
 }
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -49,6 +51,8 @@ export const DIAGRAMS: Record<string, EngineDiagram> = {
       { uci: 'e7f6', kind: 'best', label: '2' },
       { uci: 'e1e8', kind: 'best', label: '3' },
     ],
+    // En pequeño, tres flechas cruzadas no se leen: solo el sacrificio que abre el mate
+    mini: [{ uci: 'c3h8', kind: 'best' }],
   },
   alphabeta: { fen: GREEK, arrows: [{ uci: 'd3h7', kind: 'best' }] },
   evolved: {
