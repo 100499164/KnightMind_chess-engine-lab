@@ -67,3 +67,17 @@ test('cancelling the first new game dialog goes back instead of starting a game'
   await page.locator('#setup-cancel').click();
   await expect(page).toHaveURL(/#\/motores$/);
 });
+
+test('resigning asks for a second click and ends the game as a loss', async ({ page }) => {
+  await openSetup(page);
+  await page.locator('[data-engine="random"]').click();
+  await page.locator('[data-color="white"]').click();
+  await startGame(page);
+  await page.locator('#btn-end').click();
+  await expect(page.locator('#btn-end')).toHaveClass(/confirm/);
+  await expect(page.locator('#gameover')).not.toHaveClass(/show/);
+  await page.locator('#btn-end').click();
+  await expect(page.locator('#gameover')).toHaveClass(/show/);
+  await expect(page.locator('.gameover-title')).toHaveText(/Black wins|Ganan las negras/);
+  await expect(page.locator('#btn-end')).toBeHidden();
+});

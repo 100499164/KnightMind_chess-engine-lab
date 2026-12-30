@@ -110,15 +110,24 @@
 
 .board-controls {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
   flex-wrap: wrap;
+}
+.board-controls .btn.small {
+  padding-inline: 9px;
+}
+/* Abandonar pide un segundo clic: el botón se tiñe mientras espera la confirmación */
+#btn-end.confirm {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 60%, transparent);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
 }
 .board-controls .spacer {
   flex: 1;
 }
 .board-controls select {
-  padding: 7px 10px;
+  padding: 7px 8px;
   font-size: 13px;
 }
 

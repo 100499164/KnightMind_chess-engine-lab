@@ -38,7 +38,7 @@ interface PlyRecord {
   eval: WhiteEval | null;
 }
 
-type EndStatus = Omit<GameStatus, 'reason'> & { reason: GameStatus['reason'] | 'timeout' };
+type EndStatus = Omit<GameStatus, 'reason'> & { reason: GameStatus['reason'] | 'timeout' | 'resign' };
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -78,7 +78,9 @@ export class App {
   private searchToken = 0;
   private lastInfo: { info: SearchInfo; color: Color; engine: string } | null = null;
   private status: EndStatus | null = null;
-  private forcedEnd: EndStatus | null = null; // fin por tiempo
+  private forcedEnd: EndStatus | null = null; // fin por tiempo o por abandono
+  private stopped = false; // motor contra motor detenido a mano: sin resultado
+  private endConfirm: ReturnType<typeof setTimeout> | null = null; // abandonar pide un segundo clic
   private clock: ChessClock | null = null;
   private hintsLeft = 0;
   private hint: string | null = null;
@@ -116,6 +118,8 @@ export class App {
     this.paused = false;
     this.lastInfo = null;
     this.forcedEnd = null;
+    this.stopped = false;
+    this.clearEndConfirm();
     this.hint = null;
     this.hintsLeft = this.isEngineVsEngine ? 0 : config.settings.hints;
     this.client.newGame();
@@ -174,6 +178,11 @@ export class App {
       this.revealBoard();
       this.renderAll(true);
       this.showGameOver(this.status);
+      return;
+    }
+    if (this.stopped) {
+      this.clock?.pause();
+      this.renderAll(true);
       return;
     }
     const turn = this.status.turn;
@@ -290,9 +299,41 @@ export class App {
     this.advance();
   }
 
+  /**
+   * Terminar la partida. Contra un motor el humano abandona (pide confirmación con un segundo clic);
+   * en motor contra motor la partida se detiene sin resultado.
+   */
+  endGame() {
+    if (this.status?.result !== 'ongoing' || this.stopped) return;
+    if (!this.isEngineVsEngine && !this.endConfirm) {
+      this.endConfirm = setTimeout(() => this.clearEndConfirm(true), 3000);
+      this.renderControls();
+      return;
+    }
+    this.clearEndConfirm();
+    this.cancelSearch();
+    playSound('end');
+    if (this.isEngineVsEngine) {
+      this.stopped = true;
+      this.paused = false;
+      this.advance();
+      this.showStopped();
+      return;
+    }
+    const human: Color = this.config.white.kind === 'human' ? 'white' : 'black';
+    this.forcedEnd = { result: other(human), reason: 'resign', turn: this.status.turn, inCheck: false };
+    this.advance();
+  }
+
+  private clearEndConfirm(render = false) {
+    if (this.endConfirm) clearTimeout(this.endConfirm);
+    this.endConfirm = null;
+    if (render) this.renderControls();
+  }
+
   /** Deshacer: en humano vs motor vuelve al último turno del humano. */
   takeback() {
-    if (this.history.length === 0 || !this.settings.allowUndo || this.forcedEnd) return;
+    if (this.history.length === 0 || !this.settings.allowUndo || this.forcedEnd || this.stopped) return;
     this.cancelSearch();
     const pop = () => {
       this.rules.undo();
@@ -315,7 +356,7 @@ export class App {
   }
 
   togglePause() {
-    if (!this.isEngineVsEngine || this.status?.result !== 'ongoing') return;
+    if (!this.isEngineVsEngine || this.status?.result !== 'ongoing' || this.stopped) return;
     this.paused = !this.paused;
     this.coach.paused(this.paused);
     if (this.paused) {
@@ -605,12 +646,18 @@ export class App {
     const ongoing = this.status?.result === 'ongoing';
     const pauseBtn = $<HTMLButtonElement>('#btn-pause');
     pauseBtn.hidden = !eve;
-    pauseBtn.disabled = !ongoing;
+    pauseBtn.disabled = !ongoing || this.stopped;
+
+    const end = $<HTMLButtonElement>('#btn-end');
+    end.hidden = !ongoing || this.stopped;
+    end.classList.toggle('confirm', !!this.endConfirm);
+    end.textContent = eve ? t.play.stop : this.endConfirm ? t.play.resignConfirm : t.play.resign;
+    end.title = eve ? t.play.stopTitle : t.play.resignTitle;
     pauseBtn.textContent = this.paused ? t.play.resume : t.play.pause;
 
     const undo = $<HTMLButtonElement>('#btn-undo');
     undo.hidden = !this.settings.allowUndo;
-    undo.disabled = this.history.length === 0 || !!this.forcedEnd;
+    undo.disabled = this.history.length === 0 || !!this.forcedEnd || this.stopped;
 
     const hint = $<HTMLButtonElement>('#btn-hint');
     hint.hidden = eve || this.settings.hints === 0;
@@ -643,6 +690,15 @@ export class App {
     const winner = status.result === 'draw' ? undefined : this.player(status.result as Color);
     this.coach.gameOver(outcome, REASON_TEXT[status.reason] ?? '', winner?.kind === 'engine' ? this.engineName(winner.engine) : undefined);
     setMood(el.querySelector('.gameover-mascot .mascot'), human === null && outcome !== 'draw' ? 'happy' : this.coach.moodFor(outcome));
+    el.classList.add('show');
+  }
+
+  /** Motor contra motor detenido: el mismo aviso de fin, sin ganador. */
+  private showStopped() {
+    const el = $('#gameover');
+    el.querySelector('.gameover-title')!.textContent = t.play.stopped;
+    el.querySelector('.gameover-reason')!.textContent = t.play.stoppedReason(Math.ceil(this.history.length / 2));
+    setMood(el.querySelector('.gameover-mascot .mascot'), 'idle');
     el.classList.add('show');
   }
 
@@ -687,6 +743,7 @@ export class App {
   private bindControls() {
     $('#btn-undo').addEventListener('click', () => this.takeback());
     $('#btn-pause').addEventListener('click', () => this.togglePause());
+    $('#btn-end').addEventListener('click', () => this.endGame());
     $('#btn-hint').addEventListener('click', () => void this.showHint());
     $('#btn-flip').addEventListener('click', () => {
       this.board.setOrientation(other(this.board.getOrientation()));
