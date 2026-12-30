@@ -352,9 +352,9 @@ export const en: Dict = {
   engines: {
     numbers: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'],
     indexEyebrow: 'The engines',
-    indexTitle: (n: string) => `${n} ideas, <em>one board</em>.`,
+    indexTitle: 'The engines, <em>one by one</em>.',
     indexLead:
-      'Each page explains how the engine thinks, what it sees and what it misses, with figures measured in this very project. Ranked from weakest to strongest by a round-robin tournament.',
+      'Each page explains how the engine thinks, what it sees and what it misses, with figures measured in this very project. They are listed in the order they finished the tournament, each with the position that best portrays it.',
     all: '← All engines',
     playAgainst: (name: string) => `Play against ${name}`,
     compete: 'Put it to the test',
@@ -371,8 +371,20 @@ export const en: Dict = {
       rank: 'No.',
       rankTitle: 'Rank',
       family: 'Family',
-      fact: 'Key figure',
+      diagram: 'Diagram',
     },
+    diagrams: {
+      random: 'From the start all twenty moves are worth the same: g4 as much as e4.',
+      greedy: 'It takes the d5 pawn with the queen and misses that exd5 wins her.',
+      policy: 'Without calculating anything, its network shares out its hunch: O-O 52%, Nc3 38%, d3\u00a04%.',
+      minimax: 'Three plies are enough to see the back-rank mate: Ra8#.',
+      mcts: 'In the Najdorf, after thousands of simulations, it settles on Bg5.',
+      alphazero: 'In the Najdorf, its network and its search choose Bc4.',
+      pns: 'It does not evaluate: it proves the mate in three. Qxh8+, Bf6+ and Re8#.',
+      alphabeta: 'It finds the classic sacrifice: Bxh7+.',
+      evolved: 'In the same position, its weights would rather castle than play Bxh7+.',
+      nnue: 'In the Italian, its network weighs up the position and castles: O-O.',
+    } as Record<string, string>,
     tournamentNote: (games: number, ms: number) =>
       `Round-robin tournament: ${games} games per pairing at ${ms} ms per move, from random openings played with both colours. Relative Elo estimated by maximum likelihood, with the random engine at 0.`,
     families: {

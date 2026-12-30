@@ -45,7 +45,7 @@ test('the page starts in English when the browser is', async ({ page }) => {
 
 test('engine pages are in English', async ({ page }) => {
   await page.goto('#/motores');
-  await expect(page.locator('.tile-name')).toHaveCount(10);
+  await expect(page.locator('#view-engines .st-name')).toHaveCount(10);
   expect(await spanishIn(page)).toEqual([]);
   for (const id of ['random', 'mcts', 'alphabeta', 'nnue', 'alphazero', 'evolved']) {
     await page.goto(`#/motores/${id}`);
@@ -112,5 +112,5 @@ test('the language switch reloads the page in Spanish', async ({ page }) => {
   await page.locator('#lang-switch').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await expect(page.locator('#lang-switch')).toHaveText('EN');
-  await expect(page.locator('.page-title')).toContainText('ideas');
+  await expect(page.locator('.page-title')).toContainText('uno por uno');
 });

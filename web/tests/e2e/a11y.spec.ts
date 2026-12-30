@@ -36,7 +36,7 @@ for (const locale of ['es-ES', 'en-US']) {
       await audit(page, 'home');
 
       await page.goto('#/motores');
-      await expect(page.locator('.tile-name')).toHaveCount(10);
+      await expect(page.locator('#view-engines .st-name')).toHaveCount(10);
       await audit(page, 'engines');
 
       for (const id of ['greedy', 'mcts', 'evolved']) {

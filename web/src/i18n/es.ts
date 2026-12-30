@@ -367,9 +367,9 @@ export const es = {
   engines: {
     numbers: ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce'],
     indexEyebrow: 'Los motores',
-    indexTitle: (n: string) => `${n.replace(/^una$/i, 'Un')} ideas, <em>un tablero</em>.`,
+    indexTitle: 'Los motores, <em>uno por uno</em>.',
     indexLead:
-      'Cada ficha explica cómo piensa el motor, qué ve y qué no ve, con las cifras medidas en este mismo proyecto. Ordenados de más débil a más fuerte según un torneo todos contra todos.',
+      'Cada ficha explica cómo piensa el motor, qué ve y qué no ve, con las cifras medidas en este mismo proyecto. Aquí aparecen en el orden en que acabaron el torneo, cada uno con la posición que mejor lo retrata.',
     all: '← Todos los motores',
     playAgainst: (name: string) => `Jugar contra ${name}`,
     compete: 'Ponerlo a competir',
@@ -386,8 +386,20 @@ export const es = {
       rank: 'N.º',
       rankTitle: 'Puesto',
       family: 'Familia',
-      fact: 'Cifra clave',
+      diagram: 'Diagrama',
     },
+    diagrams: {
+      random: 'Desde la salida, las veinte jugadas valen lo mismo: g4 tanto como e4.',
+      greedy: 'Se come el peón de d5 con la dama y no ve que exd5 se la gana.',
+      policy: 'Sin calcular nada, su red reparte la intuición: O-O 52\u00a0%, Nc3 38\u00a0%, d3\u00a04\u00a0%.',
+      minimax: 'Tres jugadas de profundidad bastan para ver el mate de pasillo: Ra8#.',
+      mcts: 'En la Najdorf, tras miles de simulaciones, se queda con Bg5.',
+      alphazero: 'En la Najdorf, su red y su búsqueda eligen Bc4.',
+      pns: 'No evalúa: demuestra el mate en tres. Qxh8+, Bf6+ y Re8#.',
+      alphabeta: 'Encuentra el sacrificio clásico: Bxh7+.',
+      evolved: 'En la misma posición, sus pesos prefieren enrocar antes que Bxh7+.',
+      nnue: 'En la Italiana, su red valora la posición y enroca: O-O.',
+    } as Record<string, string>,
     tournamentNote: (games: number, ms: number) =>
       `Torneo todos contra todos: ${games} partidas por emparejamiento a ${ms} ms por jugada, desde aperturas aleatorias jugadas con ambos colores. Elo relativo estimado por máxima verosimilitud, con el motor aleatorio en 0.`,
     families: {

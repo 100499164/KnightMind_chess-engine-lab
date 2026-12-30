@@ -6,72 +6,12 @@
 }
 .page-title {
   font-size: var(--fs-hero);
-  font-weight: 720;
+  font-weight: 540;
   line-height: 1;
-  letter-spacing: -0.035em;
-}
-.engine-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 14px;
-  margin-bottom: var(--space-9);
-}
-.engine-tile {
-  --engine-accent: var(--accent);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: 26px 26px 22px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  min-height: 280px;
-  transition:
-    background 0.25s var(--ease),
-    border-color 0.25s,
-    transform 0.35s var(--ease);
-}
-.engine-tile:hover {
-  background: color-mix(in srgb, var(--engine-accent) 7%, var(--surface));
-  border-color: color-mix(in srgb, var(--engine-accent) 40%, transparent);
-  transform: translateY(-3px);
-}
-.tile-top {
-  display: flex;
-  justify-content: space-between;
-}
-.tile-num {
-  font-size: 12px;
-  color: var(--muted);
-}
-.tile-name {
-  font-size: 32px;
-  font-weight: 650;
   letter-spacing: -0.025em;
 }
-.tile-tagline {
-  color: var(--text-2);
-  font-size: 14.5px;
-  flex: 1;
-}
-.tile-facts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
-  border-top: 1px solid var(--line);
-  padding-top: var(--space-3);
-  font-size: 13px;
-}
-.tile-facts small {
-  display: block;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--muted);
-}
-.tile-more {
-  font-size: 13px;
-  color: var(--engine-accent);
+.engine-index {
+  margin-bottom: var(--space-9);
 }
 
 .engine-hero {
@@ -492,6 +432,71 @@
 .st-engine {
   font-weight: 400;
 }
+/* Diagrama al margen, como en un libro de ajedrez */
+.st-diagram {
+  width: 176px;
+  padding-right: 8px !important;
+}
+.standings td.st-diagram {
+  vertical-align: middle;
+}
+.diagram {
+  display: block;
+  width: 156px;
+  height: 156px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 3px var(--frame), 0 0 0 4px var(--line-2);
+}
+.diagram .lt {
+  fill: var(--sq-light);
+}
+.diagram .dk {
+  fill: var(--sq-dark);
+}
+.diagram .arrow line {
+  stroke-linecap: round;
+}
+.diagram .arrow polygon {
+  stroke: none;
+}
+.diagram .best line {
+  stroke: #1f9e54;
+}
+.diagram .best polygon,
+.diagram .best .tag {
+  fill: #1f9e54;
+}
+.diagram .reply line {
+  stroke: #d23f41;
+}
+.diagram .reply polygon {
+  fill: #d23f41;
+}
+.diagram .any line {
+  stroke: #2f6bd6;
+  opacity: 0.85;
+}
+.diagram .any polygon {
+  fill: #2f6bd6;
+  opacity: 0.85;
+}
+.diagram text {
+  font-family: var(--sans);
+  font-size: 38px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: #fff;
+}
+.st-move {
+  display: block;
+  max-width: 52ch;
+  margin-top: 8px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text);
+}
 /* Toda la fila lleva a la ficha: el enlace del nombre se estira sobre ella */
 .st-engine a {
   font-size: 21px;
@@ -526,15 +531,6 @@
   color: var(--text-2);
   white-space: nowrap;
 }
-.st-fact {
-  font-size: 13px;
-  color: var(--text);
-}
-.st-fact small {
-  display: block;
-  font-size: 11.5px;
-  color: var(--muted);
-}
 .st-points,
 .standings thead .st-points {
   text-align: right;
@@ -565,21 +561,65 @@
   background: var(--engine-accent);
 }
 
+/* En pantallas estrechas cada fila pasa a ser una entrada de catálogo: diagrama a la izquierda y, a su lado,
+   el nombre, la idea, la jugada y el Elo */
 @media (max-width: 860px) {
+  .standings thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .standings tbody,
+  .standings tbody tr {
+    display: block;
+  }
+  .standings tbody tr {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    column-gap: 16px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .standings tbody td,
+  .standings tbody th {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .st-rank,
   .st-family,
-  .st-fact,
   .st-points {
-    display: none;
+    display: none !important;
+  }
+  .st-diagram {
+    grid-row: 1 / span 2;
+    width: auto;
+    padding: 4px 0 0 !important;
+  }
+  .diagram {
+    width: 92px;
+    height: 92px;
+  }
+  .st-engine {
+    grid-column: 2;
   }
   .st-elo,
   .standings thead .st-elo {
+    grid-column: 2;
     width: auto;
+    margin-top: 10px;
+    text-align: left;
   }
   .st-bar {
-    width: 56px;
-    margin-right: 8px;
+    width: 72px;
+    margin-right: 10px;
   }
   .st-engine a {
-    font-size: 19px;
+    font-size: 20px;
+  }
+  .st-move {
+    font-size: 14.5px;
   }
 }

@@ -16,8 +16,8 @@ test('home shows the live game and the tournament standings', async ({ page }) =
 
 test('engine index and detail pages', async ({ page }) => {
   await page.goto('#/motores');
-  await expect(page.locator('.tile-name')).toHaveCount(10);
-  await page.locator('.tile-name', { hasText: 'Alpha-Beta' }).click();
+  await expect(page.locator('#view-engines .st-name')).toHaveCount(10);
+  await page.locator('#view-engines .st-name', { hasText: 'Alpha-Beta' }).click();
   await expect(page).toHaveURL(/#\/motores\/alphabeta/);
   await expect(page.locator('.engine-title')).toHaveText('Alpha-Beta');
 });
