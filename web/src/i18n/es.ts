@@ -278,6 +278,7 @@ export const es = {
     undo: ['Volvemos atrás. Piénsalo otra vez.', 'Rebobinando…', 'Segunda oportunidad.'],
     paused: 'Partida en pausa.',
     resumed: 'Seguimos.',
+    stopped: 'Partida detenida. Puedes analizarla o empezar otra.',
     eveDraw: (reason: string) => `Tablas ${reason}.`,
     eveWin: (winner: string, reason: string) => `¡Gana ${winner} ${reason}!`,
     win: (reason: string, rival: string) => [`¡Has ganado ${reason}! Enhorabuena.`, `¡Victoria ${reason}! ${rival} no lo vio venir.`],

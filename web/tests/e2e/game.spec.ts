@@ -148,3 +148,13 @@ test('the new game dialog opens with the last mode, opponent and colour', async 
   await expect(page.locator('[data-engine="greedy"]')).toHaveClass(/active/);
   await expect(page.locator('[data-color="black"]')).toHaveClass(/active/);
 });
+
+test('stopping an engine match clears the analysis and says so', async ({ page }) => {
+  await openSetup(page, '?modo=eve&blancas=random');
+  await startGame(page);
+  await expect(page.locator('#moves .move:not(.empty)')).not.toHaveCount(0, { timeout: 10_000 });
+  await page.locator('#btn-end').click();
+  await expect(page.locator('#gameover')).toHaveClass(/show/);
+  await expect(page.locator('#analysis .analysis-empty')).toBeVisible();
+  await expect(page.locator('.coach-text')).toHaveText(/Game stopped|Partida detenida/);
+});

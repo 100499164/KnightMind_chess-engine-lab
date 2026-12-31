@@ -97,6 +97,11 @@ export class Coach {
     this.say(on ? 'idle' : 'focus', on ? t.coach.paused : t.coach.resumed);
   }
 
+  /** Motor contra motor detenido a mano: sin ganador. */
+  stopped() {
+    this.say('idle', t.coach.stopped);
+  }
+
   /** Final de la partida. `outcome` es desde el humano; en motor contra motor, el ganador o tablas. */
   gameOver(outcome: 'win' | 'loss' | 'draw', reason: string, winner?: string) {
     if (this.mode === 'eve') {

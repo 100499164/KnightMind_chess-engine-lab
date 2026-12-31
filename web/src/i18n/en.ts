@@ -263,6 +263,7 @@ export const en: Dict = {
     undo: ['Going back. Think it over again.', 'Rewinding…', 'Second chance.'],
     paused: 'Game paused.',
     resumed: 'Back to it.',
+    stopped: 'Game stopped. You can review it or start another.',
     eveDraw: (reason: string) => `Draw ${reason}.`,
     eveWin: (winner: string, reason: string) => `${winner} wins ${reason}!`,
     win: (reason: string, rival: string) => [`You won ${reason}! Congratulations.`, `Victory ${reason}! ${rival} did not see it coming.`],

@@ -387,6 +387,9 @@ export class App {
     if (this.isEngineVsEngine) {
       this.stopped = true;
       this.paused = false;
+      // Nada debe parecer vivo: ni la última búsqueda en el panel de análisis ni la narración de la jugada
+      this.lastInfo = null;
+      this.coach.stopped();
       this.advance();
       this.showStopped();
       return;
