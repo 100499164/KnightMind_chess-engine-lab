@@ -166,7 +166,7 @@ which fell on both sides of the random split.
   performance score.
 - The **networks** are turned into byte arrays at build time (`cmake/embed.cmake`), so the `.wasm`
   already carries them. With 128-bit SIMD, inference in the browser runs at close to native speed.
-- The **interface language** is chosen once per page load (saved choice, otherwise the browser's) and
+- The **interface language** is chosen once per page load (the visitor's saved choice, otherwise English) and
   every module reads its texts from a typed dictionary; switching language saves it and reloads.
 
 ## Training

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, openSetup, startGame, test } from './fixtures';
 
 // Con el navegador en inglés no debe quedar ni una palabra en español en la interfaz
-test.use({ locale: 'en-US' });
+test.use({ locale: 'en-US', lang: 'en' });
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('intro-seen', '1'));
@@ -35,7 +35,7 @@ async function spanishIn(page: Page): Promise<string[]> {
   return [...new Set(found)];
 }
 
-test('the page starts in English when the browser is', async ({ page }) => {
+test('the page starts in English', async ({ page }) => {
   await page.goto('#/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('#lang-switch')).toHaveText('ES');
@@ -113,4 +113,13 @@ test('the language switch reloads the page in Spanish', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await expect(page.locator('#lang-switch')).toHaveText('EN');
   await expect(page.locator('.page-title')).toContainText('uno por uno');
+});
+
+test.describe('with no language chosen', () => {
+  test.use({ locale: 'es-ES', lang: null });
+  test('a Spanish browser still gets the site in English', async ({ page }) => {
+    await page.goto('#/motores');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#lang-switch')).toHaveText('ES');
+  });
 });

@@ -10,14 +10,9 @@ export type { Dict };
 const KEY = 'lang';
 export const LANGS: Lang[] = ['en', 'es'];
 
-/** Idioma preferido: el guardado, si no el primero del navegador que conozcamos, y si no inglés. */
-export function detectLang(stored: string | null, preferred: readonly string[]): Lang {
-  if (stored === 'es' || stored === 'en') return stored;
-  for (const l of preferred) {
-    const base = l.toLowerCase().split('-')[0];
-    if (base === 'es' || base === 'en') return base;
-  }
-  return 'en';
+/** Idioma: el que el visitante eligió con el botón ES/EN; si no eligió ninguno, inglés. */
+export function detectLang(stored: string | null): Lang {
+  return stored === 'es' ? 'es' : 'en';
 }
 
 function readStored(): string | null {
@@ -28,10 +23,7 @@ function readStored(): string | null {
   }
 }
 
-export const lang: Lang = detectLang(
-  readStored(),
-  typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language]),
-);
+export const lang: Lang = detectLang(readStored());
 
 const DICTS: Record<Lang, Dict> = { es, en };
 

@@ -1,7 +1,19 @@
 import { test as base, expect, type Page } from '@playwright/test';
 
 // Cada prueba falla si la página registra errores en la consola
-export const test = base.extend<{ errors: string[] }>({
+// Idioma de la interfaz en cada prueba: la mayoría comprueba los textos en español, así que se elige
+// español como haría el visitante con el botón ES; `test.use({ lang: 'en' })` para inglés y `null`
+// para no elegir ninguno (la web arranca en inglés)
+export const test = base.extend<{ errors: string[]; lang: 'es' | 'en' | null; chooseLang: void }>({
+  lang: ['es', { option: true }],
+  chooseLang: [
+    async ({ page, lang }, use) => {
+      // Solo si aún no hay idioma: el botón ES/EN recarga la página y su elección debe mandar
+      if (lang) await page.addInitScript((l) => localStorage.getItem('lang') || localStorage.setItem('lang', l), lang);
+      await use();
+    },
+    { auto: true },
+  ],
   errors: [
     async ({ page }, use) => {
       const errors: string[] = [];
@@ -40,7 +52,11 @@ export async function dragMove(page: Page, from: string, to: string) {
 export async function openSetup(page: Page, query = '') {
   // Opciones por defecto: se borra lo guardado antes de que cargue la página (recargar después no
   // sirve: la app limpia los parámetros de la URL en cuanto abre el diálogo)
-  await page.addInitScript(() => localStorage.clear());
+  await page.addInitScript(() => {
+    const lang = localStorage.getItem('lang');
+    localStorage.clear();
+    if (lang) localStorage.setItem('lang', lang);
+  });
   await page.goto(`#/jugar${query}`);
   await expect(page.locator('#setup[open]')).toBeVisible();
 }

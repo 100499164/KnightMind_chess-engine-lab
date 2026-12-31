@@ -13,17 +13,13 @@ function shape(obj: unknown, prefix = ''): string[] {
 }
 
 describe('detectLang', () => {
-  it('prefers the stored choice', () => {
-    expect(detectLang('es', ['en-US'])).toBe('es');
-    expect(detectLang('en', ['es-ES'])).toBe('en');
+  it('uses the language the visitor chose', () => {
+    expect(detectLang('es')).toBe('es');
+    expect(detectLang('en')).toBe('en');
   });
-  it('falls back to the first known browser language', () => {
-    expect(detectLang(null, ['fr-FR', 'es-MX', 'en'])).toBe('es');
-    expect(detectLang('de', ['EN-gb'])).toBe('en');
-  });
-  it('defaults to English', () => {
-    expect(detectLang(null, [])).toBe('en');
-    expect(detectLang(null, ['fr', 'de'])).toBe('en');
+  it('defaults to English, whatever the browser language', () => {
+    expect(detectLang(null)).toBe('en');
+    expect(detectLang('de')).toBe('en');
   });
 });
 

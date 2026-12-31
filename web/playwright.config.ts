@@ -15,7 +15,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
     ...devices['Desktop Chrome'],
     viewport: { width: 1440, height: 900 },
-    // Las pruebas comprueban los textos en español; english.spec.ts cambia a inglés
+    // Navegador en español: la web debe abrirse igualmente en inglés si el visitante no ha elegido idioma
     locale: 'es-ES',
     ...(CI ? {} : { channel: 'chrome' }),
   },

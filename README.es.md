@@ -169,8 +169,8 @@ memorizar posiciones de las mismas partidas, que caían a ambos lados de la divi
   Lighthouse en móvil.
 - Las **redes** se convierten en arrays de bytes al compilar (`cmake/embed.cmake`), así que el `.wasm`
   ya las lleva dentro. Con SIMD de 128 bits la inferencia en el navegador va casi a la velocidad nativa.
-- El **idioma de la interfaz** se decide una vez al cargar la página (el elegido o, si no, el del
-  navegador) y cada módulo lee sus textos de un diccionario tipado; cambiarlo lo guarda y recarga.
+- El **idioma de la interfaz** se decide una vez al cargar la página (el que eligió el visitante o, si
+  no, inglés) y cada módulo lee sus textos de un diccionario tipado; cambiarlo lo guarda y recarga.
 
 ## Entrenamiento
 
