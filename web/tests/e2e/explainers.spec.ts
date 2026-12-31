@@ -32,6 +32,25 @@ const ENGINES: { id: string; steps: number; first: RegExp }[] = [
   { id: 'nnue', steps: 4, first: /entradas encendidas/ },
 ];
 
+test('the walkthrough stays in the article while the engine is thinking', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('#/motores/alphazero');
+  const studio = page.locator('.studio');
+  const inSection = await studio.evaluate((panel) => new Promise<boolean>((resolve) => {
+    const observer = new MutationObserver(() => {
+      if (!panel.classList.contains('loading')) return;
+      observer.disconnect();
+      const bounds = panel.getBoundingClientRect();
+      const section = panel.closest('#explainer')!.getBoundingClientRect();
+      resolve(bounds.top >= section.top && bounds.left >= section.left && bounds.right <= section.right);
+    });
+    observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
+    panel.scrollIntoView({ behavior: 'instant' });
+  }));
+  expect(inSection).toBe(true);
+  await expect(page.locator('.studio-stage')).not.toBeEmpty({ timeout: 30_000 });
+});
+
 for (const e of ENGINES) {
   test(`${e.id}: the walkthrough steps through the position`, async ({ page }) => {
     await open(page, e.id);

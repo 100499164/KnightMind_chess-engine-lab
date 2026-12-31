@@ -202,9 +202,10 @@ function main() {
           navigate('#/motores');
           break;
         }
+        // Evita recorrer la ficha desde la altura de la vista anterior.
+        window.scrollTo({ top: 0, behavior: 'instant' });
         const section = document.querySelector<HTMLElement>('#explainer');
         if (section) explainer = new Explainer(section, route.id, () => Rules.create());
-        window.scrollTo({ top: 0 });
         break;
       }
       case 'review':

@@ -29,6 +29,25 @@ test('the main call to action opens a new game', async ({ page }) => {
   await expect(page.locator('#setup[open]')).toBeVisible();
 });
 
+test('every engine opens at the top on the first frame from the standings or the pager', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('#/motores');
+  const engines = page.locator('#view-engines .st-name');
+  await expect(engines).toHaveCount(10);
+  const count = await engines.count();
+  for (let i = 0; i < count; i++) {
+    const link = i === 0 ? page.locator('#view-engines .st-name[href="#/motores/random"]') : page.locator('.engine-pager .prev');
+    await link.scrollIntoViewIfNeeded();
+    const target = await link.getAttribute('href');
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const firstFrame = await link.evaluate((a) => new Promise<number>((resolve) => {
+      window.addEventListener('hashchange', () => requestAnimationFrame(() => resolve(window.scrollY)), { once: true });
+      (a as HTMLAnchorElement).click();
+    }));
+    expect(firstFrame, target!).toBe(0);
+  }
+});
+
 test('AlphaZero pseudocode fits a narrow mobile screen', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('#/motores/alphazero');
