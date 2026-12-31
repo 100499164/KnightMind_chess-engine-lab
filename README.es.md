@@ -1,32 +1,45 @@
-# ♞ KnightMind · laboratorio de motores de ajedrez
+<p align="center"><img src="web/public/icons/icon-192.png" width="72" alt=""></p>
 
-[![CI](https://github.com/100499164/ChessEngine/actions/workflows/ci.yml/badge.svg)](https://github.com/100499164/ChessEngine/actions/workflows/ci.yml)
-[![Deploy](https://github.com/100499164/ChessEngine/actions/workflows/deploy.yml/badge.svg)](https://github.com/100499164/ChessEngine/actions/workflows/deploy.yml)
-[![Licencia: AGPL v3](https://img.shields.io/badge/license-AGPL%20v3-22d3ee.svg)](LICENSE)
+<h1 align="center">KnightMind</h1>
 
-[English](README.md) · **Español**
+<p align="center"><strong>Diez motores de ajedrez. Una posición. Diez formas de pensar.</strong><br><a href="README.md">English</a> · <b>Español</b></p>
 
-Juega al ajedrez en el navegador contra **diez motores escritos desde cero en C++**, cada uno con una
-técnica distinta: desde una jugada al azar hasta una búsqueda alfa-beta con red neuronal NNUE, un MCTS
-al estilo AlphaZero, una búsqueda que *demuestra* mates y una evaluación descubierta por un algoritmo
-genético. Los motores se compilan a **WebAssembly** y se ejecutan en un Web Worker, así que todo
-funciona en el navegador, sin servidor.
+<p align="center"><a href="https://100499164.github.io/KnightMind_chess-engine-lab/#/jugar">▶ Jugar</a> &nbsp;·&nbsp; <a href="https://100499164.github.io/KnightMind_chess-engine-lab/#/motores">Motores</a> &nbsp;·&nbsp; <a href="https://100499164.github.io/KnightMind_chess-engine-lab/#/analisis">Análisis</a> &nbsp;·&nbsp; <a href="https://100499164.github.io/KnightMind_chess-engine-lab/#/puzles">Problemas</a></p>
 
-**[▶ Jugar online](https://100499164.github.io/ChessEngine/)** · se puede instalar como app y funciona sin conexión
+<a href="https://100499164.github.io/KnightMind_chess-engine-lab/"><img src="docs/es/screenshot.png" alt="Partida entre motores en la portada" width="100%"></a>
 
-![La intro: unos láseres trazan el tablero, se alza la escalera Elo de los motores, se juegan unas jugadas y aparece KnightMind](docs/es/intro.webp)
+¿Por qué acepta Greedy un peón envenenado? ¿Qué gana una red neuronal cuando tiene tiempo para buscar? Juega una posición, sigue los cálculos del motor y prueba la jugada que se le escapó.
 
-![Página de inicio con una partida en directo entre dos motores](docs/es/screenshot.png)
+Escribí los diez motores en **C++20** y los compilé a **WebAssembly**. Se ejecutan en tu navegador, incluso sin conexión después de la primera visita.
 
-## Características
+[Recorrido](#recorrido) · [Torneo](#torneo) · [Inicio rápido](#inicio-rápido) · [Arquitectura](#arquitectura) · [Entrenamiento](#entrenamiento) · [Pruebas](#pruebas)
 
-- **Diez motores propios** con una interfaz común (`engines/engine.h`), ordenados por el Elo que sacan
-  en un **torneo todos contra todos** (`chess_cli tournament`).
-- **Redes neuronales entrenadas por mí** con PyTorch e **inferidas con código C++ propio** (sin ONNX ni
-  TensorFlow en tiempo de ejecución): una NNUE cuantizada en int16 con acumulador incremental y una red
-  residual convolucional de política y valor.
-- **Una evaluación evolucionada**: 45 pesos que un algoritmo genético en C++ (`chess_cli evolve`) ajusta
-  desde valores aleatorios hasta jugar a la par de la evaluación escrita a mano.
+## Recorrido
+
+<p align="center"><img src="docs/es/play.png" alt="Análisis en directo" width="48%"> <img src="docs/es/review.png" alt="Revisión de partida" width="48%"></p>
+
+<p align="center">Análisis en directo &nbsp; / &nbsp; Revisión de partida</p>
+
+<p align="center"><img src="docs/es/explainer.png" alt="Búsqueda paso a paso" width="48%"> <img src="docs/es/puzzles.png" alt="Táctica" width="48%"></p>
+
+<p align="center">Búsqueda paso a paso &nbsp; / &nbsp; Táctica</p>
+
+- **Juega** con reloj, prepara una partida de Chess960 o juega a ciegas con las jugadas narradas.
+- **Analiza** un PGN con NNUE. Repite los errores y compara las dos mejores líneas.
+- **Entrena** con 300 problemas extraídos de partidas entre motores, por tema y dificultad.
+
+<details>
+<summary><strong>Ver la introducción y la selección de rival</strong></summary>
+
+<img src="docs/es/intro.webp" alt="KnightMind" width="100%">
+
+<img src="docs/es/setup.png" alt="Nueva partida" width="100%">
+
+</details>
+
+<details>
+<summary><strong>Modos de juego y controles</strong></summary>
+
 - **Opciones de partida**: cada ayuda visual se activa por separado (barra de evaluación, flechas,
   análisis, gráfica, jugadas legales, última jugada, coordenadas), deshacer permitido o no, pistas
   limitadas, **reloj** con incremento Fischer y derrota por tiempo, posición inicial desde FEN,
@@ -39,10 +52,16 @@ funciona en el navegador, sin servidor.
 - **Modo a ciegas**: sin tablero ni historial. El motor anuncia su jugada en texto y por voz (Web Speech)
   y tú escribes la tuya en notación algebraica española o inglesa, con autocompletado, avisos de jugada
   ilegal o ambigua y consulta de casillas como pista.
-- **KnightMind, la mascota**: un caballo robot dibujado en SVG con ocho expresiones. Presenta la web con una
-  intro animada, se apoya en el tablero de la portada (sus ojos siguen al ratón y habla si le haces clic), comenta en directo la partida entre motores
-  y te acompaña en la tuya: piensa cuando piensa el motor, avisa de los errores grandes, se le enciende la
-  bombilla con las pistas y celebra o se lamenta al final.
+- **Humano contra motor** o **motor contra motor**, con panel de análisis en directo: evaluación,
+  profundidad, nodos/s, línea principal, flechas de la mejor jugada y gráfica de la partida.
+- **Tablero hecho a mano**: arrastrar y soltar o clic-clic, animaciones, promoción, cinco temas, sonidos
+  sintetizados con WebAudio, historial navegable, exportar PGN/FEN y diseño adaptable a móvil.
+
+</details>
+
+<details>
+<summary><strong>Análisis y ejemplos guiados</strong></summary>
+
 - **Análisis de partidas**: pega un PGN o analiza la partida que acabas de jugar. NNUE busca la mejor y
   la segunda mejor jugada de cada posición (una búsqueda que excluye jugadas de la raíz dice si una
   jugada era la única buena) y el C++ saca los hechos de cada jugada: capturas, piezas que quedan
@@ -63,60 +82,102 @@ funciona en el navegador, sin servidor.
   de alfa-beta y el orden de las jugadas, las cuatro fases de MCTS y cómo convergen sus visitas, el PUCT
   de AlphaZero (Q + U) frente a las prioridades, los números de prueba de Cazamates, la evaluación
   evolutiva término a término y lo que aporta cada pieza según la NNUE.
+
+</details>
+
+<details>
+<summary><strong>Motores, interfaz y juego sin conexión</strong></summary>
+
+- **Diez motores propios** con una interfaz común (`engines/engine.h`), ordenados por el Elo que sacan
+  en un **torneo todos contra todos** (`chess_cli tournament`).
+- **Redes neuronales entrenadas por mí** con PyTorch e **inferidas con código C++ propio** (sin ONNX ni
+  TensorFlow en tiempo de ejecución): una NNUE cuantizada en int16 con acumulador incremental y una red
+  residual convolucional de política y valor.
+- **Una evaluación evolucionada**: 45 pesos que un algoritmo genético en C++ (`chess_cli evolve`) ajusta
+  desde valores aleatorios hasta jugar a la par de la evaluación escrita a mano.
+- **KnightMind, la mascota**: un caballo robot dibujado en SVG con ocho expresiones. Presenta la web con una
+  intro animada, se apoya en el tablero de la portada (sus ojos siguen al ratón y habla si le haces clic), comenta en directo la partida entre motores
+  y te acompaña en la tuya: piensa cuando piensa el motor, avisa de los errores grandes, se le enciende la
+  bombilla con las pistas y celebra o se lamenta al final.
 - **En español y en inglés**: diccionarios tipados con la misma forma comprobada por TypeScript,
   incluidas las fichas de los motores y la voz y la notación del modo a ciegas.
-- **Humano contra motor** o **motor contra motor**, con panel de análisis en directo: evaluación,
-  profundidad, nodos/s, línea principal, flechas de la mejor jugada y gráfica de la partida.
 - **Interfaz editorial**: página de inicio con una partida en directo entre dos motores, una ficha por
   motor con su algoritmo y sus cifras, y la clasificación del torneo con un diagrama por motor.
-- **Tablero hecho a mano**: arrastrar y soltar o clic-clic, animaciones, promoción, cinco temas, sonidos
-  sintetizados con WebAudio, historial navegable, exportar PGN/FEN y diseño adaptable a móvil.
 - **Núcleo de reglas verificado con perft**, con bitboards y magic bitboards, también en Chess960.
 - **App instalable que funciona sin conexión** (PWA): un service worker escrito a mano guarda la web
   entera, motores y redes incluidos, en la primera visita.
 
-![Partida motor contra motor con el análisis en directo](docs/es/play.png)
+</details>
 
-![Análisis de la partida de la Ópera: el sacrificio de dama de Morphy, clasificado como brillante, con su icono en el tablero, la explicación y el resumen](docs/es/review.png)
-
-![La página de problemas](docs/es/puzzles.png)
-
-![El recorrido de Greedy: se come el peón de d5 con la dama creyendo que gana un peón y no ve la respuesta que le deja ocho peones y medio por debajo](docs/es/explainer.png)
-
-## Los motores
-
-| Motor | Técnica | Cómo piensa |
-|---|---|---|
-| **Aleatorio** | Azar | Elige cualquier jugada legal. |
-| **Greedy** | Heurística a 1 jugada | Da mate si puede y si no captura la pieza más valiosa, sin mirar la respuesta. |
-| **Intuición** | Red neuronal sin búsqueda | Juega la jugada favorita de la política de la ResNet de AlphaZero-lite, con una sola evaluación. Separa lo que sabe la red de lo que aporta la búsqueda. |
-| **Minimax** | Búsqueda exhaustiva | Minimax puro sin podas a profundidad fija: el árbol crece como b^d y sufre el efecto horizonte. |
-| **MCTS** | Monte Carlo Tree Search | UCT con cientos de miles de simulaciones cortas semialeatorias; árbol asimétrico. |
-| **AlphaZero-lite** | Red neuronal + MCTS | MCTS PUCT guiado por una ResNet de política y valor (6 bloques × 64 filtros) en lugar de simulaciones aleatorias. Evalúa cientos de posiciones por segundo en vez de millones. |
-| **Cazamates** | Proof-Number Search | Búsqueda best-first sobre un árbol Y-O que *demuestra* mates forzados (Allis, 1994); si no encuentra ninguno, juega con Alpha-Beta. |
-| **Evolutivo** | Algoritmo genético + Alpha-Beta | La búsqueda de Alpha-Beta con una evaluación de 45 pesos que no ha ajustado nadie: los ha encontrado la evolución partiendo de pesos aleatorios. |
-| **Alpha-Beta** | Búsqueda moderna | Negamax PVS, profundización iterativa, ventanas de aspiración, quiescencia, tabla de transposición, null move, LMR, poda de futilidad, killers e historial. |
-| **NNUE** | Red neuronal + Alpha-Beta | La búsqueda alfa-beta con una red NNUE 768→2×256→1 (SCReLU) en lugar de la evaluación clásica. |
-
-### La escalera Elo
+## Torneo
 
 Torneo todos contra todos con `chess_cli tournament`: 30 partidas por emparejamiento
 (1350 en total) a 1000 ms por jugada, desde aperturas aleatorias de 6 medias jugadas que se juegan con
 ambos colores. El Elo se estima por máxima verosimilitud (Bradley-Terry) y es relativo: el motor aleatorio
 vale 0, así que no es comparable con el Elo FIDE.
 
-| # | Motor | Elo | Puntos | % |
-|---|---|---|---|---|
-| 1 | **NNUE** | 1730 | 262,5 / 270 | 97,2 % |
-| 2 | **Evolutivo** | 1422 | 218 / 270 | 80,7 % |
-| 3 | **Alpha-Beta** | 1388 | 212 / 270 | 78,5 % |
-| 4 | **Cazamates** | 1343 | 204 / 270 | 75,6 % |
-| 5 | **AlphaZero-lite** | 934 | 133 / 270 | 49,3 % |
-| 6 | **MCTS** | 894 | 126 / 270 | 46,7 % |
-| 7 | **Minimax** | 726 | 96,5 / 270 | 35,7 % |
-| 8 | **Intuición** | 511 | 62 / 270 | 23 % |
-| 9 | **Greedy** | 302 | 33,5 / 270 | 12,4 % |
-| 10 | **Aleatorio** | 0 | 2,5 / 270 | 0,9 % |
+> **NNUE ganó 27 de 30 partidas contra Alpha-Beta.** Los dos usan la misma búsqueda. Solo cambia la evaluación.
+
+| Motor | Elo | Puntos |
+|:--|--:|--:|
+| [NNUE](https://100499164.github.io/KnightMind_chess-engine-lab/#/motores/nnue) | 1730 | 262,5 |
+| [Evolutivo](https://100499164.github.io/KnightMind_chess-engine-lab/#/motores/evolved) | 1422 | 218 |
+| [Alpha-Beta](https://100499164.github.io/KnightMind_chess-engine-lab/#/motores/alphabeta) | 1388 | 212 |
+| [Cazamates](https://100499164.github.io/KnightMind_chess-engine-lab/#/motores/pns) | 1343 | 204 |
+| [AlphaZero-lite](https://100499164.github.io/KnightMind_chess-engine-lab/#/motores/alphazero) | 934 | 133 |
+| [MCTS](https://100499164.github.io/KnightMind_chess-engine-lab/#/motores/mcts) | 894 | 126 |
+| [Minimax](https://100499164.github.io/KnightMind_chess-engine-lab/#/motores/minimax) | 726 | 96,5 |
+| [Intuición](https://100499164.github.io/KnightMind_chess-engine-lab/#/motores/policy) | 511 | 62 |
+| [Greedy](https://100499164.github.io/KnightMind_chess-engine-lab/#/motores/greedy) | 302 | 33,5 |
+| [Aleatorio](https://100499164.github.io/KnightMind_chess-engine-lab/#/motores/random) | 0 | 2,5 |
+
+<details>
+<summary><strong>Cómo elige cada motor su jugada</strong></summary>
+
+**1. NNUE** · Red neuronal + Alpha-Beta · 97,2 %
+
+La búsqueda alfa-beta con una red NNUE 768→2×256→1 (SCReLU) en lugar de la evaluación clásica.
+
+**2. Evolutivo** · Algoritmo genético + Alpha-Beta · 80,7 %
+
+La búsqueda de Alpha-Beta con una evaluación de 45 pesos que no ha ajustado nadie: los ha encontrado la evolución partiendo de pesos aleatorios.
+
+**3. Alpha-Beta** · Búsqueda moderna · 78,5 %
+
+Negamax PVS, profundización iterativa, ventanas de aspiración, quiescencia, tabla de transposición, null move, LMR, poda de futilidad, killers e historial.
+
+**4. Cazamates** · Proof-Number Search · 75,6 %
+
+Búsqueda best-first sobre un árbol Y-O que *demuestra* mates forzados (Allis, 1994); si no encuentra ninguno, juega con Alpha-Beta.
+
+**5. AlphaZero-lite** · Red neuronal + MCTS · 49,3 %
+
+MCTS PUCT guiado por una ResNet de política y valor (6 bloques × 64 filtros) en lugar de simulaciones aleatorias. Evalúa cientos de posiciones por segundo en vez de millones.
+
+**6. MCTS** · Monte Carlo Tree Search · 46,7 %
+
+UCT con cientos de miles de simulaciones cortas semialeatorias; árbol asimétrico.
+
+**7. Minimax** · Búsqueda exhaustiva · 35,7 %
+
+Minimax puro sin podas a profundidad fija: el árbol crece como b^d y sufre el efecto horizonte.
+
+**8. Intuición** · Red neuronal sin búsqueda · 23 %
+
+Juega la jugada favorita de la política de la ResNet de AlphaZero-lite, con una sola evaluación. Separa lo que sabe la red de lo que aporta la búsqueda.
+
+**9. Greedy** · Heurística a 1 jugada · 12,4 %
+
+Da mate si puede y si no captura la pieza más valiosa, sin mirar la respuesta.
+
+**10. Aleatorio** · Azar · 0,9 %
+
+Elige cualquier jugada legal.
+
+</details>
+
+<details>
+<summary><strong>Duelos directos y el experimento NNUE-XL</strong></summary>
 
 Lo que dicen los enfrentamientos directos:
 
@@ -139,32 +200,139 @@ al ser más lenta por nodo (3 MB de pesos frente a 386 KB), perdía con un 31 % 
 entrenada con las 25,5 M posiciones. Lo más probable es que su menor error de validación saliera de
 memorizar posiciones de las mismas partidas, que caían a ambos lados de la división aleatoria.
 
-![Selección de rival](docs/es/setup.png)
+</details>
+
+## Inicio rápido
+
+Requisitos: CMake ≥ 3.20, un compilador C++20 (clang, GCC o MSVC), [Emscripten](https://emscripten.org)
+para la web, Node.js y, para entrenar, Python con PyTorch.
+
+Ejecuta estos comandos desde la raíz del repositorio en Bash con Ninja y el SDK de Emscripten activo.
+
+### 1. Compila WebAssembly
+
+```bash
+emcmake cmake -S . -B \
+  build-wasm -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release
+cmake --build build-wasm
+```
+
+### 2. Arranca la web
+
+```bash
+cd web
+npm ci
+npm run dev
+```
+
+Abre la dirección local que muestra Vite.
+
+<details>
+<summary><strong>Compilación nativa y pruebas de C++</strong></summary>
+
+```bash
+cmake -S . -B build -G \
+  Ninja \
+  -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build \
+  --output-on-failure
+```
+
+</details>
+
+<details>
+<summary><strong>Ejemplos de línea de comandos</strong></summary>
+
+Usa `chess_cli` de la compilación nativa y sustituye los ejemplos de FEN por una posición completa.
+
+119 060 324 nodos
+
+```bash
+chess_cli perft 6
+```
+
+Análisis con cualquier motor
+
+```bash
+chess_cli search nnue \
+  --movetime 2000 --fen \
+  "..."
+```
+
+```bash
+chess_cli match nnue \
+  alphabeta --games 40 \
+  --movetime 100
+```
+
+Evaluación clásica, NNUE y evolutiva
+
+```bash
+chess_cli eval \
+  "r3k2r/p1ppqpb1/..."
+```
+
+FEN de la posición Chess960 nº 518
+
+```bash
+chess_cli chess960 518
+```
+
+Escalera Elo → web/src/data/results.json
+
+```bash
+chess_cli tournament \
+  --games 30 --movetime \
+  1000
+```
+
+Mejor y segunda mejor jugada, en JSON
+
+```bash
+chess_cli analyze \
+  --movetime 1000 --fen \
+  "..."
+```
+
+Hechos de una jugada: piezas colgando, horquillas…
+
+```bash
+chess_cli facts e2e4 --fen \
+  "..."
+```
+
+Precisión del análisis → recta de Elo, web/src/data/accuracy-elo.json
+
+```bash
+chess_cli calibrate \
+  --games 16 --movetime \
+  100
+```
+
+Saca problemas → web/src/data/puzzles.json
+
+```bash
+chess_cli puzzles --count \
+  300
+```
+
+El rendimiento estimado del análisis sale de `chess_cli calibrate`: cada motor juega contra sí mismo,
+NNUE analiza las partidas con las mismas fórmulas que la web y se ajusta una recta entre la precisión en
+posiciones disputadas (20–80 % de ganar) y el Elo del torneo (r = 0,93). Es un Elo relativo a este
+laboratorio, no de FIDE.
+
+</details>
 
 ## Arquitectura
 
-```
-                 ┌──────────────── navegador ────────────────┐
-                 │                                           │
-  TypeScript     │  UI (tablero, paneles)  ◄──postMessage──► Web Worker
-  (Vite)         │        │                                  │
-                 │   reglas (WASM)                      motores (WASM)
-                 └────────┼──────────────────────────────────┼┘
-                          │          embind (JSON)           │
-  C++20          ┌────────▼──────────────────────────────────▼┐
-                 │ core/     bitboards, magics, movegen legal, FEN, Zobrist, SAN
-                 │ engines/  random · greedy · policy · minimax · mcts · alphazero · pns ·
-                 │           evolved · alphabeta · nnue · explicadores
-                 │ nn/       inferencia NNUE (int16) y ResNet (float, NHWC, SIMD)
-                 └────────────────────────────────────────────┘
-                          ▲ pesos embebidos en el binario
-  Python         ┌────────┴───────────────────────────────────┐
-  (PyTorch)      │ training/  nnue_train.py · az_train.py     │◄── chess_cli datagen (autojuego)
-                 └────────────────────────────────────────────┘
-                 ┌────────────────────────────────────────────┐
-  C++            │ chess_cli evolve → nets/evolved.txt        │    algoritmo genético
-                 └────────────────────────────────────────────┘
-```
+**Interfaz TypeScript** → **Web Worker** → **Motores C++**
+
+El tablero valida las jugadas mientras un proceso de trabajo busca la mejor respuesta. Python entrena las redes. El navegador solo necesita los pesos resultantes.
+
+<details>
+<summary><strong>Cómo funcionan los dos módulos WebAssembly</strong></summary>
 
 - Las **reglas** se ejecutan en el hilo principal (jugadas legales, SAN, fin de partida) y los **motores**
   en un Web Worker, porque la búsqueda bloquea. Cancelar una búsqueda es terminar el worker y crear otro.
@@ -177,7 +345,29 @@ memorizar posiciones de las mismas partidas, que caían a ambos lados de la divi
 - El **idioma de la interfaz** se decide una vez al cargar la página (el que eligió el visitante o, si
   no, inglés) y cada módulo lee sus textos de un diccionario tipado; cambiarlo lo guarda y recarga.
 
+</details>
+
+<details>
+<summary><strong>Directorios del proyecto</strong></summary>
+
+- [`core/`](core/) · reglas: bitboards, ataques (magic bitboards), posición, generador legal, fin de partida
+- [`engines/`](engines/) · los diez motores, evaluación clásica y evolutiva, tabla de transposición, explicadores
+- [`nn/`](nn/) · inferencia NNUE y ResNet
+- [`bindings/`](bindings/) · interfaz embind para WebAssembly
+- [`cli/`](cli/) · chess_cli: perft, search, match, eval, datagen, evolve, tournament, chess960, analyze, facts, calibrate, puzzles
+- [`tests/`](tests/) · tests del núcleo y de los motores (C++)
+- [`training/`](training/) · scripts de entrenamiento en PyTorch
+- [`nets/`](nets/) · redes entrenadas (embebidas en el binario al compilar)
+- [`web/`](web/) · interfaz en TypeScript + Vite; web/tests con los tests unitarios y de extremo a extremo
+
+</details>
+
 ## Entrenamiento
+
+NNUE aprende a evaluar posiciones. AlphaZero-lite predice jugadas y su valor. Evolutivo ajusta 45 pesos mediante torneos entre individuos de cada generación.
+
+<details>
+<summary><strong>Autojuego, diseño de las redes y comandos de entrenamiento</strong></summary>
 
 Todo el pipeline es propio, sin datos externos:
 
@@ -202,53 +392,46 @@ Todo el pipeline es propio, sin datos externos:
    pieza coherentes (P 134 · C 517 · A 565 · T 675 · D 1393) que nadie le ha dicho.
 
 ```bash
-chess_cli datagen --out training/data/positions.bin --games 80000 --threads 23 --nodes 8000
-python training/nnue_train.py --data training/data/positions.bin --out nets/default.nnue
-chess_cli datagen --format policy --out training/data/policy.bin --games 60000 --threads 22
-python training/az_train.py --data training/data/policy.bin --out nets/default.az
-chess_cli evolve --pop 48 --gens 200 --games 6 --nodes 2500 --out nets/evolved.txt --log web/src/data/evolution.json
+chess_cli datagen --out \
+  training/data/positions.bin \
+  --games 80000 --threads \
+  23 --nodes 8000
+python \
+  training/nnue_train.py \
+  --data \
+  training/data/positions.bin \
+  --out nets/default.nnue
+chess_cli datagen --format \
+  policy --out \
+  training/data/policy.bin \
+  --games 60000 --threads \
+  22
+python \
+  training/az_train.py \
+  --data \
+  training/data/policy.bin \
+  --out nets/default.az
+chess_cli evolve --pop 48 \
+  --gens 200 --games 6 \
+  --nodes 2500 --out \
+  nets/evolved.txt --log \
+  web/src/data/evolution.json
 ```
 
-## Compilar y ejecutar
+</details>
 
-Requisitos: CMake ≥ 3.20, un compilador C++20 (clang, GCC o MSVC), [Emscripten](https://emscripten.org)
-para la web, Node.js y, para entrenar, Python con PyTorch.
+## Pruebas
+
+Desde `web/`, después de compilar WebAssembly e instalar las dependencias. Las pruebas locales de navegador usan Google Chrome.
 
 ```bash
-# Herramientas nativas y tests
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-ctest --test-dir build --output-on-failure
-
-# Módulo WebAssembly (se genera en web/src/wasm)
-emcmake cmake -S . -B build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build-wasm
-
-# Web
-cd web && npm install && npm run dev
+npm test
+npm run build
+npm run test:e2e
 ```
 
-### Herramienta de línea de comandos
-
-```bash
-chess_cli perft 6                                   # 119 060 324 nodos
-chess_cli search nnue --movetime 2000 --fen "..."   # análisis con cualquier motor
-chess_cli match nnue alphabeta --games 40 --movetime 100
-chess_cli eval "r3k2r/p1ppqpb1/..."                 # evaluación clásica, NNUE y evolutiva
-chess_cli chess960 518                              # FEN de la posición Chess960 nº 518
-chess_cli tournament --games 30 --movetime 1000     # escalera Elo → web/src/data/results.json
-chess_cli analyze --movetime 1000 --fen "..."       # mejor y segunda mejor jugada, en JSON
-chess_cli facts e2e4 --fen "..."                    # hechos de una jugada: piezas colgando, horquillas…
-chess_cli calibrate --games 16 --movetime 100       # precisión del análisis → recta de Elo, web/src/data/accuracy-elo.json
-chess_cli puzzles --count 300                       # saca problemas → web/src/data/puzzles.json
-```
-
-El rendimiento estimado del análisis sale de `chess_cli calibrate`: cada motor juega contra sí mismo,
-NNUE analiza las partidas con las mismas fórmulas que la web y se ajusta una recta entre la precisión en
-posiciones disputadas (20–80 % de ganar) y el Elo del torneo (r = 0,93). Es un Elo relativo a este
-laboratorio, no de FIDE.
-
-## Tests
+<details>
+<summary><strong>Cobertura de pruebas e integración continua</strong></summary>
 
 - **Perft** sobre las seis posiciones de referencia de chessprogramming.org (enroques, al paso,
   promociones, clavadas) y cinco posiciones de Chess960, coherencia del hash Zobrist incremental, FEN
@@ -281,28 +464,9 @@ laboratorio, no de FIDE.
   extremo de la web; auditoría **Lighthouse** de cada página que hace fallar la compilación por debajo de 100 en
   accesibilidad, 95 en buenas prácticas y SEO o 90 en rendimiento, y despliegue automático en GitHub Pages.
 
-```bash
-cd web
-npm test            # tests unitarios
-npm run build       # requiere el módulo WebAssembly compilado
-npm run test:e2e    # Playwright contra la versión compilada
-npm run screenshots # regenera las imágenes de docs/ (inglés) y docs/es/ (español) desde el servidor de vista previa
-```
+Ejecuta `npm run screenshots` con el servidor de vista previa para actualizar las dos galerías.
 
-## Estructura
-
-```
-core/       reglas: bitboards, ataques (magic bitboards), posición, generador legal, fin de partida
-engines/    los diez motores, evaluación clásica y evolutiva, tabla de transposición, explicadores
-nn/         inferencia NNUE y ResNet
-bindings/   interfaz embind para WebAssembly
-cli/        chess_cli: perft, search, match, eval, datagen, evolve, tournament, chess960, analyze, facts,
-            calibrate, puzzles
-tests/      tests del núcleo y de los motores (C++)
-training/   scripts de entrenamiento en PyTorch
-nets/       redes entrenadas (embebidas en el binario al compilar)
-web/        interfaz en TypeScript + Vite; web/tests con los tests unitarios y de extremo a extremo
-```
+</details>
 
 ## Créditos
 
@@ -312,7 +476,11 @@ tabla de posiciones con `npm run openings`.
 
 ## Licencia
 
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL%20v3-16837c" alt="AGPL v3"></a>
+
 Copyright (c) 2026 Daniel Robles Ruiz
 
 KnightMind se distribuye bajo la [Licencia Pública General Affero de GNU, solo versión 3](LICENSE)
 (`AGPL-3.0-only`). Los recursos de terceros conservan sus propias licencias (ver Créditos).
+
+<p align="center"><a href="#knightmind">↑ Volver arriba</a></p>
