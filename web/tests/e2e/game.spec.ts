@@ -211,3 +211,44 @@ test('the PGN records a resignation and a stopped engine match', async ({ page, 
   expect(pgn).toContain('[Result "*"]');
   expect(pgn).toContain('[Termination "unterminated"]');
 });
+
+test('after a reload the hints left and undo carry on from where they were', async ({ page }) => {
+  await page.goto('#/jugar');
+  await expect(page.locator('#setup[open]')).toBeVisible();
+  await page.locator('[data-engine="random"]').click();
+  await page.locator('[data-color="white"]').click();
+  await startGame(page);
+  await page.locator('#btn-hint').click();
+  await expect(page.locator('#btn-hint')).toContainText('2', { timeout: 10_000 });
+  await clickMove(page, 'e2', 'e4');
+  await expect(page.locator('#moves .move:not(.empty)')).toHaveCount(2, { timeout: 10_000 });
+
+  await page.reload();
+  await expect(page.locator('#moves .move:not(.empty)')).toHaveCount(2, { timeout: 20_000 });
+  await expect(page.locator('#btn-hint')).toContainText('2');
+  await page.locator('#btn-undo').click();
+  await expect(page.locator('#moves .move:not(.empty)')).toHaveCount(0);
+});
+
+test('a saved game with an engine that no longer exists is dropped', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'km-current-game',
+      JSON.stringify({
+        v: 1,
+        config: {
+          white: { kind: 'human' },
+          black: { kind: 'engine', engine: 'ghost', movetimeMs: 1000 },
+          startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+          settings: {},
+        },
+        moves: [],
+        evals: [],
+        clock: null,
+        hintsLeft: 3,
+      }),
+    );
+  });
+  await page.goto('#/jugar');
+  await expect(page.locator('#setup[open]')).toBeVisible({ timeout: 20_000 });
+});

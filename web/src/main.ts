@@ -11,7 +11,7 @@ import './styles/review.css';
 import './styles/puzzles.css';
 import './styles/explainers.css';
 
-import { App } from './app';
+import { App, type PlayerConfig } from './app';
 import { loadSavedGame } from './game/saved-game';
 import { lang, switchLang, t, translateStatic } from './i18n';
 import { mascotSvg, type Mood } from './brand/mascot';
@@ -119,8 +119,10 @@ function ensurePlay() {
       $('#btn-review').addEventListener('click', review);
       $('#gameover-review').addEventListener('click', review);
       // Si había una partida a medias (recarga, pestaña cerrada), se recupera tal cual
+      // (salvo que nombre un motor que ya no existe: entonces se descarta y se empieza de cero)
       const saved = loadSavedGame();
-      if (saved && app.newGame(saved.config, saved)) gameStarted = true;
+      const known = (p: PlayerConfig) => p.kind === 'human' || app.engineList().some((e) => e.id === p.engine);
+      if (saved && known(saved.config.white) && known(saved.config.black) && app.newGame(saved.config, saved)) gameStarted = true;
       else
         app.newGame({
           white: { kind: 'human' },
