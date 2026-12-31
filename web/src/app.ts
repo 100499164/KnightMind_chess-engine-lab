@@ -793,7 +793,10 @@ export class App {
     ];
     const clock = clockOf(this.settings);
     if (clock) headers.push(`[TimeControl "${clock.baseMs / 1000}+${clock.incMs / 1000}"]`);
+    // Termination con los valores del estándar PGN: abandono es un final «normal»; detenida, sin terminar
     if (this.forcedEnd?.reason === 'timeout') headers.push(`[Termination "time forfeit"]`);
+    else if (this.forcedEnd?.reason === 'resign') headers.push(`[Termination "normal"]`);
+    else if (this.stopped) headers.push(`[Termination "unterminated"]`);
     if (this.config.variant === 'chess960') headers.push(`[Variant "Chess960"]`);
     if (this.startFen !== START_FEN) headers.push(`[SetUp "1"]`, `[FEN "${this.startFen}"]`);
     let body = '';
@@ -806,6 +809,7 @@ export class App {
       body += `${h.san} `;
       if (!whiteMove) n++;
     });
+    if (this.forcedEnd?.reason === 'resign') body += `{${t.play.pgnResigns(this.forcedEnd.result === 'white' ? 'black' : 'white')}} `;
     return `${headers.join('\n')}\n\n${body}${result}\n`;
   }
 

@@ -119,6 +119,7 @@ export const es = {
     blindTally: (k: number) =>
       ` · a ciegas, ${k === 0 ? 'sin jugadas ilegales' : k === 1 ? '1 jugada ilegal intentada' : `${k} jugadas ilegales intentadas`}`,
     pgnEvent: 'Laboratorio de motores',
+    pgnResigns: (c: 'white' | 'black') => (c === 'white' ? 'Las blancas abandonan.' : 'Las negras abandonan.'),
   },
 
   setup: {

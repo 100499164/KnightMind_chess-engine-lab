@@ -182,3 +182,32 @@ test('on a phone the play controls fit in two rows', async ({ page }) => {
   expect(box!.height).toBeLessThan(80);
   await expect(page.locator('#btn-flip')).toHaveAccessibleName(/Flip|Girar/);
 });
+
+test('the PGN records a resignation and a stopped engine match', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const copiedPgn = async () => {
+    await page.locator('#btn-pgn').click();
+    return page.evaluate(() => navigator.clipboard.readText());
+  };
+  await openSetup(page);
+  await page.locator('[data-engine="random"]').click();
+  await page.locator('[data-color="white"]').click();
+  await startGame(page);
+  await page.locator('#btn-end').click();
+  await page.locator('#btn-end').click();
+  await page.locator('#gameover-close').click();
+  let pgn = await copiedPgn();
+  expect(pgn).toContain('[Result "0-1"]');
+  expect(pgn).toContain('[Termination "normal"]');
+  expect(pgn).toMatch(/\{(White resigns|Las blancas abandonan)\.\} 0-1/);
+
+  await page.locator('#btn-new').click();
+  await page.locator('[data-mode="eve"]').click();
+  await startGame(page);
+  await expect(page.locator('#moves .move:not(.empty)')).not.toHaveCount(0, { timeout: 10_000 });
+  await page.locator('#btn-end').click();
+  await page.locator('#gameover-close').click();
+  pgn = await copiedPgn();
+  expect(pgn).toContain('[Result "*"]');
+  expect(pgn).toContain('[Termination "unterminated"]');
+});

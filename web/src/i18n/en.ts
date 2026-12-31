@@ -112,6 +112,7 @@ export const en: Dict = {
     blindTally: (k: number) =>
       ` · blindfold, ${k === 0 ? 'no illegal moves' : k === 1 ? '1 illegal move tried' : `${k} illegal moves tried`}`,
     pgnEvent: 'Chess engine lab',
+    pgnResigns: (c: 'white' | 'black') => (c === 'white' ? 'White resigns.' : 'Black resigns.'),
   },
 
   setup: {
