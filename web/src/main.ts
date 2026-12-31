@@ -12,6 +12,7 @@ import './styles/puzzles.css';
 import './styles/explainers.css';
 
 import { App } from './app';
+import { loadSavedGame } from './game/saved-game';
 import { lang, switchLang, t, translateStatic } from './i18n';
 import { mascotSvg, type Mood } from './brand/mascot';
 import type { TrainingPosition } from './data/positions';
@@ -117,12 +118,16 @@ function ensurePlay() {
       };
       $('#btn-review').addEventListener('click', review);
       $('#gameover-review').addEventListener('click', review);
-      app.newGame({
-        white: { kind: 'human' },
-        black: { kind: 'engine', engine: 'alphabeta', movetimeMs: 1000 },
-        startFen: START_FEN,
-        settings: loadSettings(),
-      });
+      // Si había una partida a medias (recarga, pestaña cerrada), se recupera tal cual
+      const saved = loadSavedGame();
+      if (saved && app.newGame(saved.config, saved)) gameStarted = true;
+      else
+        app.newGame({
+          white: { kind: 'human' },
+          black: { kind: 'engine', engine: 'alphabeta', movetimeMs: 1000 },
+          startFen: START_FEN,
+          settings: loadSettings(),
+        }, undefined, false);
       return (opts?: SetupOptions) => setup.open(opts);
     } finally {
       loading.classList.add('hidden');

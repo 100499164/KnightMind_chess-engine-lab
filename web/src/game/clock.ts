@@ -23,6 +23,12 @@ export class ChessClock {
     return Math.max(0, this.remaining[color] - elapsed);
   }
 
+  /** Pone el tiempo restante de cada bando (al recuperar una partida guardada). */
+  setTimes(times: Record<Color, number>) {
+    this.pause();
+    this.remaining = { white: Math.max(0, times.white), black: Math.max(0, times.black) };
+  }
+
   get active(): Color | null {
     return this.running;
   }

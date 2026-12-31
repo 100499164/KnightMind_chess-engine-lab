@@ -113,3 +113,25 @@ test('leaving the play page freezes the clock until you come back', async ({ pag
   await expect(page.locator('#view-play')).toBeVisible();
   expect(before - (await seconds())).toBeLessThan(2);
 });
+
+test('a game in progress survives a reload, and a finished one does not come back', async ({ page }) => {
+  await page.goto('#/jugar');
+  await expect(page.locator('#setup[open]')).toBeVisible();
+  await page.locator('[data-engine="random"]').click();
+  await page.locator('[data-color="white"]').click();
+  await startGame(page);
+  await clickMove(page, 'e2', 'e4');
+  await expect(page.locator('#moves .move:not(.empty)')).toHaveCount(2, { timeout: 10_000 });
+
+  await page.reload();
+  await expect(page.locator('#view-play')).toBeVisible();
+  await expect(page.locator('#moves .move:not(.empty)')).toHaveCount(2, { timeout: 20_000 });
+  await expect(movesText(page)).toContainText('e4');
+  await expect(page.locator('#setup[open]')).toHaveCount(0);
+
+  await page.locator('#btn-end').click();
+  await page.locator('#btn-end').click();
+  await expect(page.locator('#gameover')).toHaveClass(/show/);
+  await page.reload();
+  await expect(page.locator('#setup[open]')).toBeVisible({ timeout: 20_000 });
+});

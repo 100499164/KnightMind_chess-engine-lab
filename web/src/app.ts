@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS, clockOf, type GameSettings } from './game/settings';
 import { BlindView } from './pages/blind';
 import { setMood } from './brand/mascot';
 import { EvalBar, EvalGraph, formatEval, formatNumber, type WhiteEval } from './ui/analysis';
+import { clearSavedGame, saveGame, type SavedGame } from './game/saved-game';
 import { Coach } from './ui/coach';
 import { playSound } from './ui/sound';
 
@@ -81,6 +82,7 @@ export class App {
   private forcedEnd: EndStatus | null = null; // fin por tiempo o por abandono
   private stopped = false; // motor contra motor detenido a mano: sin resultado
   private away = false; // la vista de juego está oculta (el usuario está en otra página)
+  private keep = false; // se guarda para recuperarla al recargar (la partida de fondo inicial, no)
   private endConfirm: ReturnType<typeof setTimeout> | null = null; // abandonar pide un segundo clic
   private clock: ChessClock | null = null;
   private hintsLeft = 0;
@@ -108,8 +110,13 @@ export class App {
 
   // ------------------------------------------------------------------ Partida
 
-  newGame(config: GameConfig): boolean {
+  /**
+   * Empieza una partida; con `saved`, reconstruye una partida guardada y sigue desde donde quedó.
+   * `keep = false` para la partida de fondo que se monta detrás del diálogo: esa no se guarda.
+   */
+  newGame(config: GameConfig, saved?: SavedGame, keep = true): boolean {
     this.cancelSearch();
+    this.keep = keep;
     if (!this.rules.load(config.startFen)) return false;
     this.config = config;
     this.startFen = this.rules.fen();
@@ -128,6 +135,12 @@ export class App {
     this.clock?.dispose();
     const clock = clockOf(config.settings);
     this.clock = clock ? new ChessClock(clock, () => this.renderClocks(), (c) => this.onFlag(c)) : null;
+    if (saved) {
+      for (let i = 0; i < saved.moves.length; i++) if (!this.record(saved.moves[i], saved.evals[i])) return false;
+      this.viewPly = this.history.length;
+      this.hintsLeft = saved.hintsLeft;
+      if (saved.clock) this.clock?.setTimes(saved.clock);
+    }
 
     this.applyAids();
     this.setBlind(!!config.blind);
@@ -171,8 +184,34 @@ export class App {
     return !!s && s.result === 'ongoing' && this.player(s.turn).kind === 'human';
   }
 
-  /** Decide qué pasa a continuación: fin de partida, turno del motor o del humano. */
+  /** Decide qué pasa a continuación y guarda la partida (o la borra si ha terminado). */
   private advance() {
+    this.step();
+    this.persist();
+  }
+
+  /**
+   * Guarda la partida en curso para recuperarla al recargar. Las partidas a ciegas no se guardan:
+   * su vista lleva la cuenta de intentos y anuncios, y reconstruirla a medias confundiría.
+   */
+  private persist() {
+    if (!this.keep) return;
+    if (this.status?.result !== 'ongoing' || this.stopped || this.config.blind) {
+      clearSavedGame();
+      return;
+    }
+    saveGame({
+      v: 1,
+      config: this.config,
+      moves: this.history.map((h) => h.uci),
+      evals: this.history.map((h) => h.eval),
+      clock: this.clock ? { white: this.clock.timeLeft('white'), black: this.clock.timeLeft('black') } : null,
+      hintsLeft: this.hintsLeft,
+    });
+  }
+
+  /** Fin de partida, turno del motor o del humano. */
+  private step() {
     this.status = this.forcedEnd ?? this.rules.status();
     if (this.status.result !== 'ongoing') {
       this.clock?.pause();
@@ -250,11 +289,11 @@ export class App {
     this.applyMove(uci, null);
   }
 
-  private applyMove(uci: string, ev: WhiteEval | null) {
+  /** Juega `uci` en las reglas y lo apunta en el historial; null si no es legal. */
+  private record(uci: string, ev: WhiteEval | null) {
     const legal = this.rules.legalMoves().find((m) => m.uci === uci);
-    const mover = this.rules.status().turn;
-    const san = this.rules.play(uci);
-    if (!legal || san === null) return;
+    const san = legal ? this.rules.play(uci) : null;
+    if (!legal || san === null) return null;
     const status = this.rules.status();
     this.history.push({
       uci,
@@ -265,6 +304,15 @@ export class App {
       check: status.inCheck ? this.rules.kingSquare() : null,
       eval: ev,
     });
+    return { legal, status };
+  }
+
+  private applyMove(uci: string, ev: WhiteEval | null) {
+    const mover = this.rules.status().turn;
+    const played = this.record(uci, ev);
+    if (!played) return;
+    const { legal, status } = played;
+    const san = this.history[this.history.length - 1].san;
     this.hint = null;
     const moverPlayer = this.player(mover);
     if (moverPlayer.kind === 'engine') {
@@ -312,6 +360,7 @@ export class App {
       this.paused = true;
       this.coach.paused(true);
     }
+    this.persist();
   }
 
   /** De vuelta en Jugar: el reloj y el motor siguen donde se quedaron. */
@@ -766,6 +815,8 @@ export class App {
     $('#btn-undo').addEventListener('click', () => this.takeback());
     $('#btn-pause').addEventListener('click', () => this.togglePause());
     $('#btn-end').addEventListener('click', () => this.endGame());
+    // Al cerrar o recargar se guarda el tiempo que marca el reloj en ese momento
+    window.addEventListener('pagehide', () => this.persist());
     $('#btn-hint').addEventListener('click', () => void this.showHint());
     $('#btn-flip').addEventListener('click', () => {
       this.board.setOrientation(other(this.board.getOrientation()));
