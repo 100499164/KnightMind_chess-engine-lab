@@ -30,7 +30,12 @@ funciona en el navegador, sin servidor.
 - **Opciones de partida**: cada ayuda visual se activa por separado (barra de evaluación, flechas,
   análisis, gráfica, jugadas legales, última jugada, coordenadas), deshacer permitido o no, pistas
   limitadas, **reloj** con incremento Fischer y derrota por tiempo, posición inicial desde FEN,
-  **posiciones de entrenamiento** con objetivo y **Chess960**.
+  **posiciones de entrenamiento** con objetivo y **Chess960**. El diálogo de nueva partida muestra al
+  rival elegido con su diagrama característico, un tablero de muestra que reacciona a las ayudas que
+  activas y la posición de la que saldrás, y recuerda tu última elección.
+- **Partidas que no se pierden**: la partida en curso se guarda en el navegador y vuelve tras recargar,
+  y se pausa mientras estás en otra página. Puedes abandonar (con un segundo clic para confirmar) o
+  detener una partida entre motores, y el PGN exportado recoge cómo terminó.
 - **Modo a ciegas**: sin tablero ni historial. El motor anuncia su jugada en texto y por voz (Web Speech)
   y tú escribes la tuya en notación algebraica española o inglesa, con autocompletado, avisos de jugada
   ilegal o ambigua y consulta de casillas como pista.
@@ -63,8 +68,8 @@ funciona en el navegador, sin servidor.
 - **Humano contra motor** o **motor contra motor**, con panel de análisis en directo: evaluación,
   profundidad, nodos/s, línea principal, flechas de la mejor jugada y gráfica de la partida.
 - **Interfaz editorial**: página de inicio con una partida en directo entre dos motores, una ficha por
-  motor con su algoritmo y sus cifras, y la escalera Elo del torneo.
-- **Tablero hecho a mano**: arrastrar y soltar o clic-clic, animaciones, promoción, cuatro temas, sonidos
+  motor con su algoritmo y sus cifras, y la clasificación del torneo con un diagrama por motor.
+- **Tablero hecho a mano**: arrastrar y soltar o clic-clic, animaciones, promoción, cinco temas, sonidos
   sintetizados con WebAudio, historial navegable, exportar PGN/FEN y diseño adaptable a móvil.
 - **Núcleo de reglas verificado con perft**, con bitboards y magic bitboards, también en Chess960.
 - **App instalable que funciona sin conexión** (PWA): un service worker escrito a mano guarda la web

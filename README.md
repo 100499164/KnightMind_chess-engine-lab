@@ -29,7 +29,12 @@ compiled to **WebAssembly** and run in a Web Worker, so everything happens in th
 - **Game options**: every visual aid can be turned on separately (evaluation bar, arrows, analysis,
   graph, legal moves, last move, coordinates); takebacks allowed or not; limited hints; a **clock**
   with Fischer increment and loss on time; any starting position from FEN; **training positions** with a
-  goal; and **Chess960**.
+  goal; and **Chess960**. The new game dialog shows the chosen rival with its signature diagram, a sample
+  board that reacts to the aids you switch on and the position you will start from, and it remembers
+  your last choice.
+- **Games that don't get lost**: the game in progress is saved in the browser and comes back after a
+  reload, and it pauses while you are on another page. You can resign (with a second click to confirm)
+  or stop an engine match, and the exported PGN records how the game ended.
 - **Blindfold mode**: no board and no move list. The engine announces its move as text and aloud (Web
   Speech) and you type yours in Spanish or English algebraic notation, with autocompletion, warnings
   for illegal or ambiguous moves, and square queries as a hint.
@@ -61,8 +66,8 @@ compiled to **WebAssembly** and run in a Web Worker, so everything happens in th
 - **Human vs engine** or **engine vs engine**, with a live analysis panel: evaluation, depth, nodes per
   second, principal variation, best-move arrows and a game graph.
 - **Editorial interface**: a home page with a live game between two engines, a page per engine with its
-  algorithm and its numbers, and the tournament's Elo ladder.
-- **Hand-made board**: drag and drop or click-click, animations, promotion, four themes, sounds
+  algorithm and its numbers, and the tournament standings with a diagram for each engine.
+- **Hand-made board**: drag and drop or click-click, animations, promotion, five themes, sounds
   synthesised with WebAudio, a navigable move list, PGN/FEN export and a responsive layout.
 - **A rules core verified with perft**, built on bitboards and magic bitboards, Chess960 included.
 - **An installable app that works offline** (PWA): a hand-written service worker stores the whole site,
