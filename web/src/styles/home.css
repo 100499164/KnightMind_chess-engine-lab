@@ -176,18 +176,18 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--mono);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--accent);
+  font-family: var(--serif);
+  font-variant: small-caps;
+  text-transform: lowercase;
+  letter-spacing: 0.05em;
+  font-size: 15px;
+  color: var(--text-2);
 }
 .live-badge i {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #f43f5e;
-  box-shadow: 0 0 10px #f43f5e;
   animation: pulse 1.6s ease-in-out infinite;
 }
 .stage-board {
@@ -258,9 +258,11 @@
   align-items: center;
   margin: 0 0 12px 28px;
 }
+/* Los dos jugadores como en Jugar: nombre en serif sobre un filete que toma el color de quien piensa */
 .live-vs {
-  font-family: var(--mono);
-  font-size: 11px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15px;
   color: var(--muted);
 }
 .live-player {
@@ -269,17 +271,12 @@
   gap: 10px;
   align-items: center;
   min-width: 0;
-  padding: 8px 12px;
-  border-radius: var(--r);
-  border: 1px solid var(--line);
-  background: rgba(14, 22, 41, 0.8);
-  transition:
-    border-color 0.3s,
-    box-shadow 0.3s;
+  padding: 6px 2px 8px;
+  border-bottom: 2px solid var(--line);
+  transition: border-color 0.3s;
 }
 .live-player.thinking {
-  border-color: color-mix(in srgb, var(--engine-accent) 55%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--engine-accent) 12%, transparent);
+  border-bottom-color: var(--engine-accent);
 }
 .live-piece {
   width: 13px;
@@ -301,12 +298,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: 14px;
+  font-family: var(--serif);
+  font-weight: 540;
+  font-size: 19px;
+  line-height: 1.15;
 }
 .live-who small {
-  font-size: 11.5px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 13.5px;
   color: var(--muted);
 }
 .live-think {
