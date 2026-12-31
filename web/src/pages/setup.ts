@@ -33,6 +33,15 @@ export interface SetupOptions {
 }
 
 const STEPS = t.setup.steps;
+/** Última elección de modo, rivales y color: el diálogo vuelve a abrirse con ella. */
+const CHOICE_KEY = 'km-setup-choice';
+interface Choice {
+  mode: Mode;
+  rival: string;
+  color: 'white' | 'black' | 'random';
+  eveWhite: string;
+  eveBlack: string;
+}
 
 export class SetupDialog {
   private readonly dialog: HTMLDialogElement;
@@ -58,6 +67,7 @@ export class SetupDialog {
     private readonly onCancel: () => void = () => {},
   ) {
     this.dialog = document.querySelector<HTMLDialogElement>('#setup')!;
+    this.loadChoice();
     this.dialog.innerHTML = this.template();
     this.bind();
     this.render();
@@ -74,6 +84,30 @@ export class SetupDialog {
 
   private has(id: string) {
     return this.engines.some((e) => e.id === id);
+  }
+
+  /** Recupera la última elección; lo que no encaje (un motor que ya no existe…) se queda por defecto. */
+  private loadChoice() {
+    let c: Partial<Choice> = {};
+    try {
+      c = JSON.parse(localStorage.getItem(CHOICE_KEY) ?? '{}') ?? {};
+    } catch {
+      return;
+    }
+    if (c.mode === 'hve' || c.mode === 'blind' || c.mode === 'eve') this.mode = c.mode;
+    if (c.color === 'white' || c.color === 'black' || c.color === 'random') this.color = c.color;
+    if (typeof c.rival === 'string' && this.has(c.rival)) this.rival = c.rival;
+    if (typeof c.eveWhite === 'string' && this.has(c.eveWhite)) this.eveWhite = c.eveWhite;
+    if (typeof c.eveBlack === 'string' && this.has(c.eveBlack)) this.eveBlack = c.eveBlack;
+  }
+
+  private saveChoice() {
+    const c: Choice = { mode: this.mode, rival: this.rival, color: this.color, eveWhite: this.eveWhite, eveBlack: this.eveBlack };
+    try {
+      localStorage.setItem(CHOICE_KEY, JSON.stringify(c));
+    } catch {
+      /* sin almacenamiento: la próxima vez se abre con los valores por defecto */
+    }
   }
 
   // ------------------------------------------------------------------ Plantilla
@@ -435,6 +469,7 @@ export class SetupDialog {
       goal = { title: p.title, text: p.goal };
     }
     saveSettings(s);
+    this.saveChoice();
     const engine = (id: string) => ({ kind: 'engine' as const, engine: id, movetimeMs: s.movetimeMs });
     let config: GameConfig;
     if (this.mode !== 'eve') {

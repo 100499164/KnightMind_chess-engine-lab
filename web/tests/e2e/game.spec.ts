@@ -135,3 +135,16 @@ test('a game in progress survives a reload, and a finished one does not come bac
   await page.reload();
   await expect(page.locator('#setup[open]')).toBeVisible({ timeout: 20_000 });
 });
+
+test('the new game dialog opens with the last mode, opponent and colour', async ({ page }) => {
+  await page.goto('#/jugar');
+  await expect(page.locator('#setup[open]')).toBeVisible();
+  await page.locator('[data-engine="greedy"]').click();
+  await page.locator('[data-color="black"]').click();
+  await startGame(page);
+  await page.reload();
+  await page.locator('.nav-cta').click();
+  await expect(page.locator('#setup[open]')).toBeVisible();
+  await expect(page.locator('[data-engine="greedy"]')).toHaveClass(/active/);
+  await expect(page.locator('[data-color="black"]')).toHaveClass(/active/);
+});
