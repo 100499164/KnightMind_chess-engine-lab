@@ -158,3 +158,17 @@ test('stopping an engine match clears the analysis and says so', async ({ page }
   await expect(page.locator('#analysis .analysis-empty')).toBeVisible();
   await expect(page.locator('.coach-text')).toHaveText(/Game stopped|Partida detenida/);
 });
+
+test('on a phone, playing a move does not scroll the page to the move list', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSetup(page);
+  await page.locator('[data-engine="random"]').click();
+  await page.locator('[data-color="white"]').click();
+  await startGame(page);
+  await clickMove(page, 'e2', 'e4');
+  await expect(page.locator('#moves .move:not(.empty)')).toHaveCount(2, { timeout: 10_000 });
+  const before = await page.evaluate(() => window.scrollY);
+  await clickMove(page, 'd2', 'd4');
+  await expect(page.locator('#moves .move:not(.empty)')).toHaveCount(4, { timeout: 10_000 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});

@@ -12,6 +12,7 @@ import { BlindView } from './pages/blind';
 import { setMood } from './brand/mascot';
 import { EvalBar, EvalGraph, formatEval, formatNumber, type WhiteEval } from './ui/analysis';
 import { clearSavedGame, saveGame, type SavedGame } from './game/saved-game';
+import { scrollListTo } from './ui/scroll';
 import { Coach } from './ui/coach';
 import { playSound } from './ui/sound';
 
@@ -655,7 +656,7 @@ export class App {
       }</div>`;
     }
     list.innerHTML = html || `<p class="analysis-empty">${t.play.noMoves}</p>`;
-    list.querySelector('.move.current')?.scrollIntoView({ block: 'nearest' });
+    scrollListTo(list, list.querySelector<HTMLElement>('.move.current'));
   }
 
   private moveCell(i: number): string {

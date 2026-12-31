@@ -1,6 +1,7 @@
 // Análisis de partidas (#/analisis): se pega un PGN o llega la partida recién jugada, NNUE evalúa cada
 // posición y se clasifica cada jugada. Todo ocurre en el navegador con los motores propios.
 import { fmt, t } from '../i18n';
+import { scrollListTo } from '../ui/scroll';
 import { Board, squareIndex } from '../board/board';
 import { mascotSvg, setMood, type Mood } from '../brand/mascot';
 import { CancelledError, EngineClient } from '../engine/client';
@@ -760,14 +761,7 @@ export class ReviewPage {
     }
     const list = this.q('#review-moves');
     list.innerHTML = html;
-    // Mantener visible la jugada actual moviendo solo la lista (scrollIntoView movería la página)
-    const cur = list.querySelector<HTMLElement>('.current');
-    if (cur) {
-      const top = cur.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
-      if (top < list.scrollTop || top + cur.offsetHeight > list.scrollTop + list.clientHeight) {
-        list.scrollTop = top - list.clientHeight / 2;
-      }
-    }
+    scrollListTo(list, list.querySelector<HTMLElement>('.current'));
   }
 
   private renderSummary() {
