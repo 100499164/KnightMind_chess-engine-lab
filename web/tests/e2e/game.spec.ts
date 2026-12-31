@@ -172,3 +172,13 @@ test('on a phone, playing a move does not scroll the page to the move list', asy
   await expect(page.locator('#moves .move:not(.empty)')).toHaveCount(4, { timeout: 10_000 });
   expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
+
+test('on a phone the play controls fit in two rows', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSetup(page);
+  await startGame(page);
+  const box = await page.locator('.play-main > .board-controls, .board-controls').first().boundingBox();
+  // Una fila de botones mide unos 34 px: dos filas y el hueco entre ellas quedan por debajo de 80
+  expect(box!.height).toBeLessThan(80);
+  await expect(page.locator('#btn-flip')).toHaveAccessibleName(/Flip|Girar/);
+});
