@@ -29,6 +29,15 @@ test('the main call to action opens a new game', async ({ page }) => {
   await expect(page.locator('#setup[open]')).toBeVisible();
 });
 
+test('AlphaZero pseudocode fits a narrow mobile screen', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('#/motores/alphazero');
+  const algorithm = page.locator('.algo');
+  await expect(algorithm).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await algorithm.evaluate(el => el.getBoundingClientRect().right <= window.innerWidth)).toBe(true);
+});
+
 test('no horizontal overflow on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const engines = ['random', 'greedy', 'policy', 'minimax', 'mcts', 'alphazero', 'pns', 'alphabeta', 'evolved', 'nnue'];

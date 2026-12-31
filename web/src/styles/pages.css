@@ -234,6 +234,7 @@
 }
 .algo-code {
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .algo .kw {
   font-weight: 700;
